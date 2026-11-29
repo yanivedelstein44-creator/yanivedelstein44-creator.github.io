@@ -1,4 +1,5 @@
 {
-  "live": false,
-  "updated": "2026-11-28T07:51:24Z"
+  "live": "auto",
+  "fromBuild": 1005,
+  "updated": "2026-11-29T16:37:40Z"
 }
