@@ -401,6 +401,53 @@ export class ChessBoard3D {
 
     const startY = piece.position.y;
     const st = { t: 0 };
+    // הכלי הנאכל נדחף ברגע המגע (לפני שהתוקף נכנס למשבצת שלו), עף בקשת, נוחת, מתהפך ורק אז נעלם
+    let hit = false;
+    const CONTACT = 1.1;
+    const knock = () => {
+      if (hit || !victim) return;
+      hit = true;
+      hooks.onCapture?.(capSq);
+      const [vx, vz] = squareToXZ(capSq);
+      const dir = new THREE.Vector3(vx - piece.position.x, 0, vz - piece.position.z);
+      if (dir.lengthSq() < 1e-4) dir.set(tx - fx, 0, tz - fz);
+      dir.normalize();
+      this.fx.dust([vx, BOARD_TOP + 0.1, vz], 22, 0xb8a68a, 1);
+      this.fx.sparkle([vx, BOARD_TOP + 0.5, vz], 18, [0xffffff, this.mats.glow, 0xffd060]);
+      let vxs = dir.x * 5.2, vzs = dir.z * 5.2, vy = 3.2;
+      let elapsed = 0, bounces = 0, settled = false, settleT = 0;
+      const tick = () => {
+        const dt = Math.min(gsap.ticker.deltaRatio(60) / 60, 0.05) * speed;
+        elapsed += dt;
+        const pos = victim.position;
+        if (!settled) {
+          vy -= 15 * dt;
+          pos.x += vxs * dt; pos.z += vzs * dt; pos.y += vy * dt;
+          const ang = 1.5 * (1 - Math.pow(1 - Math.min(1, elapsed / 0.45), 2));
+          victim.rotation.x = dir.z * ang;
+          victim.rotation.z = -dir.x * ang;
+          const onBoard = Math.abs(pos.x) < 4.1 && Math.abs(pos.z) < 4.1;
+          const floor = BOARD_TOP + 0.04;
+          if (onBoard && pos.y <= floor && vy < 0) {
+            pos.y = floor;
+            if (bounces < 2) {
+              vy = -vy * 0.36; vxs *= 0.55; vzs *= 0.55; bounces++;
+              this.fx.dust([pos.x, BOARD_TOP + 0.05, pos.z], 6, 0xc8b89a, 0.5);
+            } else { settled = true; }
+          }
+          if (pos.y < -3) settled = true;
+        } else {
+          settleT += dt;
+          const damp = Math.pow(0.002, dt);
+          pos.x += vxs * dt; pos.z += vzs * dt; vxs *= damp; vzs *= damp;
+        }
+        if ((settled && settleT > 0.28) || elapsed > 1.8) {
+          gsap.ticker.remove(tick);
+          gsap.to(victim.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.35, ease: 'power2.in', onComplete: () => this.group.remove(victim) });
+        }
+      };
+      gsap.ticker.add(tick);
+    };
     hooks.onLift?.();
     const tl = gsap.timeline();
     tl.to(st, {
@@ -411,23 +458,12 @@ export class ChessBoard3D {
         piece.position.z = fz + (tz - fz) * t;
         piece.position.y = startY + (BOARD_TOP - startY) * t + 4 * h * t * (1 - t);
         piece.rotation.z = Math.sin(t * Math.PI) * (isKnight ? 0.25 : 0.06) * (tx > fx ? -1 : 1);
+        if (victim && !hit && (1 - t) * dist <= CONTACT) knock();
       },
     });
-    // מכה בכלי הנאכל ממש לפני הנחיתה
-    if (victim) {
-      tl.add(() => {
-        hooks.onCapture?.(capSq);
-        const [vx, vz] = squareToXZ(capSq);
-        this.fx.dust([vx, BOARD_TOP + 0.1, vz], 22, 0xb8a68a, 1);
-        this.fx.sparkle([vx, BOARD_TOP + 0.5, vz], 18, [0xffffff, this.mats.glow, 0xffd060]);
-        const away = new THREE.Vector3(vx - fx, 0, vz - fz).normalize();
-        gsap.to(victim.position, { x: vx + away.x * 1.6, z: vz + away.z * 1.6, y: BOARD_TOP + 1.4, duration: 0.42, ease: 'power2.out' });
-        gsap.to(victim.rotation, { x: away.z * 2.4, z: -away.x * 2.4, duration: 0.5 });
-        gsap.to(victim.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.5, delay: 0.12, ease: 'power2.in', onComplete: () => this.group.remove(victim) });
-      }, dur * 0.82);
-    }
     tl.add(() => {
       piece.rotation.z = 0;
+      knock();
       hooks.onLand?.(!!victim);
       this.fx.dust([tx, BOARD_TOP + 0.05, tz], 8, 0xc8b89a, 0.6);
     });
