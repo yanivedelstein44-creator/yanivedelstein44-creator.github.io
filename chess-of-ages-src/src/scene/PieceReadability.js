@@ -22,7 +22,7 @@ const MODES = {
   high: { px: [2.0, 2.8], world: 0.05, back: 0.05, ink: 0.7, shadow: 0.82, select: 1.0, cream: 1.0, dim: 0.82, accent: 0.5, edge: [0.2, 0.4], rim: [0.5, 0.75], power: 1.9, glowCut: 0.95, boost: [1.45, 0.4] },
 };
 const CREAM = new THREE.Color(0xf2dfc0);
-const INK = new THREE.Color(0x141a2b);
+const INK = new THREE.Color(0x221a36); // דיו סגול-לילה מהפלטה, לא שחור
 const HSL = { h: 0, s: 0, l: 0 };
 const RIM_PALE = new THREE.Color(0xd6e2f5);
 const MAX_SHADOWS = 48;

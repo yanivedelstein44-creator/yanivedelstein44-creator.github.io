@@ -107,7 +107,7 @@ function labelSprite(text, ic) {
   x.fillText(text, 100, 50);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false, transparent: true }));
-  sp.scale.set(4.2, 1.26, 1);
+  sp.scale.set(5.2, 1.56, 1); // גדול יותר: קריא בטלפון (ביקורת הסקיל)
   return sp;
 }
 

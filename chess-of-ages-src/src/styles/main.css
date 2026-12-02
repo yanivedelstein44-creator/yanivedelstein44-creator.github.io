@@ -210,7 +210,7 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible, select
 }
 .icon-btn:active { box-shadow: 0 1px 0 #0c0818, inset 0 1.5px 0 rgba(255, 255, 255, 0.16); }
 .icon-btn.round { width: 46px; height: 46px; border-radius: 50%; padding: 0; }
-#actions .icon-btn.round { width: 42px; height: 42px; }
+#actions .icon-btn.round { width: 48px; height: 48px; }
 
 /* פתיחה קולנועית של אי: הסרגלים נעלמים בעדינות כדי שיראו את כל האי */
 #hud, #dock, #actions, .boost-pill { transition: opacity 0.45s ease; }
@@ -400,7 +400,7 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible, select
 .shop-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .shop-stage .stage-hint { position: absolute; bottom: 7px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); pointer-events: none; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; flex: none; padding: 4px; border-radius: 16px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45); }
-.tabs button { min-height: 42px; border-radius: 12px; border: none; background: transparent; font-size: 13.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
+.tabs button { min-height: 48px; border-radius: 12px; border: none; background: transparent; font-size: 13.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
 .tabs button[aria-selected='true'] { color: #2a1806; background: linear-gradient(180deg, #fff0b8, #f2c94c 50%, #c8962a); box-shadow: 0 3px 0 var(--gold-dark), inset 0 1.5px 0 rgba(255, 255, 255, 0.6); }
 .subtabs { display: flex; gap: 6px; overflow-x: auto; flex: none; padding: 2px 1px 5px; scrollbar-width: none; }
 .subtabs::-webkit-scrollbar { display: none; }
@@ -483,7 +483,7 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible, select
 
 /* ---------- אלבום ---------- */
 .region-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 10px; }
-.region-tabs button { min-height: 42px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.14); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+.region-tabs button { min-height: 48px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.14); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
 .region-tabs button small { font-size: 10px; color: var(--muted); }
 .region-tabs button[aria-selected='true'] { border-color: var(--gold); background: linear-gradient(180deg, rgba(242, 201, 76, 0.34), rgba(184, 134, 42, 0.18)); box-shadow: 0 3px 0 var(--gold-dark); }
@@ -848,3 +848,48 @@ input, select, textarea { font-size: max(16px, 1em); }
 @keyframes clockCrit { 50% { background: linear-gradient(180deg, #8A1424, #4A0812); } }
 @keyframes clockBeat { 0% { transform: scale(1.14); } 30% { transform: scale(1); } }
 .reduce-motion .pcard .clock.crit { animation: none; }
+
+/* יעד מגע 48px לפחות (הסקיל): כפתורים שנראים קטנים מקבלים שטח לחיצה בלתי נראה סביבם */
+.icon-btn, .btn.small, .shop-head .gift, .lang-btn, .menu-btn { position: relative; }
+.icon-btn::after, .btn.small::after, .shop-head .gift::after, .lang-btn::after, .menu-btn::after { content: ''; position: absolute; inset: -4px; }
+.era-title-card.top .inner { padding: 10px 20px; }
+.era-title-card.top .title { font-size: 24px; margin-top: 2px; }
+.era-title-card.top .kicker { font-size: 12px; }
+.ach .i { position: relative; }
+.ach .i .gi.off { filter: grayscale(0.85) brightness(0.7); opacity: 0.6; }
+.ach-lock { position: absolute; bottom: -4px; inset-inline-end: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--panel-2); box-shadow: 0 0 0 1.5px var(--line); }
+.ach-prog { position: relative; height: 12px; margin-top: 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); }
+.ach-prog i { position: absolute; inset-block: 0; inset-inline-start: 0; background: linear-gradient(90deg, var(--gold-3), var(--gold), var(--gold-2)); }
+.ach-prog span { position: relative; display: block; font-size: 9.5px; line-height: 12px; text-align: center; font-weight: 800; color: #FFF3D0; text-shadow: 0 1px 1px #000a; }
+/* בזמן מחוות סוף קרב: סרגל הפעולות מוסתר, והכיתובים יושבים על לוחית כהה (קריאים מעל הכלים) */
+#app:has(.rf) #actions { visibility: hidden; }
+.rf-sub, .rf-card .rf-cap, .rf-card .rf-era { background: rgba(14, 10, 26, 0.74); padding: 3px 12px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.25); }
+.rf-card .rf-cap { margin-top: 8px; }
+/* איכות נמוכה: בלי טשטוש רקע (backdrop-filter כבד בטלפונים חלשים) */
+.q-low *, .q-low *::before, .q-low *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* בחירת איכות גרפיקה בהפעלה הראשונה */
+.qpick .qp-dev { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--line-soft); font-size: 13px; color: var(--muted); }
+.qpick .qp-dev b { color: var(--text); }
+.qpick .qp-list { display: grid; gap: 8px; margin-top: 10px; }
+.qpick .qp-opt { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(180deg, rgba(44, 34, 70, 0.9), rgba(18, 13, 32, 0.9)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1), 0 3px 0 #120c22; transition: transform .14s cubic-bezier(.3, 1.6, .5, 1), box-shadow .14s; }
+.qpick .qp-opt:active { transform: scale(0.97); }
+.qpick .qp-opt[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--gold), 0 0 16px rgba(242, 201, 76, 0.45), 0 3px 0 #120c22; }
+.qpick .qp-opt .qp-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: radial-gradient(circle at 50% 35%, #43308a, #1e1446); box-shadow: 0 0 0 1.5px var(--line); }
+.qpick .qp-opt b { display: block; font-size: 16px; }
+.qpick .qp-opt small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.qpick .qp-rec { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: var(--gold); color: #2A1600; }
+.qpick .qp-note { font-size: 12px; color: var(--muted); margin-top: 10px; text-align: center; }
+/* ליטוש: שורת המכשיר תמיד בשורה אחת (שם שבב ארוך נחתך בשלוש נקודות), והתג "מומלץ" לא נשבר */
+.qpick .qp-dev { min-width: 0; }
+.qpick .qp-dev > span { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qpick .qp-dev .gi { flex: none; }
+.qpick .qp-rec { white-space: nowrap; box-shadow: 0 2px 0 var(--gold-dark); }
+.qpick .qp-opt[aria-checked="true"] .qp-ic { box-shadow: 0 0 0 1.5px var(--gold), 0 0 10px rgba(242, 201, 76, 0.4); }
+.qpick .qp-opt:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+/* ליטוש הישגים: המנעול יושב על פינת האייקון (ולא בקצה הכרטיס), והאייקון הנעול מעומעם אבל קריא */
+.ach .i { display: inline-block; line-height: 0; }
+.ach:not(.on) .i { opacity: 1; }
+.ach .i .gi.off { filter: grayscale(0.7) brightness(0.92); opacity: 0.72; }
+.ach-lock { bottom: -6px; inset-inline-end: -9px; width: 17px; height: 17px; }
+.ach.on { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 0 12px rgba(242, 201, 76, 0.22); }

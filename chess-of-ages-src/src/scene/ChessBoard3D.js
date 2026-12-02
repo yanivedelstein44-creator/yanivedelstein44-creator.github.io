@@ -3,10 +3,12 @@
  * בחירה במגע/מקלדת, קפיצות פרבוליות (GSAP), החלפת חומרים בגל הלם ומט קולנועי.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
 import { createPiece, applyPieceMaterials, PIECE_HEIGHT } from './PieceFactory.js';
 import { eraMaterials } from './Materials.js';
 import { PieceReadability } from './PieceReadability.js';
+import { PieceBatcher, HIDDEN_LAYER } from './PieceBatcher.js';
 import { drawnTexture, glowTexture, mesh, G } from './kit.js';
 
 export const BOARD_TOP = 0.36;
@@ -118,7 +120,25 @@ export class ChessBoard3D {
         this.group.add(s);
       }
     }
+    // ביצועים: המשבצות מצוירות כשתי רשתות ממוזגות (בהירות / כהות) במקום 64. המשבצות הבודדות נשארות
+    // מוסתרות, לבחירת משבצת (raycast לא תלוי בנראות) ולגל ההחלפה בין עידנים (אז הן מוצגות זמנית).
+    this.sqMerged = {};
+    for (const light of [true, false]) {
+      const parts = this.squares.filter((s) => s.userData.light === light).map((s) => { s.updateMatrix(); return sqGeo.clone().applyMatrix4(s.matrix); });
+      const geo = mergeGeometries(parts); parts.forEach((g) => g.dispose());
+      const mm = mesh(geo, light ? m.light : m.dark, { receive: true });
+      mm.raycast = () => {};
+      this.sqMerged[light ? 'light' : 'dark'] = mm;
+      this.group.add(mm);
+    }
+    this.setSquaresMerged(true);
     this.buildLabels();
+  }
+
+  /** on: שתי הרשתות הממוזגות מוצגות (רגיל). off: המשבצות הבודדות מוצגות (בזמן גל החלפת עידן) */
+  setSquaresMerged(on) {
+    this.sqMerged.light.visible = this.sqMerged.dark.visible = on;
+    for (const s of this.squares) s.visible = !on;
   }
 
   buildLabels() {
@@ -225,6 +245,8 @@ export class ChessBoard3D {
 
   spawnPiece(type, color, square, mats = this.matsFor(color)) {
     const p = createPiece(type, color, mats);
+    if (!this.batcher) { this.batcher = new PieceBatcher(this.sm.scene); this.sm.raycaster.layers.enable(HIDDEN_LAYER); }
+    p.children.forEach((m) => PieceBatcher.adopt(m));
     const [x, z] = squareToXZ(square);
     p.position.set(x, BOARD_TOP, z);
     p.userData.square = square;
@@ -492,6 +514,7 @@ export class ChessBoard3D {
     this.eraKey = key;
     this.pendingMats = eraMaterials(this.matKey);
     if (instant) { this.mats = this.pendingMats; this.pendingMats = null; this.applyAll(); return; }
+    this.setSquaresMerged(false);
     this.morphDone = new Set();
     this.readability.setBoard(this.pendingMats);
   }
@@ -523,6 +546,8 @@ export class ChessBoard3D {
     this.readability.setBoard(m);
     this.dais.material = m.dais; this.frame.material = m.frame; this.trim.material = m.trim;
     this.squares.forEach((s) => { s.material = s.userData.light ? m.light : m.dark; });
+    this.sqMerged.light.material = m.light; this.sqMerged.dark.material = m.dark;
+    this.setSquaresMerged(true);
     for (const p of this.pieces.values()) this.applyPieceLook(p, m);
   }
 
@@ -555,10 +580,27 @@ export class ChessBoard3D {
       this.dais.material = m.dais;
       this.mats = m;
       this.pendingMats = null;
+      this.sqMerged.light.material = m.light; this.sqMerged.dark.material = m.dark;
+      this.setSquaresMerged(true);
     }
   }
 
   // ---------- מט קולנועי ----------
+  /** כניעה: המלך מתנדנד בהיסוס ונשכב לאט על הצד (בלי קפיצות), ו-onDown נקרא ברגע שהוא נוגע בלוח */
+  async layDownKing(square, { onDown, calm = false } = {}) {
+    const k = this.pieces.get(square);
+    if (!k) return;
+    const [x, z] = squareToXZ(square);
+    await new Promise((res) => {
+      const tl = gsap.timeline({ onComplete: res });
+      if (!calm) tl.to(k.rotation, { z: 0.08, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: 1 });
+      tl.to(k.rotation, { z: Math.PI / 2 * 0.96, duration: calm ? 0.4 : 1.1, ease: 'power2.in' });
+      tl.to(k.position, { x: x - 0.45, y: BOARD_TOP + 0.28, duration: calm ? 0.4 : 1.1, ease: 'power2.in' }, '<');
+      tl.add(() => { onDown?.(); this.fx.dust([x - 0.6, BOARD_TOP + 0.1, z], 18, 0xc8b89a, 0.9); });
+      tl.to(k.rotation, { z: Math.PI / 2 * 0.96 - 0.05, duration: 0.12, ease: 'power1.out', yoyo: true, repeat: 1 });
+    });
+  }
+
   async toppleKing(square) {
     const k = this.pieces.get(square);
     if (!k) return;
@@ -584,6 +626,7 @@ export class ChessBoard3D {
   update(dt, t) {
     this.time = t;
     this.readability.update(dt);
+    this.batcher?.sync(this.group);
     const pulse = 0.5 + 0.5 * Math.sin(t * 5);
     this.markers.forEach((m) => {
       const s = m.userData.cap ? 1 + pulse * 0.08 : 0.95 + pulse * 0.12;

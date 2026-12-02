@@ -3,6 +3,7 @@
  * שמיים פרוצדורליים, האי המרחף, תאורה לפי עידן ולולאת רינדור.
  */
 import * as THREE from 'three';
+import { ParticleSystem } from './Particles.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
@@ -61,7 +62,7 @@ export class SceneManager {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.93; // פחות "שרוף" על לבן (ביקורת הסקיל)
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
@@ -126,7 +127,7 @@ export class SceneManager {
 
   // ---------- תאורה ----------
   buildLights() {
-    this.hemi = new THREE.HemisphereLight(0xffd8b0, 0x40301e, 0.85);
+    this.hemi = new THREE.HemisphereLight(0xffd8b0, 0x40301e, 0.78);
     this.scene.add(this.hemi);
     this.key = new THREE.DirectionalLight(0xffc48a, 2.3);
     this.key.position.set(12, 22, 10);
@@ -307,11 +308,12 @@ export class SceneManager {
       this.key.position.lerpVectors(from.kd, to.kd, t);
       this.hemi.color.lerpColors(from.hs, to.hs, t);
       this.hemi.groundColor.lerpColors(from.hg, to.hg, t);
-      this.hemi.intensity = from.hI + (p.hemiIntensity - from.hI) * t;
+      this.hemi.intensity = from.hI + (p.hemiIntensity * 0.9 - from.hI) * t;
       this.fog.color.lerpColors(from.fog, to.fog, t);
       this.fog.near = from.fn + (p.fogNear - from.fn) * t;
       this.fog.far = from.ff + (p.fogFar - from.ff) * t;
-      this.renderer.toneMappingExposure = from.exp + (p.exposure - from.exp) * t;
+      this.renderer.toneMappingExposure = from.exp + (p.exposure * 0.92 - from.exp) * t; // ‎0.92: פחות שרוף על משטחים לבנים
+      // (הניגודיות בין הצד המואר לצד המוצל עולה: אור הסביבה נחלש מעט)
       this.scene.environmentIntensity = from.env + (p.env - from.env) * t;
       this.groundMat.color.lerpColors(from.ground, to.ground, t);
       this.cloudMat.color.copy(this.fog.color).lerp(new THREE.Color(0xffffff), 0.55);
@@ -790,12 +792,47 @@ export class SceneManager {
     this._fitted = true;
   }
 
+  /**
+   * ביצועים: מפת הצל לא מתעדכנת בכל פריים (גבוהה: כל פריים שני, בינונית: כל שלישי, נמוכה: בלי צללים),
+   * ופעם בשנייה רשתות קטנות מאוד מפסיקות להטיל צל (פרטים זעירים שלא רואים את הצל שלהם).
+   */
+  shadowTick() {
+    const R = this.renderer;
+    if (!R.shadowMap.enabled) return;
+    R.shadowMap.autoUpdate = false;
+    this._shF = (this._shF || 0) + 1;
+    const every = this.quality.level === 'medium' ? 3 : 2;
+    if (this._shF % every === 0 || this._shForce) { R.shadowMap.needsUpdate = true; this._shForce = false; }
+    if (this._shF % 60 === 1) this.trimShadowCasters();
+  }
+
+  trimShadowCasters() {
+    const v = this._trimV || (this._trimV = new THREE.Vector3());
+    this.scene.traverse((o) => {
+      if (!o.isMesh || !o.castShadow || o.userData.keepShadow || o.isInstancedMesh) return;
+      const g = o.geometry;
+      if (!g) return;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      o.getWorldScale(v);
+      if (g.boundingSphere.radius * Math.max(v.x, v.y, v.z) < 0.1) o.castShadow = false;
+    });
+  }
+
   setQuality(level) {
     this.quality.level = level;
+    ParticleSystem.qualityScale = level === 'low' ? 0.4 : level === 'medium' ? 0.6 : 1;
+    document.documentElement.classList.toggle('q-low', level === 'low');
     const dpr = level === 'low' ? Math.min(1.25, this.dprCap) : level === 'medium' ? Math.min(1.6, this.dprCap) : this.dprCap;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(this.width, this.height, false);
-    const ms = level === 'low' ? 1024 : 2048;
+    const ms = level === 'high' ? 2048 : 1024;
+    // נמוכה: בלי צללים (לפי הסקיל); החלפה מחייבת קומפילציה מחדש של החומרים, ולכן רק כשבאמת משתנה
+    const wantShadows = level !== 'low';
+    if (this.renderer.shadowMap.enabled !== wantShadows) {
+      this.renderer.shadowMap.enabled = wantShadows;
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    }
+    this._shForce = true;
     if (this.key.shadow.mapSize.x !== ms) {
       this.key.shadow.mapSize.set(ms, ms);
       this.key.shadow.map?.dispose();
@@ -850,6 +887,7 @@ export class SceneManager {
     this.camera.position.add(sh.offset);
     const fb = (this.introFog || this.overviewOn || this.freeLook) ? Math.max(0, this.camera.position.distanceTo(this.controls.target) - this.view.radius * 1.2) : 0;
     if (fb) { this.fog.near += fb; this.fog.far += fb; }
+    this.shadowTick();
     this.renderer.render(this.scene, this.camera);
     if (fb) { this.fog.near -= fb; this.fog.far -= fb; }
     this.camera.position.sub(sh.offset);

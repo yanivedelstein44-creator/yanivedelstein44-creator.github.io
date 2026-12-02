@@ -3,6 +3,7 @@
  * חריצי הצמדה: headSlot, bodyArmorSlot (גו + ירכיים), weaponHandSlot, auraSlot — החלפת פריט מחליפה רשתות בזמן אמת.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
 import { mesh, G, glowTexture, flameTexture, drawnTexture, rand, TAU, addCharacterRim, contactShadow } from './kit.js';
 
@@ -292,25 +293,29 @@ export class PlayerAvatar3D {
   }
 
   buildThrone() {
+    // ביצועים: הכס הוא שלוש רשתות ממוזגות לפי תפקיד (בסיס / גוף / עיטורים) במקום עשר — אותה צורה ואותם חומרים
     const t = this.throne;
     this.thMats = { base: std(0x3a3040, 0.6), body: std(0x5a1a24, 0.7), trim: std(0xe8b84a, 0.25, 1) };
-    t.add(mesh(G.box(1.5, 0.18, 1.4), this.thMats.base, { pos: [0, 0.09, 0], cast: true, receive: true }));
-    t.add(mesh(G.box(0.95, 0.36, 0.8), this.thMats.body, { pos: [0, 0.36, -0.05], cast: true }));
-    t.add(mesh(G.box(0.95, 1.5, 0.14), this.thMats.body, { pos: [0, 1.0, -0.45], cast: true }));
+    const M = new THREE.Matrix4();
+    const at = (geo, x, y, z) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); return g.applyMatrix4(M.makeTranslation(x, y, z)); };
+    const parts = { base: [at(G.box(1.5, 0.18, 1.4), 0, 0.09, 0)], body: [at(G.box(0.95, 0.36, 0.8), 0, 0.36, -0.05), at(G.box(0.95, 1.5, 0.14), 0, 1.0, -0.45)], trim: [] };
     for (const s of [-1, 1]) {
-      t.add(mesh(G.box(0.12, 0.3, 0.75), this.thMats.trim, { pos: [s * 0.52, 0.66, -0.05], cast: true }));
-      t.add(mesh(G.cyl(0.05, 0.05, 1.7, 8), this.thMats.trim, { pos: [s * 0.5, 0.95, -0.47] }));
-      t.add(mesh(G.sph(0.08, 10, 8), this.thMats.trim, { pos: [s * 0.5, 1.85, -0.47] }));
+      parts.trim.push(at(G.box(0.12, 0.3, 0.75), s * 0.52, 0.66, -0.05), at(G.cyl(0.05, 0.05, 1.7, 8), s * 0.5, 0.95, -0.47), at(G.sph(0.08, 10, 8), s * 0.5, 1.85, -0.47));
     }
-    t.add(mesh(G.cone(0.16, 0.3, 4), this.thMats.trim, { pos: [0, 1.9, -0.45] }));
-    t.add(mesh(G.torus(0.16, 0.03, 8, 20), this.thMats.trim, { pos: [0, 1.45, -0.37] }));
+    parts.trim.push(at(G.cone(0.16, 0.3, 4), 0, 1.9, -0.45), at(G.torus(0.16, 0.03, 8, 20), 0, 1.45, -0.37));
+    this.thMeshes = {};
+    for (const role of ['base', 'body', 'trim']) {
+      const m = mesh(mergeGeometries(parts[role]), this.thMats[role], { cast: true, receive: role === 'base' });
+      m.userData.keepShadow = true;
+      this.thMeshes[role] = m;
+      t.add(m);
+    }
   }
 
   setEraMaterials(mats) {
-    this.throne.children.forEach((m, i) => {
-      if (!m.isMesh) return;
-      if (i === 0) m.material = mats.dais; else if (i <= 2) m.material = mats.frame; else m.material = mats.trim;
-    });
+    this.thMeshes.base.material = mats.dais;
+    this.thMeshes.body.material = mats.frame;
+    this.thMeshes.trim.material = mats.trim;
   }
 
   buildBody() {
@@ -339,8 +344,22 @@ export class PlayerAvatar3D {
     this.neck.add(mesh(G.cyl(0.05, 0.06, 0.08, 8), skin, {}));
     this.head = new THREE.Group(); this.head.position.y = 0.17; this.neck.add(this.head);
     this.head.add(mesh(G.sph(0.15, 18, 14), skin, { scale: [0.95, 1.08, 1], cast: true }));
-    for (const s of [-1, 1]) this.head.add(mesh(G.sph(0.02, 8, 6), std(0x1a1210, 0.3), { pos: [s * 0.05, 0.02, 0.135] }));
-    this.head.add(mesh(G.box(0.02, 0.04, 0.03), skin, { pos: [0, -0.02, 0.15] }));
+    // פנים: לבן העין, אישון, ברק, גבות, אף ופה מחייך — דמות חיה ולא בובת תצוגה
+    const eyeW = std(0xf4efe6, 0.35), eyeP = std(0x2a1a14, 0.25), brow = this.hairMat || std(0x3a2418, 0.9);
+    const glint = new THREE.MeshBasicMaterial({ color: 0xfff8e6 });
+    // החלקים של שתי העיניים ממוזגים לפי חומר (4 רשתות במקום 8)
+    const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3();
+    const bake = (geo, pos, scale = [1, 1, 1], rot = [0, 0, 0]) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); return g.applyMatrix4(M4.compose(P3.set(...pos), Q.setFromEuler(E.set(...rot)), S3.set(...scale))); };
+    const face = { w: [], p: [], g: [], b: [] };
+    for (const s of [-1, 1]) {
+      face.w.push(bake(G.sph(0.03, 12, 10), [s * 0.052, 0.025, 0.122], [1, 1.15, 0.6]));
+      face.p.push(bake(G.sph(0.018, 10, 8), [s * 0.052, 0.022, 0.138]));
+      face.g.push(bake(G.sph(0.006, 6, 5), [s * 0.052 + 0.006, 0.03, 0.153]));
+      face.b.push(bake(G.box(0.045, 0.011, 0.012), [s * 0.054, 0.068, 0.132], [1, 1, 1], [0, 0, s * -0.18]));
+    }
+    for (const [k, mat] of [['w', eyeW], ['p', eyeP], ['g', glint], ['b', brow]]) this.head.add(new THREE.Mesh(mergeGeometries(face[k]), mat));
+    this.head.add(mesh(G.sph(0.022, 10, 8), skin, { pos: [0, -0.012, 0.15], scale: [0.9, 1, 1] }));
+    this.head.add(mesh(G.torus(0.028, 0.006, 6, 12, Math.PI), std(0x8a3a34, 0.6), { pos: [0, -0.05, 0.133], rot: [0, 0, Math.PI] }));
     this.head.add(mesh(G.sph(0.12, 12, 10), this.hairMat, { pos: [0, 0.04, -0.04], scale: [1.05, 1, 1.05] }));
     this.headSlot = new THREE.Group(); this.headSlot.position.y = 0.07; this.head.add(this.headSlot);
     this.arms = [-1, 1].map((s) => {

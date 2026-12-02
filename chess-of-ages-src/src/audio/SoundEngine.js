@@ -362,6 +362,15 @@ export class SoundEngine {
   }
 
   /** בנייה: רעם אדמה 40-75Hz (1.8ש׳) → נעילה כבדה → פאנפרה */
+  /** מלך שנשכב על הלוח בכניעה: נקישת עץ עמומה וגלגול קצר */
+  kingDown(pan = 0) {
+    if (!this.ok) return;
+    const t = this.now, d = this.out(pan);
+    this.tone(150, t, 0.22, { type: 'triangle', freqEnd: 90, gain: 0.32, dest: d });
+    this.noise(t, 0.16, { type: 'lowpass', freq: 700, freqEnd: 200, gain: 0.35, dest: d });
+    this.tone(180, t + 0.13, 0.12, { type: 'triangle', freqEnd: 120, gain: 0.12, dest: d });
+  }
+
   /** הצרחה: שתי נחיתות (מלך וצריח) ואקורד קצר עולה */
   castle(pan = 0) {
     if (!this.ok) return;

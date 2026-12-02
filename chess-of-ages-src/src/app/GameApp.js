@@ -39,6 +39,7 @@ import { UI, h } from '../ui/UI.js';
 import { t, tn, setLang, getLang, deviceLang, PET_EN, islandName, islandLabel, shortName } from '../ui/i18n.js';
 import * as M from '../ui/Modals.js';
 import { resultBurst, pieceReward } from '../ui/ResultFx.js';
+import { maybeAskQuality } from './QualityPick.js';
 import { buildMapUi } from '../ui/MapPanel.js';
 import * as CloudWipe from '../ui/CloudWipe.js';
 import { openCinema as openCinemaModal } from '../ui/Cinema.js';
@@ -283,6 +284,7 @@ export class GameApp {
     // תמונות ממוזערות לכרטיסי השחקנים — ברקע, אחרי שהסצנה עלתה
     setTimeout(() => { this.thumbsReady = true; this.refreshPetThumbs(); }, 2500);
     if (this.atHub && !resumed) this.afterIntro(() => this.dockPending(), 600);
+    this.afterIntro(() => maybeAskQuality(this).catch((e) => console.warn('quality pick', e)), 2500);
     window.__chessOfAges = this;
     window.__gsap = gsap;
     window.__appVersion = APP_VERSION;
@@ -322,7 +324,7 @@ export class GameApp {
   applyQuality() {
     const q = this.store.get('settings').quality || 'auto';
     this.sm.quality.mode = q;
-    if (q === 'auto') { this.sm.quality.checked = false; this.sm.setQuality('high'); } else this.sm.setQuality(q === 'low' ? 'low' : 'high');
+    if (q === 'auto') { this.sm.quality.checked = false; this.sm.setQuality('high'); } else this.sm.setQuality(['low', 'medium'].includes(q) ? q : 'high');
   }
 
   setLanguage(l) {
@@ -981,13 +983,18 @@ export class GameApp {
       const av = this.avatars[quitter];
       av.surrender?.();
       this.sound.whoosh?.(0.6);
-      // המצלמה פונה אל מי שנכנע (מעבר ללוח), כדי שהדגל ייראה
+      // ובמסורת השחמט: המלך של מי שנכנע נשכב על הלוח
+      const kSq = this.game.kingSquare(quitter);
+      // המצלמה פונה אל מי שנכנע, ממוסגרת בין המלך שעל הלוח לדגל ביד
       if (!this.sm.reducedMotion && av.group) {
         const A = av.group.getWorldPosition(new THREE.Vector3());
+        const K = kSq ? this.board.squareWorld(kSq) : A.clone();
+        const mid = A.clone().lerp(K, 0.45).add(new THREE.Vector3(0, 0.9, 0));
         const dir = A.clone().setY(0).multiplyScalar(-1).normalize();
-        this.sm.animateCamera(A.clone().addScaledVector(dir, 5.2).add(new THREE.Vector3(0, 2.4, 0)), A.clone().add(new THREE.Vector3(0, 1.3, 0)), 0.9, 'power2.inOut');
+        this.sm.animateCamera(mid.clone().addScaledVector(dir, 7.5).add(new THREE.Vector3(0, 3.2, 0)), mid, 0.9, 'power2.inOut');
       }
-      await sleep(this.sm.reducedMotion ? 400 : 1300);
+      const kingDown = kSq ? this.board.layDownKing(kSq, { calm: this.sm.reducedMotion, onDown: () => this.sound.kingDown(this.panOf(kSq)) }) : null;
+      await Promise.all([sleep(this.sm.reducedMotion ? 400 : 1300), Promise.race([kingDown, sleep(2500)])]);
     }
     // מט קולנועי
     if (result.reason === 'checkmate') {
@@ -1014,7 +1021,7 @@ export class GameApp {
     // מחוות התוצאה (ניצחון / הפסד / תיקו) — רצה במקביל לחישוב הדיוק
     const fxKind = !winner ? 'draw' : iLost ? 'lose' : 'win';
     const fxTitle = !winner ? t('draw') : this.mode === 'local' || this.mode === 'watch' ? `${winner === 'w' ? t('white') : t('black')} — ${t('victory')}` : iWon ? t('victory') : t('defeat');
-    const burst = resultBurst(this, { kind: fxKind, title: fxTitle, sub: fxKind === 'lose' ? tn('כל הפסד הוא שיעור · נסה שוב', 'Every loss is a lesson · Try again') : fxKind === 'draw' ? tn('שוויון כוחות · אף צד לא נפל', 'An even match · Neither side fell') : '' }).catch((e) => console.warn('resultBurst', e));
+    const burst = resultBurst(this, { kind: fxKind, title: fxTitle, sub: fxKind === 'lose' ? tn('כל הפסד הוא שיעור · נסה שוב', 'Every loss is a lesson · Try again') : fxKind === 'draw' ? tn('שוויון כוחות · אף צד לא נפל', 'An even match · Neither side fell') : result.reason === 'resign' && iWon && this.mode !== 'local' ? tn('היריב הניף דגל לבן', 'Your opponent raised the white flag') : '' }).catch((e) => console.warn('resultBurst', e));
 
     // דיוק (לכוכבים ולסיכום)
     await this.waitReviews(result.reason === 'resign' ? 1200 : 3500);

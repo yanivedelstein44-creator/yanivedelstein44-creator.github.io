@@ -307,16 +307,61 @@ export class WorldMap {
       list.forEach(([x, y, z, sc, a], i) => { q.setFromAxisAngle(new V3(0, 1, 0), a); im.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s.set(sc, sc, sc))); });
       this.scene.add(im);
     }
-    // האי המרכזי: טירה קטנה, שולחן שחמט ודגל
+    // האי המרכזי: טירה מפוסלת — 4 מגדלים מסובבים (Lathe) עם שיני חומה וגגות זהב, חומות עם שיניים,
+    // מבצר עם שער מקושת וחלונות זוהרים, שולחן שחמט ודגל מתנופף. החלקים הסטטיים ממוזגים לשתי רשתות (גוף / זוהר)
     const hub = new THREE.Group();
     const stone = std(0xd8d0c0), gold = std(0xf2c14e, { metalness: 0.8, roughness: 0.3 });
-    hub.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.25, 24), stone));
-    for (let i = 0; i < 4; i++) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.4, 10), stone); const a = (i / 4) * TAU + Math.PI / 4; tw.position.set(Math.cos(a) * 1.25, 0.7, Math.sin(a) * 1.25); hub.add(tw); const rf = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 10), gold); rf.position.set(tw.position.x, 1.65, tw.position.z); hub.add(rf); }
+    const V2 = (x, y) => new THREE.Vector2(x, y);
+    const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([x, y]) => V2(x, y)), seg);
+    const solid = [], glow = [];
+    const C = { stone: 0xd8d0c0, dark: 0xa89c88, trim: 0xb8a888, gold: 0xf2c14e, roof: 0x7a1232, wood: 0x6a4a2a, win: 0xffd27a };
+    // בסיס: מדרגה עגולה עם שוליים
+    solid.push(part(lathe([[0, 0], [1.55, 0], [1.6, 0.06], [1.5, 0.14], [1.42, 0.25], [0, 0.25]], 28), C.dark));
+    const towerProfile = [[0, 0], [0.34, 0], [0.34, 0.12], [0.29, 0.2], [0.27, 1.2], [0.33, 1.26], [0.33, 1.36], [0, 1.36]];
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU + Math.PI / 4, x = Math.cos(a) * 1.22, z = Math.sin(a) * 1.22;
+      solid.push(part(lathe(towerProfile, 12), C.stone, [x, 0.2, z]));
+      for (let k = 0; k < 6; k++) { const b = (k / 6) * TAU; solid.push(part(box(0.1, 0.12, 0.09), C.stone, [x + Math.cos(b) * 0.29, 1.62, z + Math.sin(b) * 0.29], [0, -b, 0])); }
+      solid.push(part(lathe([[0, 0], [0.36, 0], [0.31, 0.1], [0.15, 0.42], [0.03, 0.62], [0, 0.64]], 12), C.roof, [x, 1.68, z]));
+      solid.push(part(new THREE.SphereGeometry(0.05, 8, 6), C.gold, [x, 2.34, z]));
+      solid.push(part(new THREE.TorusGeometry(0.35, 0.028, 5, 14), C.gold, [x, 1.69, z], [Math.PI / 2, 0, 0])); // חישוק זהב מתחת לגג
+      solid.push(part(new THREE.TorusGeometry(0.285, 0.022, 5, 14), C.trim, [x, 0.78, z], [Math.PI / 2, 0, 0])); // פס אבן באמצע המגדל
+      glow.push(part(box(0.06, 0.16, 0.05), C.win, [x + Math.cos(a) * 0.28, 1.0, z + Math.sin(a) * 0.28], [0, -a + Math.PI / 2, 0]));
+    }
+    // חומות בין המגדלים, עם שיניים
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU, r = 1.22 * Math.cos(Math.PI / 4), x = Math.cos(a) * r, z = Math.sin(a) * r, len = 1.22 * Math.SQRT2 - 0.5;
+      if (i === 1) continue; // החזית פתוחה לשולחן
+      solid.push(part(box(len, 0.62, 0.18), C.dark, [x, 0.55, z], [0, -a + Math.PI / 2, 0]));
+      for (let k = 0; k < 5; k++) { const o = (k - 2) * len / 5; solid.push(part(box(0.12, 0.12, 0.2), C.stone, [x + Math.cos(a + Math.PI / 2) * o, 0.92, z + Math.sin(a + Math.PI / 2) * o], [0, -a + Math.PI / 2, 0])); }
+    }
+    // המבצר: לוח מבנה עם שער מקושת (Extrude עם חור), גג גמלון וחלונות
+    const keepShape = new THREE.Shape();
+    keepShape.moveTo(-0.5, 0); keepShape.lineTo(0.5, 0); keepShape.lineTo(0.5, 1.15); keepShape.lineTo(0, 1.5); keepShape.lineTo(-0.5, 1.15); keepShape.lineTo(-0.5, 0);
+    const arch = new THREE.Path(); arch.moveTo(-0.17, 0); arch.lineTo(0.17, 0); arch.lineTo(0.17, 0.38); arch.absarc(0, 0.38, 0.17, 0, Math.PI, false); arch.lineTo(-0.17, 0);
+    keepShape.holes.push(arch);
+    solid.push(part(new THREE.ExtrudeGeometry(keepShape, { depth: 0.5, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), C.stone, [0, 0.2, -1.4]));
+    solid.push(part(box(0.32, 0.5, 0.4), C.wood, [0, 0.45, -1.12]));
+    solid.push(part(box(1.12, 0.06, 0.6), C.gold, [0, 1.36, -1.15]));
+    glow.push(part(box(0.1, 0.18, 0.04), C.win, [-0.27, 0.95, -0.88]), part(box(0.1, 0.18, 0.04), C.win, [0.27, 0.95, -0.88]), part(new THREE.CircleGeometry(0.08, 12), C.win, [0, 1.22, -0.87]));
+    const vmat = (m) => { const mm = m.clone(); mm.vertexColors = true; mm.color.set(0xffffff); return mm; };
+    // הצללה לפי גובה (כמו AO): כהה וקריר ליד הקרקע, מלא מגובה החומה ומעלה — האבן לא נראית כמשטח בצבע אחד
+    for (const g of solid) {
+      const p = g.attributes.position, c = g.attributes.color;
+      for (let i = 0; i < p.count; i++) {
+        const k = 0.66 + 0.34 * Math.min(1, Math.max(0, p.getY(i) / 1.1));
+        c.setXYZ(i, c.getX(i) * k * (0.97 + 0.03 * k), c.getY(i) * k * (0.97 + 0.03 * k), c.getZ(i) * (0.08 + 0.92 * k));
+      }
+    }
+    const body = new THREE.Mesh(mergeGeometries(solid, false), vmat(stone)); body.castShadow = true; body.receiveShadow = true;
+    const lit = new THREE.Mesh(mergeGeometries(glow, false), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffc860, emissiveIntensity: 1.2, roughness: 0.5 }));
+    hub.add(body, lit);
     const table = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 1.1), new THREE.MeshStandardMaterial({ map: this.checkerTex(), roughness: 0.5 }));
-    table.position.set(0, 0.42, -0.35); hub.add(table);
-    const keep = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.5), stone); keep.position.set(0, 0.68, -1.15); hub.add(keep);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), std(0xf2c14e, { side: THREE.DoubleSide, emissive: 0x6a4a10, emissiveIntensity: 0.4 })); flag.position.set(0.25, 1.75, -1.15); hub.add(flag);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6), gold); pole.position.set(0, 1.6, -1.15); hub.add(pole);
+    table.position.set(0, 0.42, -0.05); hub.add(table);
+    const tableLeg = new THREE.Mesh(lathe([[0, 0], [0.3, 0], [0.12, 0.08], [0.1, 0.3], [0.22, 0.36], [0, 0.36]], 12), gold); tableLeg.position.set(0, 0.0, -0.05); hub.add(tableLeg);
+    const flagGeo = new THREE.PlaneGeometry(0.5, 0.3, 6, 3); flagGeo.translate(0.25, 0, 0);
+    const flag = new THREE.Mesh(flagGeo, std(0xf2c14e, { side: THREE.DoubleSide, emissive: 0x6a4a10, emissiveIntensity: 0.4 })); flag.position.set(0.02, 2.1, -1.15); hub.add(flag);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 6), gold); pole.position.set(0, 1.9, -1.15); hub.add(pole);
     hub.position.set(0, 0.35, 0);
     hub.scale.setScalar(1.25);
     this.hubFlag = flag;

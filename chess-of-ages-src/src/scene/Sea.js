@@ -85,8 +85,8 @@ void main() {
     // קצף: שורה גלית לאורך החוף + קצות גלים פזורים
     float edge = r - uR - 0.8 - sin(a * 11.0 + t * 0.7) * 0.22 - sin(a * 5.0 - t * 0.4) * 0.28;
     float foam = (1.0 - smoothstep(0.0, 0.85, abs(edge))) * (0.55 + 0.45 * sin(t * 1.5 + a * 3.0));
-    foam += smoothstep(0.93, 0.99, n2(p * 2.3 + t * 0.32)) * 0.16 * (1.0 - sh * 0.5);
-    if (uMode > 3.5) foam += smoothstep(0.68, 0.73, n2(p * 0.2 + vec2(13.0, 7.0))) * 0.8; // קרח: גושי קרח צפים
+    foam += smoothstep(0.94, 0.99, n2(p * 2.3 + t * 0.32)) * 0.1 * (1.0 - sh * 0.5);
+    if (uMode > 3.5) foam += smoothstep(0.7, 0.76, n2(p * 0.2 + vec2(13.0, 7.0))) * 0.45; // קרח: גושי קרח צפים
     if (uMode > 2.5 && uMode < 3.5) { // ים לילה: כוכבים מנצנצים על המים
       vec2 cell = floor(p * 2.5);
       col += uFoam * step(0.993, h2(cell)) * (0.5 + 0.5 * sin(t * 2.0 + h2(cell + 7.0) * 6.28)) * 0.9;

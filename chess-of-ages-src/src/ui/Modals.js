@@ -173,7 +173,14 @@ export function openAlbum(app) {
 export function openAchievements(app) {
   const grid = h('div', { class: 'ach-grid' }, ...ACHIEVEMENTS.map((a) => {
     const on = app.achievements.has(a.id);
-    return h('div', { class: `ach ${on ? 'on' : ''}` }, h('div', { class: 'i', 'aria-hidden': 'true' }, icon(on ? a.icon : 'lock', { size: 30 })), h('b', {}, tn(a.he, a.en)), h('small', {}, tn(a.desc, a.descEn)), h('span', { class: 'ach-gems' }, icon('gem', { size: 13 }), `+${a.gems}`));
+    // האייקון של ההישג תמיד מוצג (מעומעם כשנעול, עם מנעול קטן), ולהישגי ספירה יש פס התקדמות
+    const prog = { captures100: ['captures', 100], streak3: ['streak', 3], gifts10: ['gifts', 10] }[a.id];
+    const cur = prog ? Math.min(prog[1], app.achievements.counters?.[prog[0]] || 0) : 0;
+    return h('div', { class: `ach ${on ? 'on' : ''}` },
+      h('div', { class: 'i', 'aria-hidden': 'true' }, icon(a.icon, { size: 30, cls: on ? '' : 'off' }), on ? null : h('span', { class: 'ach-lock' }, icon('lock', { size: 14 }))),
+      h('b', {}, tn(a.he, a.en)), h('small', {}, tn(a.desc, a.descEn)),
+      prog && !on ? h('div', { class: 'ach-prog', title: `${cur}/${prog[1]}` }, h('i', { style: { width: `${(cur / prog[1]) * 100}%` } }), h('span', {}, `${cur}/${prog[1]}`)) : null,
+      h('span', { class: 'ach-gems' }, icon('gem', { size: 13 }), `+${a.gems}`));
   }));
   return app.ui.modal({ title: t('achievements'), titleIcon: 'trophy', body: grid });
 }
@@ -217,7 +224,7 @@ export function openSettings(app) {
   const emRow = h('div', { class: 'emblems', role: 'radiogroup', 'aria-label': t('avatar') }, ...EMBLEMS.map((e) => h('button', { class: 'tap', role: 'radio', 'aria-checked': String(cur === e), 'aria-label': t(`lngEm_${e}`), onclick: (ev) => { store.set({ profile: { ...store.get('profile'), avatar: e } }); emRow.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', 'false')); ev.currentTarget.setAttribute('aria-checked', 'true'); app.refreshHud(); } }, icon(e, { size: 26 }))));
   const langSeg = segment([['he', 'עברית'], ['en', 'English']], s.lang || getLang(), (v) => { store.setSetting('lang', v); m.close(); app.setLanguage(v); });
   langSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('lang', i ? 'en' : 'he'));
-  const qSeg = segment([['auto', t('auto')], ['high', t('high')], ['low', t('low')]], s.quality || 'auto', (v) => { store.setSetting('quality', v); app.applyQuality(); });
+  const qSeg = segment([['auto', t('auto')], ['high', t('high')], ['medium', tn('בינונית', 'Medium')], ['low', t('low')]], s.quality || 'auto', (v) => { store.setSetting('quality', v); app.applyQuality(); });
   // [a11y] Reduce motion (shorter camera moves, no shake, no decorative CSS animation); each choice group is named for screen readers
   const mSeg = segment([['auto', t('a11yMotionAuto')], ['on', t('a11yMotionOn')]], s.reducedMotion ? 'on' : 'auto', (v) => { store.setSetting('reducedMotion', v === 'on'); app.applyMotion?.(); });
   [[langSeg, t('language')], [qSeg, t('quality')], [mSeg, t('a11yReduceMotion')]].forEach(([el, l]) => { el.setAttribute('role', 'group'); el.setAttribute('aria-label', l); });

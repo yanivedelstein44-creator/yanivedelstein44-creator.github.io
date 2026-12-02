@@ -65,7 +65,8 @@ export class ParticleSystem {
    * @param {object} o count,pos,spread,vel,velSpread,color(hex|hex[]),size,life,gravity,drag,grow,alpha,swirl
    */
   emit(o) {
-    const n = Math.max(1, Math.round(o.count || 1));
+    const q = ParticleSystem.qualityScale ?? 1; // בינונית: 60%, נמוכה: 40% (הסקיל: חצי מהחלקיקים באיכות בינונית)
+    const n = Math.max(1, Math.round((o.count || 1) * q));
     const p = o.pos || [0, 0, 0], s = o.spread || [0, 0, 0], v = o.vel || [0, 0, 0], vs = o.velSpread || [0, 0, 0];
     const colors = Array.isArray(o.color) ? o.color : [o.color ?? 0xffffff];
     for (let k = 0; k < n; k++) {
