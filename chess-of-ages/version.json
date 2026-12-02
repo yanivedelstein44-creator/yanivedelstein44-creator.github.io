@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.10",
-  "build": "1.6.10-1796209680849",
-  "buildTime": 1796209680849,
-  "date": "2026-12-02T11:08:00.849Z",
+  "version": "1.6.11",
+  "build": "1.6.11-1796212617191",
+  "buildTime": 1796212617191,
+  "date": "2026-12-02T11:56:57.191Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.10-1796209680849.zip",
-  "checksum": "53e257b7339dd6365c6d80ef4600597b1cd826399a098670a5386af6d9ae97cd",
+  "bundle": "update/bundle-1.6.11-1796212617191.zip",
+  "checksum": "3fd8a9e4389816b38bef4bb694aad1d35ce79f9dde4ac4f6c7946880acfc48cc",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "מחוות לתיקו, הכתרה, הצרחה, דרך הילוכו, הכאת מלכה וצריח, שעון בשניות האחרונות ודגל לבן בכניעה | Celebrations for draws, promotion, castling, en passant, big captures, the final seconds and a white flag on resign"
+  "notes": "גרפיקה משופרת ומהירה יותר, בחירת איכות לפי הטלפון, ומלך שנשכב בכניעה | Better, faster graphics, a quality choice for your phone, and the king lies down on resign"
 }
