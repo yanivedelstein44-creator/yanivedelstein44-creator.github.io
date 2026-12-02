@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.12",
-  "build": "1.6.12-1796213944910",
-  "buildTime": 1796213944910,
-  "date": "2026-12-02T12:19:04.910Z",
+  "version": "1.6.13",
+  "build": "1.6.13-1796220753368",
+  "buildTime": 1796220753368,
+  "date": "2026-12-02T14:12:33.368Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.12-1796213944910.zip",
-  "checksum": "e49d52470f99154661fe5d0aa3494f39b13ae0b5c053181cf16b14b5303404e8",
+  "bundle": "update/bundle-1.6.13-1796220753368.zip",
+  "checksum": "a51b10bd97c6ed06ab4d1525e715ebfd2e4209b4201ba1239c35d915d0afea7c",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "עדכוני המשחק מגיעים עכשיו גם מ-Google Play | Game updates now come from Google Play too"
+  "notes": "תיקון אנימציית אכילה: הכלי הנאכל נדחף ונוחת במקום שהכלי התוקף ייכנס לתוכו | Capture fix: the captured piece is now knocked aside instead of the attacker landing inside it"
 }
