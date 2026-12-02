@@ -184,12 +184,31 @@ export class Updater {
     } catch { return; }
     try { await CapacitorUpdater.notifyAppReady(); } catch { /* גרסה מובנית */ }
     if (!UPDATE_URL) return;
+    // גרסת Google Play: קודם שואלים את Google Play (In-App Updates) אם עלתה לחנות גרסה חדשה (AAB חדש).
+    // אם כן — "יש עדכון חדש" ו"עדכן עכשיו" פותח את מסך העדכון של Play (או את דף החנות).
+    // אם אין גרסה חדשה בחנות — בודקים את העדכון הפנימי (OTA) מערוץ Play כמו קודם: תיקונים ושיפורים קטנים.
+    const playStore = STORE === 'play' && typeof CapacitorUpdater.getAppUpdateInfo === 'function';
+    const playCheck = async () => {
+      const u = await CapacitorUpdater.getAppUpdateInfo().catch((e) => { this.lastError = `play: ${e?.message || e}`; return null; });
+      if (!u) return 'error';
+      if (Number(u.updateAvailability) !== 2 && Number(u.updateAvailability) !== 3) return 'none'; // 2 = יש עדכון, 3 = עדכון כבר באמצע
+      const ver = u.availableVersionName || u.availableVersionCode || 'play';
+      this.offer(`play-${u.availableVersionCode || ver}`, { version: ver, store: 'play', notes: '' }, async () => {
+        if (u.immediateUpdateAllowed && typeof CapacitorUpdater.performImmediateUpdate === 'function') {
+          const r = await CapacitorUpdater.performImmediateUpdate().catch(() => null);
+          if (r && Number(r.code) !== 0) await this.openStore(PLAY_URL); // השחקן ביטל או שהעדכון נכשל — דף החנות
+        } else await this.openStore(PLAY_URL);
+      }, () => { /* Play תציע שוב בבדיקה הבאה */ });
+      return 'found';
+    };
     const check = async ({ manual = false } = {}) => {
       if (this.busy) return;
       this.busy = true;
       this.lastCheck = Date.now();
       this.lastError = '';
       try {
+        // עדכון מהחנות קודם; בלי עדכון בחנות (או כשהבדיקה מול Play נכשלה) — העדכון הפנימי כרגיל
+        if (playStore && (await playCheck()) === 'found') return 'found';
         const info = await this.remoteVersion(UPDATE_URL);
         if (!info) return 'error';
         if (!(Number(info.buildTime) > Number(BUILD_TIME))) return 'none';
