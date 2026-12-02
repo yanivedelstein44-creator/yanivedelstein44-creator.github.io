@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // לפי עידן: צורת התפר + צבעי סלע / חלוק / דשא (null = בלי דשא). glow = חלוקים זוהרים
 const CFG = {
   1: { rings: [[0, 0, 10], [0, -11.5, 4.5]], rock: 0x857a6a, pebble: 0x9c8e78, grass: 0x5f8a32 },
-  2: { half: 12.5, rock: 0xe6e0d2, pebble: 0xd2cabb, grass: 0x6f9a3a },
+  2: { half: 12.5, rock: 0xa59c8a, pebble: 0xb4aa95, grass: 0x6f9a3a, calm: true }, // סלעים בגוון אבן חם ולא לבן: על הדשא לבן נראה כמו שלג/רעש
   3: { half: 12.5, rock: 0x77746c, pebble: 0x8c877c, grass: 0x4f7a2f },
   4: { half: 12.5, rock: 0x6a5a4a, pebble: 0x574839, grass: 0x6a7a3a },
   5: { half: 12.5, rock: 0x2a3446, pebble: 0x33e0ff, grass: null, glow: true },
@@ -91,7 +91,7 @@ export function seamDecor(eraId) {
   const rocks = seamPoints(cfg, Math.round(54 * dens), r, 1.0);
   g.add(instanced(geos.rock, std(cfg.rock), rocks, () => 0.45 + r() * r() * 1.1, (sc) => 0.05 + sc * 0.08, r));
   const pebbleMat = cfg.glow ? std(cfg.pebble, { emissive: cfg.pebble, emissiveIntensity: 0.9, roughness: 0.4 }) : std(cfg.pebble, { roughness: 0.7 });
-  const pebbles = seamPoints(cfg, Math.round(120 * dens), r, 1.6);
+  const pebbles = seamPoints(cfg, Math.round((cfg.calm ? 70 : 120) * dens), r, 1.6);
   g.add(instanced(geos.pebble, pebbleMat, pebbles, () => 0.5 + r() * 0.9, (sc) => 0.035 * sc, r));
   if (cfg.grass) {
     const tufts = seamPoints(cfg, Math.round(110 * dens), r, 2.0).map(([x, z, a]) => {

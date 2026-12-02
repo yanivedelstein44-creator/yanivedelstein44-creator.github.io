@@ -443,18 +443,22 @@ export class ChessBoard3D {
       if (rook) {
         this.pieces.delete(rf); this.pieces.set(rt, rook); rook.userData.square = rt;
         const [rx, rz] = squareToXZ(rt);
-        // הצריח קופץ מעל המלך באותו קצב, בקשת גבוהה יותר, ונוחת יחד איתו
+        // הצריח קופץ מעל המלך: קודם עולה כמעט במקום, עובר מעליו גבוה מספיק (מעל ראש המלך) ורק בסוף יורד.
+        // מתחיל כשהמלך כבר כמעט נחת, כך שהם אף פעם לא חותכים זה את זה באוויר.
         const [rx0, rz0] = squareToXZ(rf);
-        const rs = { t: 0 };
-        tl.to(rs, { t: 1, duration: dur, ease: 'power2.inOut', onUpdate: () => {
-          const k = rs.t;
-          rook.position.x = rx0 + (rx - rx0) * k;
-          rook.position.z = rz0 + (rz - rz0) * k;
-          rook.position.y = BOARD_TOP + 4 * (h + 0.35) * k * (1 - k);
-        } }, 0);
-        tl.add(() => this.fx.dust([rx, BOARD_TOP + 0.05, rz], 10, 0xc8b89a, 0.7), dur);
-        tl.to(rook.scale, { y: 0.88, x: 1.06, z: 1.06, duration: 0.07, ease: 'power1.out' }, dur);
-        tl.to(rook.scale, { y: 1, x: 1, z: 1, duration: 0.25, ease: 'elastic.out(1.2, 0.4)' }, dur + 0.07);
+        const sstep = (e0, e1, x) => { const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
+        const clear = this.profileOf(piece).top + 0.22; // גובה ראש המלך + מרווח
+        const rs = { t: 0 }, t0 = dur * 0.8, dr = dur * 1.2;
+        tl.to(rs, { t: 1, duration: dr, ease: 'none', onUpdate: () => {
+          const k = rs.t, pr = sstep(0.18, 0.86, k);
+          rook.position.x = rx0 + (rx - rx0) * pr;
+          rook.position.z = rz0 + (rz - rz0) * pr;
+          rook.position.y = BOARD_TOP + clear * sstep(0, 0.3, k) * (1 - sstep(0.8, 1, k));
+          rook.rotation.z = Math.sin(pr * Math.PI) * 0.08 * (rx > rx0 ? -1 : 1);
+        }, onComplete: () => { rook.rotation.z = 0; } }, t0);
+        tl.add(() => this.fx.dust([rx, BOARD_TOP + 0.05, rz], 10, 0xc8b89a, 0.7), t0 + dr);
+        tl.to(rook.scale, { y: 0.88, x: 1.06, z: 1.06, duration: 0.07, ease: 'power1.out' }, t0 + dr);
+        tl.to(rook.scale, { y: 1, x: 1, z: 1, duration: 0.25, ease: 'elastic.out(1.2, 0.4)' }, t0 + dr + 0.07);
       }
     }
     return new Promise((resolve) => {
@@ -586,31 +590,142 @@ export class ChessBoard3D {
   }
 
   // ---------- מט קולנועי ----------
-  /** כניעה: המלך מתנדנד בהיסוס ונשכב לאט על הצד (בלי קפיצות), ו-onDown נקרא ברגע שהוא נוגע בלוח */
+  /**
+   * פרופיל עובי של כלי: לכל פס גובה (0.06) — הרדיוס הכי גדול. נמדד מהגאומטריה עצמה ונשמר לכל סוג כלי,
+   * כדי שבמחוות (מלך שנופל) אפשר לדעת בדיוק איפה הכלי נוגע בכלים אחרים.
+   */
+  profileOf(p) {
+    const key = p.userData.type + (p.userData.type === 'n' ? p.userData.color : '');
+    this._profiles ??= new Map();
+    if (this._profiles.has(key)) return this._profiles.get(key);
+    const STEP = 0.06, bins = [], v = new THREE.Vector3();
+    let top = 0;
+    for (const m of p.children) {
+      if (!m.isMesh || m.userData.role === 'outline') continue;
+      m.updateMatrix();
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+        const b = Math.max(0, Math.floor(v.y / STEP));
+        bins[b] = Math.max(bins[b] || 0, Math.hypot(v.x, v.z));
+        top = Math.max(top, v.y);
+      }
+    }
+    for (let i = 0; i < bins.length; i++) bins[i] ||= 0;
+    const prof = { STEP, bins, top, base: Math.max(bins[0] || 0, bins[1] || 0) };
+    this._profiles.set(key, prof);
+    return prof;
+  }
+
+  /**
+   * מחוות נפילה של מלך (כניעה / מט) בלי שהמלך ייכנס בכלי אחר או במסגרת:
+   * בודקים 16 כיוונים, ולכל כיוון — עד איזו זווית אפשר להטות את המלך (סביב שפת הבסיס) לפני שהוא נוגע במשהו.
+   * בוחרים את הכיוון שבו הוא נשכב הכי עמוק (עדיפות קלה לצד שמאל, המראה המוכר). אם כל הכיוונים חסומים,
+   * המלך פשוט נשען על הכלי השכן בזווית שבה הוא נוגע בו — בלי חדירה.
+   */
+  fallPlan(square) {
+    const k = this.pieces.get(square);
+    const kp = this.profileOf(k);
+    const [cx, cz] = squareToXZ(square);
+    const r = kp.base; // ציר ההטיה: שפת הבסיס
+    const FULL = Math.PI / 2 * 0.96;
+    // מכשולים: הכלים הקרובים (עד 2.5 משבצות) והמסגרת שמסביב ללוח (קצת גבוהה מהמשבצות)
+    const obs = [];
+    for (const [sq, p] of this.pieces) {
+      if (p === k || !p.visible) continue;
+      const [x, z] = squareToXZ(sq);
+      if (Math.hypot(x - cx, z - cz) > 2.6) continue;
+      obs.push({ x, z, prof: this.profileOf(p) });
+    }
+    const FRAME_H = 0.1, EDGE = 4.0, OUTER = 4.7, GAP = 0.03;
+    const sampleS = [];
+    for (let s = 0; s <= kp.top + 1e-6; s += 0.06) sampleS.push(s);
+    const radAt = (prof, y) => (y < 0 || y > prof.top ? 0 : prof.bins[Math.min(prof.bins.length - 1, Math.floor(y / prof.STEP))] || 0);
+    const RING = Array.from({ length: 12 }, (_, i) => [Math.cos(i / 12 * Math.PI * 2), Math.sin(i / 12 * Math.PI * 2)]);
+    const blocked = (x, z, y) => {
+      const off = Math.max(Math.abs(x), Math.abs(z));
+      if (off > OUTER || (off > EDGE && y < FRAME_H)) return true; // לא מעבר למסגרת (שם עומדים הדמויות והחיות)
+      for (const o of obs) {
+        if (y > o.prof.top + GAP) continue;
+        if (Math.hypot(x - o.x, z - o.z) < radAt(o.prof, Math.max(0, Math.min(o.prof.top, y))) + GAP) return true;
+      }
+      return y < -0.01; // לא מתחת ללוח
+    };
+    const hits = (dx, dz, th) => {
+      const ex = cx + dx * r, ez = cz + dz * r; // נקודת הציר על הלוח
+      const c = Math.cos(th), sn = Math.sin(th);
+      const ux = -dz, uz = dx; // ניצב אופקי לכיוון הנפילה
+      for (const s of sampleS) {
+        const rk = radAt(kp, s);
+        // מרכז החתך של המלך בגובה s (ביחס לבסיס) אחרי הטיה בזווית th סביב שפת הבסיס
+        const along = -r * c + s * sn, y = r * sn + s * c;
+        const px = ex + dx * along, pz = ez + dz * along;
+        if (!rk) { if (blocked(px, pz, y)) return true; continue; }
+        // נקודות על היקף החתך: ציר u אופקי, וציר w במישור הנפילה (cos אופקי, -sin אנכי)
+        for (const [ca, sa] of RING) {
+          const hx = px + rk * (ca * ux + sa * c * dx), hz = pz + rk * (ca * uz + sa * c * dz), hy = y - rk * sa * sn;
+          if (blocked(hx, hz, hy)) return true;
+        }
+      }
+      return false;
+    };
+    let best = null;
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI + (i / 16) * Math.PI * 2; // מתחילים משמאל (-x)
+      const dx = Math.cos(a), dz = Math.sin(a);
+      let th = 0;
+      // צעדים גסים של 4° ואז עדינים של 1° (חוסך חישוב בטלפון)
+      for (const stepA of [Math.PI / 45, Math.PI / 180]) while (th + stepA <= FULL && !hits(dx, dz, th + stepA)) th += stepA;
+      // עדיפות: לשכב עד הסוף; בין כמה כאלה — הקרוב לשמאל
+      const score = th - Math.min(i, 16 - i) * 1e-4;
+      if (!best || score > best.score + 1e-9) best = { dx, dz, th, score };
+      if (th >= FULL - 1e-6 && i === 0) break;
+    }
+    return { ...best, r, cx, cz };
+  }
+
+  /** מניח את המלך בזווית th לכיוון (dx,dz), סביב שפת הבסיס — מיקום וסיבוב מדויקים */
+  tiltKing(k, plan, th) {
+    const { dx, dz, r, cx, cz } = plan;
+    k.userData.q0 ??= k.quaternion.clone();
+    const axis = new THREE.Vector3(dz, 0, -dx).normalize();
+    k.quaternion.setFromAxisAngle(axis, th).multiply(k.userData.q0);
+    const along = r - r * Math.cos(th);
+    k.position.set(cx + dx * along, BOARD_TOP + r * Math.sin(th), cz + dz * along);
+  }
+
+  /** כניעה: המלך מתנדנד בהיסוס ונשכב לאט על הצד הפנוי (בלי קפיצות), ו-onDown נקרא ברגע שהוא נוגע */
   async layDownKing(square, { onDown, calm = false } = {}) {
     const k = this.pieces.get(square);
     if (!k) return;
-    const [x, z] = squareToXZ(square);
+    const plan = this.fallPlan(square);
+    const st = { th: 0 };
+    const upd = () => this.tiltKing(k, plan, st.th);
+    const lean = plan.th < Math.PI / 2 * 0.9; // נשען על כלי שכן ולא שוכב עד הסוף
+    const tipX = plan.cx + plan.dx * (plan.r + 0.5), tipZ = plan.cz + plan.dz * (plan.r + 0.5);
     await new Promise((res) => {
       const tl = gsap.timeline({ onComplete: res });
-      if (!calm) tl.to(k.rotation, { z: 0.08, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: 1 });
-      tl.to(k.rotation, { z: Math.PI / 2 * 0.96, duration: calm ? 0.4 : 1.1, ease: 'power2.in' });
-      tl.to(k.position, { x: x - 0.45, y: BOARD_TOP + 0.28, duration: calm ? 0.4 : 1.1, ease: 'power2.in' }, '<');
-      tl.add(() => { onDown?.(); this.fx.dust([x - 0.6, BOARD_TOP + 0.1, z], 18, 0xc8b89a, 0.9); });
-      tl.to(k.rotation, { z: Math.PI / 2 * 0.96 - 0.05, duration: 0.12, ease: 'power1.out', yoyo: true, repeat: 1 });
+      if (!calm) tl.to(st, { th: Math.min(0.08, plan.th), duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: 1, onUpdate: upd });
+      tl.to(st, { th: plan.th, duration: calm ? 0.4 : 1.1, ease: 'power2.in', onUpdate: upd });
+      tl.add(() => { onDown?.(); this.fx.dust([tipX, BOARD_TOP + 0.1, tipZ], lean ? 8 : 18, 0xc8b89a, 0.9); });
+      // ריתוע קטן אחרי המגע — רק כלפי מעלה (פחות הטיה), אף פעם לא לתוך מה שהוא נוגע בו
+      tl.to(st, { th: plan.th - 0.05, duration: 0.12, ease: 'power1.out', yoyo: true, repeat: 1, onUpdate: upd });
     });
   }
 
+  /** מט: המלך רועד ונופל לצד הפנוי בקפיצות — באותו חישוב מגע כמו בכניעה */
   async toppleKing(square) {
     const k = this.pieces.get(square);
     if (!k) return;
-    const [x, z] = squareToXZ(square);
+    const plan = this.fallPlan(square);
+    const st = { th: 0 };
+    const upd = () => this.tiltKing(k, plan, st.th);
+    const tipX = plan.cx + plan.dx * (plan.r + 0.5), tipZ = plan.cz + plan.dz * (plan.r + 0.5);
     await new Promise((res) => {
       const tl = gsap.timeline({ onComplete: res });
-      tl.to(k.rotation, { z: 0.12, duration: 0.25, ease: 'sine.inOut', yoyo: true, repeat: 3 });
-      tl.to(k.rotation, { z: Math.PI / 2 * 0.96, duration: 0.9, ease: 'bounce.out' });
-      tl.to(k.position, { x: x - 0.45, y: BOARD_TOP + 0.28, duration: 0.9, ease: 'bounce.out' }, '<');
-      tl.add(() => { this.fx.dust([x - 0.6, BOARD_TOP + 0.1, z], 30, 0xc8b89a, 1.2); }, '-=0.6');
+      tl.to(st, { th: Math.min(0.12, plan.th), duration: 0.25, ease: 'sine.inOut', yoyo: true, repeat: 3, onUpdate: upd });
+      tl.to(st, { th: plan.th, duration: 0.9, ease: 'bounce.out', onUpdate: upd });
+      tl.add(() => { this.fx.dust([tipX, BOARD_TOP + 0.1, tipZ], 30, 0xc8b89a, 1.2); }, '-=0.6');
     });
   }
 
@@ -618,7 +733,7 @@ export class ChessBoard3D {
     const k = this.pieces.get(square);
     if (!k) return;
     const [x, z] = squareToXZ(square);
-    k.rotation.set(0, 0, 0);
+    if (k.userData.q0) k.quaternion.copy(k.userData.q0); else k.rotation.set(0, 0, 0);
     k.position.set(x, BOARD_TOP, z);
   }
 

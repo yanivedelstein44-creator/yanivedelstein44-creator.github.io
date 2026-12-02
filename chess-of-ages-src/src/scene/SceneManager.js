@@ -272,10 +272,10 @@ export class SceneManager {
       hor: this.skyUniforms.uHorizon.value.clone(), bot: this.skyUniforms.uBottom.value.clone(),
       glow: this.skyUniforms.uSunGlow.value.clone(), sun: this.skyUniforms.uSunDir.value.clone(),
       stars: this.skyUniforms.uStars.value, neb: this.skyUniforms.uNebula.value,
-      key: this.key.color.clone(), keyI: this.key.intensity, hs: this.hemi.color.clone(), hg: this.hemi.groundColor.clone(),
-      hI: this.hemi.intensity, fog: this.fog.color.clone(), fn: this.fog.near, ff: this.fog.far,
-      exp: this.renderer.toneMappingExposure, env: this.scene.environmentIntensity, ground: this.groundMat.color.clone(),
-      kd: this.key.position.clone(),
+      key: this.key.color.clone(), keyI: this._lightBase?.k ?? this.key.intensity, hs: this.hemi.color.clone(), hg: this.hemi.groundColor.clone(),
+      hI: this._lightBase?.h ?? this.hemi.intensity, fog: this.fog.color.clone(), fn: this.fog.near, ff: this.fog.far,
+      exp: this.renderer.toneMappingExposure, env: this._lightBase?.e ?? this.scene.environmentIntensity, ground: this.groundMat.color.clone(),
+      kd: (this._lightBase?.p ?? this.key.position).clone(),
     };
     const C = (h) => new THREE.Color(h);
     const to = {
@@ -317,6 +317,8 @@ export class SceneManager {
       this.scene.environmentIntensity = from.env + (p.env - from.env) * t;
       this.groundMat.color.lerpColors(from.ground, to.ground, t);
       this.cloudMat.color.copy(this.fog.color).lerp(new THREE.Color(0xffffff), 0.55);
+      this._lightBase = { k: this.key.intensity, h: this.hemi.intensity, e: this.scene.environmentIntensity, p: this.key.position.clone() };
+      this.applyShadowContrast();
     };
     if (duration <= 0) { s.t = 1; apply(); return; }
     gsap.to(s, { t: 1, duration, ease: 'sine.inOut', onUpdate: apply });
@@ -818,8 +820,24 @@ export class SceneManager {
     });
   }
 
+  /**
+   * צללים ברורים יותר כשיש צללים (גבוהה / בינונית): פחות אור סביבה "ממלא" ומעט יותר אור שמש,
+   * כך שהצל של כלי, מבנה או דמות נראה על הרצפה. הבהירות הכוללת נשארת בערך אותו דבר. בנמוכה (בלי צללים) — כמו קודם.
+   */
+  applyShadowContrast() {
+    const b = this._lightBase;
+    if (!b) return;
+    const on = this.quality.level !== 'low';
+    this.key.intensity = b.k * (on ? 1.2 : 1);
+    this.hemi.intensity = b.h * (on ? 0.62 : 1);
+    this.scene.environmentIntensity = b.e * (on ? 0.6 : 1);
+    // שמש מעט נמוכה יותר: צללים ארוכים יותר שיוצאים מאחורי המבנים והכלים ונראים מהמצלמה
+    if (on) this.key.position.set(b.p.x * 1.2, b.p.y * 0.75, b.p.z * 1.2); else this.key.position.copy(b.p);
+  }
+
   setQuality(level) {
     this.quality.level = level;
+    this.applyShadowContrast();
     ParticleSystem.qualityScale = level === 'low' ? 0.4 : level === 'medium' ? 0.6 : 1;
     document.documentElement.classList.toggle('q-low', level === 'low');
     const dpr = level === 'low' ? Math.min(1.25, this.dprCap) : level === 'medium' ? Math.min(1.6, this.dprCap) : this.dprCap;

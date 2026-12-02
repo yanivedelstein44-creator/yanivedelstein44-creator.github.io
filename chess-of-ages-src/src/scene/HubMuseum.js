@@ -108,6 +108,7 @@ function labelSprite(text, ic) {
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false, transparent: true }));
   sp.scale.set(5.2, 1.56, 1); // גדול יותר: קריא בטלפון (ביקורת הסקיל)
+  sp.userData.isLabel = true; // משתתף ב"פיזור התגיות" (declutterLabels)
   return sp;
 }
 
@@ -1072,6 +1073,72 @@ export class HubMuseum {
     s.label.position.set(g.position.x, g.position.y + 3.1 + Math.sin(tt * 2) * 0.12, g.position.z);
   }
 
+  /**
+   * תגיות שלא חופפות: בכל פריים מטילים כל תגית צפה (מבנים, קן השמיים, הדולפין, הזירה) על המסך.
+   * הקרובה למצלמה נשארת במקומה; תגית שנוגעת בתגית שכבר הונחה עולה מעליה בעדינות, ואם גם זה לא מספיק —
+   * היא דוהה כמעט לגמרי עד שהמצלמה זזה. רק תזוזה ושקיפות של התגית עצמה, בלי שינוי במבנים.
+   */
+  declutterLabels(dt) {
+    const sm = this.sm, cam = sm.camera;
+    if (!cam || !sm.height) return;
+    if (!this._labels || (this._labT = (this._labT || 0) + 1) % 30 === 0) {
+      const list = [];
+      this.group.traverse((o) => { if (o.isSprite && o.userData.isLabel) list.push(o); });
+      this._labels = list;
+    }
+    const H = sm.height, W = sm.width, k = Math.min(1, dt * 7);
+    const tanH = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    const v = this._dv || (this._dv = new V3()), sc = this._ds || (this._ds = new V3());
+    const items = [];
+    for (const l of this._labels) {
+      const ud = l.userData;
+      // מבטלים את ההזזה/הדהייה של הפריים הקודם — אלא אם הקוד של התגית כבר קבע לה ערך חדש בעצמו
+      const baseY = l.position.y === ud._setY ? ud._baseY : l.position.y;
+      const baseOp = l.material.opacity === ud._setOp ? ud._baseOp : l.material.opacity;
+      ud._baseY = baseY; ud._baseOp = baseOp;
+      l.position.y = baseY;
+      if (!l.visible || !l.parent) { ud._setY = l.position.y; ud._setOp = l.material.opacity; continue; }
+      l.updateWorldMatrix(true, false);
+      v.setFromMatrixPosition(l.matrixWorld);
+      sc.setFromMatrixScale(l.matrixWorld);
+      const depth = -v.clone().applyMatrix4(cam.matrixWorldInverse).z;
+      if (depth < 0.5) { ud._setY = l.position.y; ud._setOp = l.material.opacity; continue; }
+      v.project(cam);
+      const ppu = H / (2 * depth * tanH); // פיקסלים ליחידת עולם בעומק הזה
+      items.push({ l, ud, depth, ppu, x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H, w: sc.x * ppu * 0.92, h: sc.y * ppu * 0.84, ps: l.parent.getWorldScale(sc.clone()).y || 1 });
+    }
+    items.sort((a, b) => a.depth - b.depth);
+    const placed = [], PAD = 4;
+    // טבעת הפרימיום הצפה היא מכשול קבוע: תגית לא נכנסת מאחוריה
+    const ring = this.premiumRing;
+    if (ring?.visible) {
+      if (!this._ringR) this._ringR = new THREE.Box3().setFromObject(ring).getBoundingSphere(new THREE.Sphere()).radius * 0.8;
+      ring.getWorldPosition(v);
+      const depth = -v.clone().applyMatrix4(cam.matrixWorldInverse).z;
+      if (depth > 0.5) {
+        v.project(cam);
+        const rp = this._ringR * H / (2 * depth * tanH), x = (v.x * 0.5 + 0.5) * W, y = (0.5 - v.y * 0.5) * H;
+        placed.push({ left: x - rp, right: x + rp, top: y - rp * 0.55, bot: y + rp * 0.55 });
+      }
+    }
+    for (const it of items) {
+      let off = 0, ok = false;
+      for (let iter = 0; iter < 5; iter++) {
+        const top = it.y - off - it.h / 2, bot = it.y - off + it.h / 2, left = it.x - it.w / 2, right = it.x + it.w / 2;
+        const hit = placed.find((p) => left < p.right + PAD && right > p.left - PAD && top < p.bot + PAD && bot > p.top - PAD);
+        if (!hit) { ok = true; placed.push({ left, right, top, bot }); break; }
+        off += bot - (hit.top - PAD); // עולה עד שהתחתית שלה מעל הראש של התגית שהיא נוגעת בה
+        if (off > it.h * 2.2) break;
+      }
+      const wantOff = ok ? off / it.ppu : 0, wantFade = ok ? 1 : 0.08;
+      it.ud._dOff = (it.ud._dOff || 0) + (wantOff - (it.ud._dOff || 0)) * k;
+      it.ud._dFade = (it.ud._dFade ?? 1) + (wantFade - (it.ud._dFade ?? 1)) * k;
+      it.l.position.y = it.ud._baseY + it.ud._dOff / it.ps;
+      it.l.material.opacity = it.ud._baseOp * it.ud._dFade;
+      it.ud._setY = it.l.position.y; it.ud._setOp = it.l.material.opacity;
+    }
+  }
+
   update(dt, tt) {
     if (!this.active) return;
     this.updateDragon(dt, tt);
@@ -1094,6 +1161,7 @@ export class HubMuseum {
     const bob = Math.sin(tt * 2) * 0.12;
     for (const g of this.buildings) g.userData.label.position.y = g.userData.labelY + bob;
     for (const a of this.anims) a.tick(a.o, tt, dt, a.y0);
+    this.declutterLabels(dt);
     if (this.premiumRing) {
       this.premiumSpin.rotation.y = tt * 0.35;
       this.premiumRing.position.y = RING_Y + Math.sin(tt * 1.2) * 0.12;

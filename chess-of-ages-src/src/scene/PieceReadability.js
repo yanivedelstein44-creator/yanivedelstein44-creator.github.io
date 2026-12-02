@@ -14,12 +14,13 @@ import { addRim } from './kit.js';
 
 const MODES = {
   off: null,
-  // px: עובי הקו (לוח כהה → לוח בהיר) | back: דחיקת הקליפה לאחור — משאירה רק את הצללית החיצונית, בלי קווים פנימיים "מצוירים"
+  // px: עובי הקו (לוח כהה → לוח בהיר) | back: דחיקת הקליפה לאחור. 0 בכל המצבים: כל דחיקה גרמה לקו "מקוטע"
+  // בדיוק איפה שכלי לבן עומד מול כלי לבן אחר (הקו נעלם מאחוריו). המחיר: קו דק גם בצווארון — נראה כמו קו ציור מכוון
   // ink: בהירות הדיו | edge: הכהיית שוליים לכלים לבנים | rim: אור שוליים לכלים כהים (בסיס, תוספת כשנבלעים) | boost: כלים שכבר זוהרים
-  normal: { px: [0.9, 1.5], world: 0.026, back: 0.16, ink: 1.5, shadow: 0.6, select: 1.3, cream: 0.8, dim: 0.89, accent: 0.3, edge: [0.1, 0.34], rim: [0.14, 0.5], power: 2.5, glowCut: 0.6, boost: [1.0, 0.35] },
+  normal: { px: [0.9, 1.5], world: 0.026, back: 0, ink: 1.5, shadow: 0.6, select: 1.3, cream: 0.8, dim: 0.89, accent: 0.3, edge: [0.1, 0.34], rim: [0.14, 0.5], power: 2.5, glowCut: 0.6, boost: [1.0, 0.35] },
   // A+ (ברירת המחדל): בערך שליש מהדרך מ-A ל-B — קו מעט עבה יותר, צל ושוליים מעט חזקים יותר
-  plus: { px: [1.3, 2.0], world: 0.035, back: 0.12, ink: 1.2, shadow: 0.68, select: 1.2, cream: 0.88, dim: 0.865, accent: 0.38, edge: [0.14, 0.36], rim: [0.27, 0.59], power: 2.28, glowCut: 0.73, boost: [1.16, 0.37] },
-  high: { px: [2.0, 2.8], world: 0.05, back: 0.05, ink: 0.7, shadow: 0.82, select: 1.0, cream: 1.0, dim: 0.82, accent: 0.5, edge: [0.2, 0.4], rim: [0.5, 0.75], power: 1.9, glowCut: 0.95, boost: [1.45, 0.4] },
+  plus: { px: [1.3, 2.0], world: 0.035, back: 0, ink: 1.2, shadow: 0.68, select: 1.2, cream: 0.88, dim: 0.865, accent: 0.38, edge: [0.14, 0.36], rim: [0.27, 0.59], power: 2.28, glowCut: 0.73, boost: [1.16, 0.37] },
+  high: { px: [2.0, 2.8], world: 0.05, back: 0, ink: 0.7, shadow: 0.82, select: 1.0, cream: 1.0, dim: 0.82, accent: 0.5, edge: [0.2, 0.4], rim: [0.5, 0.75], power: 1.9, glowCut: 0.95, boost: [1.45, 0.4] },
 };
 const CREAM = new THREE.Color(0xf2dfc0);
 const INK = new THREE.Color(0x221a36); // דיו סגול-לילה מהפלטה, לא שחור

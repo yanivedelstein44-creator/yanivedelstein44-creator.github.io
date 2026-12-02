@@ -30,7 +30,7 @@ export const LAGOON = {
 const COL = {
   wallTop: new THREE.Color(0xeee5cf), wallLow: new THREE.Color(0x8f7d5c),
   band: new THREE.Color(0xeadbb1), bandEdge: new THREE.Color(0xcfbb8c),
-  stones: [0xe6dfcf, 0xd8cdb5, 0xcabd9f, 0xbdae90],
+  stones: [0xc9bfa9, 0xbdb198, 0xafa186, 0xa19277], // גוון אבן חם: בהיר מספיק לשפת המים, בלי "שלג" על הדשא
   foam: [0.97, 0.99, 1.0], shallow: [0.66, 0.92, 0.86], deep: [0.24, 0.66, 0.74], middle: [0.06, 0.36, 0.52],
 };
 
