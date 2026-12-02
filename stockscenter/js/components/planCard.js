@@ -6,6 +6,7 @@ import { fmtPrice, fmtMoney, fmtPct, fmtInt, fmtCompact, priceParts } from "../f
 import { planStatus, planPositionSize, ratioFromTo, tp1BasisHe, tp2BasisHe, whyLine, explainSections, PLAN_NOTE, TREND_HE } from "../plan.js";
 import { REGIME, sectorRow, rankedSectors, sectorRankHe } from "../markets.js";
 import { sectorHe } from "../risk.js";
+import { withInfo } from "./infoButton.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 let seq = 0;
@@ -20,11 +21,11 @@ function priceBox(n, cur, cls) {
   return h("bdi", { dir: "rtl", class: "num " + cls }, p.num, " ", h("span", { class: "px-unit" }, p.unit));
 }
 
-function cell(k, v, note, { cls = "", testid = null, unit = null } = {}) {
+function cell(k, v, note, { cls = "", testid = null, unit = null, info = null } = {}) {
   return h(
     "div",
     { class: "sh-risk__c " + cls, "data-testid": testid },
-    h("span", { class: "sh-risk__k" }, k),
+    withInfo(h("span", { class: "sh-risk__k" }, k), info),
     h("span", { class: "sh-risk__v" }, h("bdi", { dir: "ltr", class: "num" }, v), unit ? h("span", { class: "sh-risk__unit" }, " " + unit) : null),
     note ? h("span", { class: "sh-risk__n" }, note) : null
   );
@@ -34,13 +35,13 @@ function sizeCell(stock, settings, sheet) {
   if (stock.currency && stock.currency !== "USD") return null; // 1.0.12: the portfolio size setting is in dollars
   const pos = planPositionSize(stock, settings);
   if (pos)
-    return cell("גודל פוזיציה", fmtInt(pos.shares), `≈ ${fmtMoney(pos.value)} · סיכון ${fmtPct(settings.riskPct / 100)} מתיק ${fmtCompact(settings.portfolio)}`, { testid: "position-size", unit: pos.shares === 1 ? "מניה" : "מניות" });
+    return cell("גודל פוזיציה", fmtInt(pos.shares), `≈ ${fmtMoney(pos.value)} · סיכון ${fmtPct(settings.riskPct / 100)} מתיק ${fmtCompact(settings.portfolio)}`, { testid: "position-size", unit: pos.shares === 1 ? "מניה" : "מניות", info: "position-size" });
   const link = h("a", { class: "sh-risk__link", href: "#/settings", "data-testid": "set-portfolio-link" }, settings && settings.portfolio ? "לא ניתן לחשב" : "הגדר גודל תיק בהגדרות");
   link.addEventListener("click", (e) => {
     e.preventDefault();
     sheet().nav("#/settings");
   });
-  return h("div", { class: "sh-risk__c" }, h("span", { class: "sh-risk__k" }, "גודל פוזיציה"), h("span", { class: "sh-risk__v" }, "—"), link);
+  return h("div", { class: "sh-risk__c" }, withInfo(h("span", { class: "sh-risk__k" }, "גודל פוזיציה"), "position-size"), h("span", { class: "sh-risk__v" }, "—"), link);
 }
 
 /** Regime and sector lines; filled when the markets page arrives (it may load after the sheet opened). */
@@ -103,7 +104,7 @@ export function planCard(stock, settings, sheet) {
   const el = h(
     "section",
     { class: "plan", "data-testid": "plan-card", "data-status": st.key, "aria-label": "מחיר קנייה, סטופ וטייק פרופיט" },
-    h("div", { class: "plan__head" }, h("span", { class: "kicker sh-kicker" }, "מחיר קנייה"), h("span", { class: `tag tag--${st.tone}`, "data-testid": "plan-status" }, st.label), toggle),
+    h("div", { class: "plan__head" }, withInfo(h("span", { class: "kicker sh-kicker" }, "מחיר קנייה"), "plan", "has-info--kicker"), h("span", { class: `tag tag--${st.tone}`, "data-testid": "plan-status" }, st.label), toggle),
     h(
       "div",
       { class: "plan__prices" },
@@ -115,8 +116,8 @@ export function planCard(stock, settings, sheet) {
     h(
       "div",
       { class: "sh-risk plan__grid", "data-testid": "risk-row" },
-      cell("סטופ", fmtPrice(e.stop, stock.currency), `${pctHe(ratioFromTo(e.entry, e.stop))} מהמומלץ · ${isNum(e.atr_mult) ? e.atr_mult.toLocaleString("he-IL") : "2"} × ATR`, { testid: "plan-stop" }),
-      cell("טייק פרופיט 1", fmtPrice(e.tp1, stock.currency), `${pctHe(ratioFromTo(e.entry, e.tp1))} · R:R ${isNum(e.rr1) ? e.rr1.toFixed(2) : "—"} · ${tp1BasisHe(e.tp1_basis)}`, { testid: "plan-tp1", cls: isNum(e.rr1) && e.rr1 < 2 ? "is-warn" : "" }),
+      cell("סטופ", fmtPrice(e.stop, stock.currency), `${pctHe(ratioFromTo(e.entry, e.stop))} מהמומלץ · ${isNum(e.atr_mult) ? e.atr_mult.toLocaleString("he-IL") : "2"} × ATR`, { testid: "plan-stop", info: "atr-stop" }),
+      cell("טייק פרופיט 1", fmtPrice(e.tp1, stock.currency), `${pctHe(ratioFromTo(e.entry, e.tp1))} · R:R ${isNum(e.rr1) ? e.rr1.toFixed(2) : "—"} · ${tp1BasisHe(e.tp1_basis)}`, { testid: "plan-tp1", cls: isNum(e.rr1) && e.rr1 < 2 ? "is-warn" : "", info: "rr" }),
       cell("טייק פרופיט 2", fmtPrice(e.tp2, stock.currency), `${pctHe(ratioFromTo(e.entry, e.tp2))} · R:R ${isNum(e.rr2) ? e.rr2.toFixed(2) : "—"} · ${tp2BasisHe(e.tp2_basis)}`, { testid: "plan-tp2" }),
       sizeCell(stock, settings, sheet)
     ),

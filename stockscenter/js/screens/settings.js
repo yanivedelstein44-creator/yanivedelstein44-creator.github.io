@@ -13,6 +13,8 @@ import { toast } from "../components/toast.js";
 import { checkForUpdatesNow, swSupported } from "../pwa.js";
 import { canOfferInstall } from "../data/install.js";
 import { installState } from "../installPrompt.js";
+import { resetTours } from "../help/tour.js";
+import { alertsCard } from "../components/alertsCard.js";
 
 export const field = ({ label, help, control, id }) =>
   h("div", { class: "field" }, h("label", { class: "field__label", for: id }, label), control, help && h("p", { class: "field__help" }, help));
@@ -509,7 +511,9 @@ function versionBlock() {
   paintUpd();
   onLive(updErr, "status", paintUpd);
   const auto = app.mode.desktop ? h("p", { class: "field__help", "data-testid": "auto-update-help" }, "התוכנה בודקת עדכונים לבד כל 15 דקות ומתקינה אותם כשאין סריקה. אפשר גם לבקש עדכון מהטלפון, בהגדרות של האפליקציה.") : null;
-  return card("אפליקציה", verRow, updErr, h("div", { class: "block__actions" }, btn), auto, h("p", { class: "field__help" }, "לשימוש אישי בלבד. הנתונים והציונים מוצגים לצורכי מידע בלבד ואינם מהווים ייעוץ השקעות."));
+  // 1.0.15: the first-visit tours once more (each screen shows its tour again on the next visit)
+  const tours = h("button", { class: "btn btn--ghost btn--pill", type: "button", "data-testid": "reset-tours", onClick: () => resetTours().then(() => toast("ההדרכות יופיעו שוב בכניסה הבאה לכל מסך")) }, "הצג שוב את ההדרכות");
+  return card("אפליקציה", verRow, updErr, h("div", { class: "block__actions" }, btn, tours), auto, h("p", { class: "field__help" }, "לשימוש אישי בלבד. הנתונים והציונים מוצגים לצורכי מידע בלבד ואינם מהווים ייעוץ השקעות."));
 }
 
 export async function mount(root) {
@@ -528,6 +532,7 @@ export async function mount(root) {
       if (inst) grid.append(inst);
     }
     grid.append(accountBlock());
+    if (app.adapter.kind !== "github" || app.adapter.isPaired) grid.append(alertsCard({ toggle })); // 1.0.15 phone alerts
     if (app.mode.desktop) {
       const blocks = await desktopBlocks(render);
       if (!alive) return;

@@ -4,6 +4,7 @@
 import { h, icon, ltr, replace } from "../dom.js";
 import { app, loadMarket, onLive } from "../state.js";
 import { clock } from "../format.js";
+import { infoButton } from "./infoButton.js";
 import { REGIME, hasMarket, itemById, fmtChange, fmtLevel, toneOf, upcomingEvents, eventShort } from "../markets.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
@@ -12,6 +13,7 @@ function stat(label, value, tone = "", testid = null) {
   return h("span", { class: "mbar__stat", "data-testid": testid }, h("span", { class: "mbar__sk" }, label), " ", ltr(value, "mbar__sv " + (tone ? "is-" + tone : "")));
 }
 
+// 1.0.15: the card is a <div> with a link stretched over it (.mbar__link), so the "i" can sit inside it as a real button.
 function fill(el, doc) {
   if (!hasMarket(doc)) {
     el.hidden = true;
@@ -33,10 +35,12 @@ function fill(el, doc) {
   const events = upcomingEvents(doc, clock.now(), 7);
   replace( // skips the missing parts (Element.replaceChildren would print "null")
     el,
+    h("a", { class: "mbar__link", href: "#/markets", "aria-label": "מצב השוק: לעמוד השווקים", "data-testid": "market-bar-link" }),
     h(
       "span",
       { class: "mbar__top" },
       h("span", { class: "mbar__k" }, "מצב השוק"),
+      infoButton("market-bar"),
       reg ? h("span", { class: `tag tag--${reg.tone}`, "data-testid": "market-regime" }, reg.label) : null,
       reg ? h("span", { class: "mbar__size" }, reg.size) : null,
       h("span", { class: "mbar__chev", "aria-hidden": "true" }, icon("chevron", 18, 2.4))
@@ -47,7 +51,7 @@ function fill(el, doc) {
 }
 
 export function marketBar() {
-  const el = h("a", { class: "card mbar", href: "#/markets", "data-testid": "market-bar", hidden: true });
+  const el = h("div", { class: "card mbar", "data-testid": "market-bar", hidden: true });
   fill(el, app.market);
   onLive(el, "market", (doc) => fill(el, doc));
   loadMarket();

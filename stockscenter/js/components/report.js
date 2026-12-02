@@ -1,6 +1,7 @@
 // "הדוח של Claude": an article card with a serif headline (the summary's first sentence) and the rest as the body.
 import { h } from "../dom.js";
 import { fmtClock, splitFirstSentence } from "../format.js";
+import { withInfo } from "./infoButton.js";
 
 export const DISCLAIMER = "הנתונים והציונים מוצגים לצורכי מידע בלבד ואינם מהווים ייעוץ השקעות.";
 /** 1.4.2: on the screens a stranger could reach without the owner's key (the public app shell). */
@@ -24,7 +25,7 @@ export function reportCard(report, { compact = false } = {}) {
   return h(
     "article",
     { class: "card report" + (compact ? " report--compact" : ""), "data-testid": "report" },
-    h("span", { class: "kicker" }, "הדוח של Claude"),
+    withInfo(h("span", { class: "kicker" }, "הדוח של Claude"), "report", "has-info--kicker"),
     h("h2", { class: "report__head" }, head || "אין סיכום זמין"),
     rest ? h("p", { class: "report__body" }, rest) : null,
     foot

@@ -2,7 +2,8 @@
 // watched stocks with earnings soon or missing from today's lists). No new backend.
 import { h, icon } from "../dom.js";
 import { app, pcState, catName, scanSummary } from "../state.js";
-import { timeAgo, clock, fmtDM } from "../format.js";
+import { timeAgo, clock, fmtDM, fmtClock } from "../format.js";
+import { todaysAlerts, KIND_TONE } from "../alerts.js";
 import { daysUntil, inDaysHe } from "../risk.js";
 import { loadUniverse } from "../universe.js";
 import { openSheet } from "./sheet.js";
@@ -41,6 +42,11 @@ export function watchAlerts(universe) {
   return out;
 }
 
+/** 1.0.15: today's phone alerts (latest/alerts.json, SPEC §6.18) as sheet items, newest first. The title starts with
+ *  an RLM: it begins with a Latin ticker and must still read right to left. */
+export const logAlerts = (log, now = clock.now()) =>
+  todaysAlerts(log, now).map((a) => ({ tone: KIND_TONE[a.kind] || "info", title: "\u200f" + (a.text_he || a.symbol), text: `התראה לטלפון בשעה ${fmtClock(a.at)}` }));
+
 /** Badge dot on the bell: something that needs attention. */
 export const needsAttention = () => baseAlerts().some((a) => a.tone === "warn" || a.tone === "danger");
 
@@ -55,7 +61,18 @@ const item = (a) =>
 export function openAlerts() {
   const list = h("ul", { class: "alerts", "data-testid": "alerts-list" });
   const more = h("div", {}, app.watch.length ? skeleton(1, "rows") : null);
-  const body = h("div", { class: "alerts-sheet" }, h("h2", { class: "search__title" }, "עדכונים"), list, more);
+  const today = h("div", { class: "alerts-today", "data-testid": "alerts-today", hidden: true });
+  const body = h("div", { class: "alerts-sheet" }, h("h2", { class: "search__title" }, "עדכונים"), today, list, more);
+  if (typeof app.adapter?.getAlertsLog === "function")
+    app.adapter.getAlertsLog().then(
+      (log) => {
+        const items = logAlerts(log);
+        if (!items.length) return;
+        today.replaceChildren(h("h3", { class: "alerts-today__title" }, "התראות היום"), h("ul", { class: "alerts", "data-testid": "alerts-today-list" }, items.map(item)));
+        today.hidden = false;
+      },
+      () => {}
+    );
   const paint = (extra = []) => {
     const all = [...baseAlerts(), ...extra];
     list.replaceChildren(...(all.length ? all.map(item) : [item({ tone: "ok", title: "אין עדכונים חדשים", text: "" })]));

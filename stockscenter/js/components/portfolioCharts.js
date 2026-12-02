@@ -358,7 +358,7 @@ export function portfolioAnalysisCard(stats, { onSelect } = {}) {
   return h(
     "section",
     { class: "card pf-charts", "data-testid": "portfolio-charts" },
-    h("div", { class: "pfc-head" }, kicker("ניתוח התיק"), partial ? h("span", { class: "pfc-head__note" }, `לפי ${fmtInt(s.analyzed)} מתוך ${fmtInt(s.count)} אחזקות`) : null),
+    h("div", { class: "pfc-head" }, kicker("ניתוח התיק", "", { info: "portfolio-analysis" }), partial ? h("span", { class: "pfc-head__note" }, `לפי ${fmtInt(s.analyzed)} מתוך ${fmtInt(s.count)} אחזקות`) : null),
     h("div", { class: "pfc-grid" }, parts)
   );
 }

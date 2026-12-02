@@ -138,7 +138,7 @@ function summaryCard(doc) {
   return h(
     "section",
     { class: "card pf-summary", "data-testid": "portfolio-summary" },
-    kicker("סיכום התיק"),
+    kicker("סיכום התיק", "", { info: "portfolio-summary" }),
     h(
       "div",
       { class: "pf-stats" },
@@ -261,7 +261,7 @@ function riskCard(doc) {
   return h(
     "section",
     { class: "card pf-risk", "data-testid": "portfolio-risk" },
-    kicker("סיכון בתיק"),
+    kicker("סיכון בתיק", "", { info: "portfolio-risk" }),
     h("div", { class: "pf-stats pf-risk__stats" }, tiles),
     warns.length
       ? h("ul", { class: "pf-risk__warns", "data-testid": "portfolio-risk-warnings" }, warns.map((w) => h("li", { class: "pf-risk__warn", "data-warn": w }, tag({ tone: "warn", text: "שים לב" }), " ", RISK_WARN[w](r))))
@@ -313,6 +313,17 @@ function about() {
   );
 }
 
+/** 1.0.15: the way to the notional "מה אם" portfolio (#/whatif). */
+function whatIfLink() {
+  return h(
+    "a",
+    { class: "card qtile wi-link", href: "#/whatif?from=portfolio", "data-testid": "portfolio-whatif-link" },
+    h("span", { class: "qtile__icon", "aria-hidden": "true" }, icon("flask", 21, 2)),
+    h("span", { class: "qtile__txt" }, h("span", { class: "qtile__title" }, "תיק וירטואלי"), h("span", { class: "qtile__sub" }, "תרגול ״מה אם״ מול S&P 500, בלי כסף אמיתי")),
+    h("span", { class: "catcard__chev", "aria-hidden": "true" }, icon("chevron", 20, 2))
+  );
+}
+
 /* ---------- the screen ---------- */
 
 export async function mount(root) {
@@ -345,24 +356,24 @@ export async function mount(root) {
     const has = !!(doc && doc.holdings && doc.holdings.length);
     const results = has ? [summaryCard(doc), riskCard(doc), analysisCard(doc), ...holdingsSection(doc)].filter(Boolean) : [];
     if (wide) {
-      root.append(masthead({ kicker: "PORTFOLIO", title: "התיק שלי", meta: meta() }));
+      root.append(masthead({ kicker: "PORTFOLIO", title: "התיק שלי", meta: meta(), info: "portfolio" }));
       if (app.bannerBox) root.append(app.bannerBox);
       root.append(
         h(
           "div",
           { class: "cat-grid" },
           h("div", { class: "cat-main pf-main" }, ...(has ? results : [slot])),
-          h("div", { class: "cat-side" }, has ? slot : null, about())
+          h("div", { class: "cat-side" }, has ? slot : null, about(), whatIfLink())
         )
       );
       return;
     }
-    root.append(bar(), masthead({ title: "התיק שלי", meta: meta() }));
+    root.append(bar(), masthead({ title: "התיק שלי", meta: meta(), info: "portfolio" }));
     if (app.bannerBox) root.append(app.bannerBox);
     // after an analysis the results come first and the upload card waits at the end (unless a run is in progress)
     const slotFirst = !has || !!activeRun();
     root.append(
-      h("div", { class: "pad-x pf-phone" }, slotFirst ? slot : null, ...results, slotFirst ? null : slot, has ? null : about()),
+      h("div", { class: "pad-x pf-phone" }, slotFirst ? slot : null, ...results, slotFirst ? null : slot, has ? null : about(), whatIfLink()),
       h("div", { class: "pad-x report-row" }, disclaimer())
     );
   }

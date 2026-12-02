@@ -2,12 +2,14 @@
    Never touches api.github.com (data + token) or ../fixtures (demo data); those go straight to the network.
    Bump VERSION on every publish (tests/shell.test.mjs checks it equals APP_VERSION in version.js, and that SHELL lists
    every module, stylesheet and font the app loads: QA R2-m3). */
-const VERSION = "1.8.0";
+const VERSION = "1.8.1";
 const CACHE = `stockscenter-shell-${VERSION}`;
 
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./version.js",
-  "./css/tokens.css", "./css/fonts.css", "./css/base.css", "./css/components.css", "./css/screens.css", "./css/charts.css", "./css/viz.css",
+  "./css/tokens.css", "./css/fonts.css", "./css/base.css", "./css/components.css", "./css/screens.css", "./css/charts.css", "./css/viz.css", "./css/fund.css",
+  "./css/help.css", "./js/components/infoButton.js", "./js/help/explain.js", "./js/help/tour.js", // 1.0.15 the info button and the tours
+  "./css/whatif.css", "./js/whatif.js", "./js/whatifStore.js", "./js/components/whatIfAdd.js", "./js/components/whatIfChart.js", "./js/screens/whatif.js", // 1.0.15 what-if
   "./js/components/alertsSheet.js", "./js/components/banner.js", "./js/components/chrome.js",
   "./js/components/extLink.js", "./js/components/flags.js", "./js/components/imageViewer.js",
   "./js/components/installCard.js", "./js/components/installFlow.js", "./js/components/marketBar.js",
@@ -20,11 +22,12 @@ const SHELL = [
   "./js/components/states.js", "./js/components/statusPill.js", "./js/components/stockSheet.js",
   "./js/components/toast.js", "./js/data/github.js", "./js/data/links.js",
   "./js/data/install.js", "./js/data/local.js", "./js/dom.js", "./js/format.js", "./js/imageShrink.js",
-  "./js/buy.js", "./js/installPrompt.js", "./js/main.js", "./js/markets.js", "./js/plan.js", "./js/portfolioStats.js", "./js/pwa.js", "./js/risk.js",
+  "./js/buy.js", "./js/fund.js", "./js/installPrompt.js", "./js/main.js", "./js/markets.js", "./js/plan.js", "./js/portfolioStats.js", "./js/pwa.js", "./js/risk.js",
   "./js/router.js", "./js/scoring/total.js", "./js/screens/category.js",
-  "./js/screens/buy.js", "./js/screens/portfolio.js", "./js/screens/combined.js", "./js/screens/history.js", "./js/screens/home.js", "./js/screens/install.js", "./js/screens/markets.js",
+  "./js/screens/buy.js", "./js/screens/fund.js", "./js/screens/portfolio.js", "./js/screens/combined.js", "./js/screens/history.js", "./js/screens/home.js", "./js/screens/install.js", "./js/screens/markets.js",
   "./js/screens/phone.js", "./js/screens/phoneTab.js", "./js/screens/settings.js", "./js/screens/setup.js", "./js/screens/track.js",
   "./js/state.js", "./js/universe.js", "./js/watchlist.js",
+  "./js/alerts.js", "./js/alertLinks.js", "./js/components/alertsCard.js", // 1.0.15 phone alerts
   "./fonts/rubik-hebrew-400-normal.woff2", "./fonts/rubik-hebrew-500-normal.woff2", "./fonts/rubik-hebrew-600-normal.woff2",
   "./fonts/rubik-hebrew-700-normal.woff2", "./fonts/rubik-hebrew-800-normal.woff2", "./fonts/rubik-latin-400-normal.woff2",
   "./fonts/rubik-latin-500-normal.woff2", "./fonts/rubik-latin-600-normal.woff2", "./fonts/rubik-latin-700-normal.woff2",
@@ -70,5 +73,48 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error())))
+  );
+});
+
+/* ---------- 1.0.15 phone alerts (SPEC §6.18): Web Push from the program on the PC ---------- */
+const RLM = "\u200f"; // a Hebrew text that starts with a ticker still lays out right to left
+
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { body: event.data ? event.data.text() : "" };
+  }
+  const symbol = typeof d.symbol === "string" && /^[A-Za-z0-9.\-_]{1,15}$/.test(d.symbol) ? d.symbol.toUpperCase() : null;
+  const title = RLM + String(d.title || "Co-trade").slice(0, 80);
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: d.body ? RLM + String(d.body).slice(0, 240) : "",
+      icon: "./icons/icon-192.png",
+      tag: String(d.tag || (symbol ? `${symbol}-${d.kind || "alert"}` : "co-trade")).slice(0, 64),
+      renotify: true,
+      dir: "rtl",
+      lang: "he",
+      data: { symbol, url: symbol ? `./#/home?stock=${encodeURIComponent(symbol)}` : "./#/home" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const url = new URL(data.url || "./", self.registration.scope).href;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = wins.find((c) => c.url.startsWith(self.registration.scope));
+      if (open) {
+        await open.focus();
+        if (data.symbol) open.postMessage({ type: "open-stock", symbol: data.symbol });
+        return;
+      }
+      await self.clients.openWindow(url);
+    })()
   );
 });

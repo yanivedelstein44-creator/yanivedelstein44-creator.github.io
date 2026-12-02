@@ -391,3 +391,15 @@
 .guide { margin: 0; padding-inline-start: 22px; display: grid; gap: var(--sc-s2); color: var(--sc-ink-2); font-size: 14px; line-height: 1.65; }
 .guide bdi { font-weight: 700; color: var(--sc-ink); }
 .note-strip { margin: var(--sc-s3) var(--sc-gutter) 0; padding: 10px 14px; border-radius: var(--sc-radius-tile); background: var(--sc-surface-3); color: var(--sc-ink-2); font-size: var(--sc-fs-meta); }
+
+/* 1.0.15 phone alerts card (components/alertsCard.js) */
+.block__kicker--row { display: flex; align-items: center; gap: var(--sc-s2); }
+.switch:disabled { opacity: 0.45; cursor: not-allowed; }
+.alerts-kinds { display: grid; border-top: 1px solid var(--sc-line-soft); padding-top: var(--sc-s2); }
+.alerts-kinds[hidden] { display: none; }
+.alerts-kinds__title { font-size: var(--sc-fs-small); font-weight: 600; color: var(--sc-ink-3); }
+.switchrow--sub { min-height: 46px; font-size: 14px; color: var(--sc-ink-2); }
+.switchrow--sub + .switchrow--sub { border-top: 1px solid var(--sc-line-soft); }
+.alerts-today { display: grid; gap: var(--sc-s2); margin-bottom: var(--sc-s4); }
+.alerts-today[hidden] { display: none; }
+.alerts-today__title { font-size: var(--sc-fs-small); font-weight: 700; color: var(--sc-ink-3); }

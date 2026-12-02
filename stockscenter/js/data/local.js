@@ -93,6 +93,22 @@ export class LocalAdapter {
       return null;
     }
   }
+  /** 1.0.15 "מה אם": latest/whatif.json, or null (before the first run, or a program without the call). */
+  async getWhatIf() {
+    try {
+      return await callBridge("getWhatIf");
+    } catch {
+      return null;
+    }
+  }
+  /** 1.0.15: the phone alerts log (SPEC §6.18); null from an older program or before the first alert. */
+  async getAlertsLog() {
+    try {
+      return await callBridge("getAlertsLog");
+    } catch {
+      return null;
+    }
+  }
   getHistoryIndexFor(date) {
     return callBridge("getHistoryIndexFor", date);
   }
@@ -120,6 +136,31 @@ export class LocalAdapter {
   async submitPortfolio(image) {
     const r = await callBridge("analyzePortfolio", image.b64, image.mime);
     return { ok: true, ...(r && typeof r === "object" ? r : {}) };
+  }
+  /** 1.0.15 "הקרן": latest/fund.json, or null before the first run (or from an older program). */
+  async getFund() {
+    try {
+      return (await callBridge("getFund")) || null;
+    } catch {
+      return null;
+    }
+  }
+  /** "הפעל קרן" in the window: the program queues one run; progress in status.fund. */
+  async runFund() {
+    const r = await callBridge("runFund");
+    return { ok: true, ...(r && typeof r === "object" ? r : {}) };
+  }
+  /** 1.0.15+: shared phone <-> PC files (SPEC §4.8); null before the first write or from an older program. */
+  async getShared(name) {
+    try {
+      return (await callBridge("getShared", name)) || null;
+    } catch {
+      return null;
+    }
+  }
+  async putShared(name, doc) {
+    const r = await callBridge("putShared", name, doc);
+    return (r && r.doc) || doc;
   }
   /** Inside the program window the program itself checks (the same as "בדוק עדכונים"). */
   async requestUpdate() {

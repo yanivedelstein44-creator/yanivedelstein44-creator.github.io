@@ -1,5 +1,6 @@
 import { h } from "../dom.js";
 import { weightsFor } from "../scoring/total.js";
+import { infoButton } from "./infoButton.js";
 
 /** Weight share text for slider value v: "טכני ומומנטום 50% · איכות ושווי 35%". */
 export function weightsText(v) {
@@ -43,7 +44,7 @@ export function slider({ value, onInput }) {
     { class: "weights" },
     h("div", { class: "weights__head", "aria-hidden": "true" }, h("span", {}, "מומנטום"), out, h("span", {}, "פונדמנטל")),
     h("div", { class: "weights__range" }, input),
-    hint
+    h("div", { class: "weights__foot" }, hint, infoButton("slider"))
   );
   return {
     el,

@@ -3,7 +3,7 @@
 // market bar, the lead story, a grid of category cards and a combined preview.
 import { h, icon, clear, isWide, ltr } from "../dom.js";
 import { app, refreshIndex, catName, onLive } from "../state.js";
-import { clock, fmtInt, datelineHe, editionHe, firstSentences, stocksHe, nyToday, timeAgo } from "../format.js";
+import { clock, fmtInt, fmtPct, datelineHe, editionHe, firstSentences, stocksHe, nyToday, timeAgo } from "../format.js";
 import { rankStocks, computeTotal } from "../scoring/total.js";
 import { skeleton, emptyState, errorState } from "../components/states.js";
 import { installCard } from "../components/installCard.js";
@@ -19,6 +19,8 @@ import { listsLabel } from "../components/flags.js";
 import { loadUniverse } from "../universe.js";
 import { PERSONAL_NOTE } from "../components/report.js";
 import { buyCounts } from "../buy.js";
+import { whatIfView } from "../whatif.js";
+import { loadWhatIf } from "../whatifStore.js";
 
 /** "<SYMBOL> מובילה את <the list>": definite Hebrew forms for the 10 SPEC lists. */
 const LEAD_OF = {
@@ -119,7 +121,7 @@ function fillLead(card, { combined, lead, cat, wide }) {
   const headline = h("span", { class: "lead__headline-text" }, ltr(lead.symbol), ` מובילה את ${leadOf(lead.catId)} עם ציון ${lead.total}`);
   const open = () => stock && openStockSheet(stock, { asOf: asOfLabel(cat?.trade_date || nyDate(combined?.updated_at)), note: cat?.report?.notes?.[stock.symbol] });
   card.replaceChildren(
-    kicker("הכותרת של היום"),
+    kicker("הכותרת של היום", "", { info: "lead" }),
     h("h1", { class: "lead__headline" }, stock ? h("button", { class: "lead__open", type: "button", "data-testid": "lead-open", onClick: open }, headline) : headline),
     deck ? h("p", { class: "lead__deck" }, deck) : null,
     foot
@@ -243,8 +245,47 @@ function portfolioTeaser() {
   return t.el;
 }
 
+/* 1.0.15 "תיק וירטואלי" (מה אם): the notional portfolio, a full-width tile under the two */
+function whatIfTeaser() {
+  const t = qtile({ href: "#/whatif", testid: "whatif-teaser", iconName: "flask", title: "תיק וירטואלי", sub: "תרגול, בלי כסף אמיתי", subTestid: "whatif-teaser-sub" });
+  loadWhatIf().then(
+    ({ shared, computed }) => {
+      const v = whatIfView(shared, computed);
+      if (!v.rows.length) return;
+      const pl = v.totals.pnlPct;
+      t.subEl.replaceChildren(v.totals.count === 1 ? "פוזיציה אחת" : `${fmtInt(v.totals.count)} פוזיציות`, ...(typeof pl === "number" ? [" · ", ltr(fmtPct(pl, { signed: true }))] : []));
+    },
+    () => {}
+  );
+  return t.el;
+}
+
+/** 1.0.15 "הקרן": the newest report's proposals, or the run in progress (a full-width tile under the two). */
+function fundTeaser() {
+  const t = qtile({ href: "#/fund", testid: "fund-teaser", iconName: "fund", title: "הקרן", sub: "יוסטון, מחקר וצוות אדום", subTestid: "fund-teaser-sub" });
+  const live = () => {
+    const st = app.status?.fund;
+    return st && !["done", "error"].includes(st.state) && (!st.at || clock.now() - Date.parse(st.at) < 45 * 60 * 1000);
+  };
+  const fill = (doc) => {
+    if (live()) t.subEl.textContent = "הקרן רצה במחשב…";
+    else if (doc && Array.isArray(doc.proposals)) t.subEl.textContent = doc.proposals.length ? `${fmtInt(doc.proposals.length)} הצעות בדוח` : "בלי הצעות בדוח";
+  };
+  let last = null;
+  if (typeof app.adapter?.getFund === "function")
+    app.adapter.getFund().then(
+      (doc) => {
+        last = doc;
+        fill(doc);
+      },
+      () => {}
+    );
+  onLive(t.el, "fund", () => fill(last));
+  return t.el;
+}
+
 function quickTiles(never) {
-  return h("div", { class: "qtiles" + (never ? " qtiles--one" : "") }, never ? null : buyTeaser(), portfolioTeaser());
+  return h("div", { class: "qtiles" + (never ? " qtiles--one" : "") }, never ? null : buyTeaser(), portfolioTeaser(), whatIfTeaser(), fundTeaser());
 }
 
 /* ---------- watchlist ("במעקב") ---------- */
@@ -259,7 +300,7 @@ function watchSection() {
     }
     box.hidden = false;
     const list = h("div", { class: "card rank rank--lines" }, skeleton(Math.min(3, app.watch.length), "rows"));
-    box.replaceChildren(sectionHead("במעקב", stocksHe(app.watch.length), { id: "watch-h" }), list);
+    box.replaceChildren(sectionHead("במעקב", stocksHe(app.watch.length), { id: "watch-h", info: "watchlist" }), list);
     loadUniverse().then(
       (u) => {
         list.replaceChildren(
@@ -401,7 +442,7 @@ export async function mount(root) {
     body.append(watchSection());
     const list = h("div", { class: wide ? "catgrid" : "catlist", "data-testid": wide ? "category-grid" : "category-list" });
     for (const c of idx.categories) list.append(wide ? catCard(c, { testid: `category-card-${c.id}`, scanTestid: `card-scan-${c.id}` }) : catCard(c));
-    body.append(h("section", { class: "lists", "aria-labelledby": "lists-h" }, sectionHead("הרשימות שלי", `${fmtInt(idx.categories.length)} רשימות`, { id: "lists-h" }), list));
+    body.append(h("section", { class: "lists", "aria-labelledby": "lists-h" }, sectionHead("הרשימות שלי", `${fmtInt(idx.categories.length)} רשימות`, { id: "lists-h", info: "lists" }), list));
     if (wide && !never) body.append(combinedPreview());
     if (keepY != null) window.scrollTo(0, keepY);
   }
@@ -413,7 +454,7 @@ export async function mount(root) {
   }
 
   function combinedPreview() {
-    const sec = h("section", { class: "combo-preview", "aria-labelledby": "combo-h" }, sectionHead("הדירוג המשולב", "מניות שמופיעות בשתי רשימות או יותר", { id: "combo-h" }), skeleton(1, "rows"));
+    const sec = h("section", { class: "combo-preview", "aria-labelledby": "combo-h" }, sectionHead("הדירוג המשולב", "מניות שמופיעות בשתי רשימות או יותר", { id: "combo-h", info: "combined" }), skeleton(1, "rows"));
     combinedData().then((c) => {
       const stocks = c?.stocks || [];
       if (!stocks.length) return sec.lastChild.replaceWith(h("p", { class: "muted" }, "היום אין מניות שמופיעות ביותר מרשימה אחת."));

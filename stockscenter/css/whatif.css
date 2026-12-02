@@ -1,0 +1,119 @@
+/* 1.0.15 "תיק וירטואלי" (מה אם, #/whatif): the screen, its chart, the stock sheet's "הוסף לתיק וירטואלי" card, the
+   home tile. Rendered by js/screens/whatif.js, js/components/whatIfChart.js and js/components/whatIfAdd.js.
+   Chart colors: the portfolio --pfc-cat-1, S&P 500 --pfc-cat-6 (charts.css), checked as a pair with the dataviz
+   validator on both card surfaces (light #FFFDF9: normal-vision ΔE 30.6, CVD 27.8; dark #131C31: 24.6, 24.9). S&P 500
+   is also dashed and the invested amount dotted, so no line is told apart by color alone. */
+:root {
+  --wi-pf: var(--pfc-cat-1);
+  --wi-spy: var(--pfc-cat-6);
+  --wi-inv: var(--sc-ink-4);
+}
+
+/* ---------- home and "התיק שלי" tiles ---------- */
+.qtile--wide { grid-column: 1 / -1; }
+.wi-link { margin-top: 0; }
+
+/* ---------- the screen ---------- */
+.wi-title { display: inline-flex; align-items: center; gap: 8px; }
+.wi-practice { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border-radius: var(--sc-radius-tile); background: var(--sc-surface-3); color: var(--sc-ink-2); font-size: var(--sc-fs-meta); line-height: 1.55; }
+.wi-practice svg { flex: none; margin-top: 2px; color: var(--sc-gold-deco); }
+.wi-summary__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wi-summary .pf-stat__v .is-up, .wi-summary .pf-stat__sub .is-up, .wirow .is-up, .wips .is-up { color: var(--sc-up); }
+.wi-summary .pf-stat__v .is-down, .wi-summary .pf-stat__sub .is-down, .wirow .is-down, .wips .is-down { color: var(--sc-down); }
+.wi-chart { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.wi-chart__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wi-chart__note { font-size: var(--sc-fs-small); color: var(--sc-ink-3); }
+.wi-chart__wait { font-size: var(--sc-fs-meta); color: var(--sc-ink-3); }
+.wi-card { padding: 0; }
+@media (min-width: 1024px) {
+  .wi-main { display: flex; flex-direction: column; gap: 16px; }
+  .wi-main .pf-sec .sechead { padding: 2px 2px 8px; }
+}
+
+/* ---------- a position row ---------- */
+.wirow { display: flex; align-items: stretch; }
+.wirow__hit { flex: 1; min-width: 0; align-items: flex-start; gap: 12px; padding: 12px 16px; padding-inline-end: 4px; }
+.wirow__symline { gap: 8px; }
+.wirow__symline .rrow__sym { flex: none; font-size: var(--sc-fs-title); line-height: 1.3; }
+.wirow__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--sc-fs-meta); color: var(--sc-ink-3); }
+.rrow__id .wirow__start { font-size: var(--sc-fs-small); color: var(--sc-ink-3); line-height: 1.5; }
+.wirow__days { white-space: nowrap; }
+.wirow__start .num { color: var(--sc-ink-2); font-weight: 600; }
+.wirow__tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.wirow__nums { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: end; min-width: 96px; }
+.wirow__val { font-weight: 700; font-size: var(--sc-fs-title); line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--sc-ink); }
+.wirow__pnl { font-size: var(--sc-fs-small); color: var(--sc-ink-3); white-space: nowrap; }
+.wirow__pct { font-weight: 700; font-size: var(--sc-fs-meta); }
+.wirow__xs { font-size: var(--sc-fs-small); color: var(--sc-ink-3); white-space: nowrap; }
+.wirow__xs .num { font-weight: 600; }
+.wirow__more { flex: none; align-self: center; margin-inline-end: 10px; width: 40px; height: 40px; color: var(--sc-ink-3); }
+.wirow.is-closed .wirow__val { color: var(--sc-ink-2); }
+.wirow.is-pending .wirow__val { color: var(--sc-ink-4); }
+@container catmain (min-width: 640px) {
+  .wirow__hit { align-items: center; }
+  .wirow__nums { flex-direction: row; align-items: baseline; gap: 14px; min-width: 300px; justify-content: flex-end; }
+  .wirow__pnl { min-width: 110px; text-align: end; }
+  .wirow__xs { min-width: 92px; text-align: end; }
+}
+
+/* ---------- the position sheet ---------- */
+.wips__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wips__kv { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--sc-radius-tile); background: var(--sc-surface-2); min-width: 0; }
+.wips__k { font-size: var(--sc-fs-small); color: var(--sc-ink-3); }
+.wips__v { font-size: var(--sc-fs-body); font-weight: 700; color: var(--sc-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.wips__plan { display: flex; flex-direction: column; gap: 8px; }
+.wips__note { font-size: var(--sc-fs-small); color: var(--sc-ink-3); line-height: 1.55; }
+.wips__ask { grid-column: 1 / -1; font-size: var(--sc-fs-meta); color: var(--sc-ink); line-height: 1.5; }
+
+/* ---------- the stock sheet's card ---------- */
+.wiadd { display: flex; flex-direction: column; gap: 10px; background: var(--sc-surface); border: 1px solid var(--sc-hair); border-radius: var(--sc-radius-card); box-shadow: var(--sc-sh1); padding: 14px 16px 16px; }
+.wiadd__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wiadd__tag { margin-inline-end: auto; }
+.wiadd__link { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-size: var(--sc-fs-small); font-weight: 600; color: var(--sc-brand); text-decoration: none; }
+.wiadd__have { display: flex; align-items: center; gap: 6px; font-size: var(--sc-fs-meta); color: var(--sc-good-fg); font-weight: 600; }
+.wiadd__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; }
+.wiadd__row .wiadd__label { grid-column: 1 / -1; }
+.wiadd__label { font-size: var(--sc-fs-meta); font-weight: 600; color: var(--sc-ink-2); white-space: nowrap; }
+.wiadd__field { position: relative; display: block; min-width: 0; }
+.wiadd__cur { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--sc-ink-3); font-weight: 600; pointer-events: none; }
+.wiadd__input { width: 100%; min-height: 44px; padding-inline-start: 26px; text-align: left; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wiadd .wiadd__input[inputmode="decimal"] { text-align: left; }
+.wiadd__btn { white-space: nowrap; }
+.wiadd__note { font-size: var(--sc-fs-small); color: var(--sc-ink-3); line-height: 1.5; }
+@media (max-width: 400px) {
+  .wiadd__btn, .wiadd__field { grid-column: 1 / -1; }
+}
+
+/* ---------- the chart ---------- */
+.wich { display: flex; flex-direction: column; gap: 10px; }
+.wich__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--sc-fs-small); color: var(--sc-ink-3); }
+.wich__lg { display: inline-flex; align-items: center; gap: 6px; }
+.wich__lgv { font-weight: 700; font-size: var(--sc-fs-meta); color: var(--sc-ink); }
+.wich__sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--wi-pf); flex: none; }
+.wich__lg--spy .wich__sw, .wich__sw--spy { border-top: 2px dashed var(--wi-spy); }
+.wich__lg--inv .wich__sw { border-top: 2px dotted var(--wi-inv); }
+.wich__box { display: grid; grid-template-columns: 46px minmax(0, 1fr); grid-template-rows: 190px auto; column-gap: 8px; row-gap: 4px; }
+.wich__y { position: relative; grid-column: 1; grid-row: 1; }
+.wich__yt { position: absolute; inset-inline-end: 0; transform: translateY(-50%); font-size: 11px; color: var(--sc-ink-4); white-space: nowrap; }
+.wich__plot { position: relative; grid-column: 2; grid-row: 1; border-bottom: 1px solid var(--sc-line); touch-action: pan-y; cursor: crosshair; outline: none; border-radius: 4px; }
+.wich__plot:focus-visible { box-shadow: 0 0 0 2px var(--sc-primary-bright); }
+.wich__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wich__grid { stroke: var(--sc-line-soft); stroke-width: 1; }
+.wich__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.wich__line--pf { stroke: var(--wi-pf); }
+.wich__line--spy { stroke: var(--wi-spy); stroke-dasharray: 5 4; }
+.wich__line--inv { stroke: var(--wi-inv); stroke-width: 1.5; stroke-dasharray: 1 4; opacity: 0.8; }
+.wich__x { grid-column: 2; grid-row: 2; display: flex; justify-content: space-between; font-size: 11px; color: var(--sc-ink-4); }
+.wich__dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--wi-pf); box-shadow: 0 0 0 2px var(--sc-surface); pointer-events: none; }
+.wich__dot--spy { background: var(--wi-spy); }
+.wich__dot.is-hover { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.wich__cross { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--sc-ink-4); opacity: 0.5; pointer-events: none; }
+.wich__tip { position: absolute; top: 4px; left: 0; transform: translateX(12px); display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--sc-surface); border: 1px solid var(--sc-hair); box-shadow: var(--sc-sh2); font-size: var(--sc-fs-small); color: var(--sc-ink-2); white-space: nowrap; pointer-events: none; z-index: 2; }
+.wich__tip.is-left { transform: translateX(calc(-100% - 12px)); }
+.wich__tipd { font-weight: 700; color: var(--sc-ink); }
+.wich__tipr { display: flex; align-items: center; gap: 6px; }
+.wich__tipr .num { font-weight: 700; color: var(--sc-ink); }
+.wich__tipm { color: var(--sc-ink-3); font-variant-numeric: tabular-nums; }
+.wich__tipr--muted { color: var(--sc-ink-3); }
+.wich__stale { font-size: var(--sc-fs-small); color: var(--sc-warn-fg); }
+@media (min-width: 1024px) { .wich__box { grid-template-rows: 240px auto; } }

@@ -10,6 +10,7 @@ import { tradingViewUrl } from "../data/links.js";
 import { scoreBars } from "./miniBars.js";
 import { openExternal } from "./extLink.js";
 import { openSheet } from "./sheet.js";
+import { withInfo } from "./infoButton.js";
 import { planCard } from "./planCard.js";
 import { hasPlan } from "../plan.js";
 import { VERDICT, BREAKOUT, KIND_NOTE, HINT } from "../markets.js";
@@ -78,7 +79,7 @@ function valuationCard(item) {
   return h(
     "section",
     { class: "sh-card msh-val", "data-testid": "msh-valuation" },
-    h("div", { class: "msh-val__head" }, h("span", { class: "sh-card__k" }, "יקר או זול"), verdict ? chip(verdict.label, verdict.tone, "msh-verdict") : null),
+    h("div", { class: "msh-val__head" }, withInfo(h("span", { class: "sh-card__k" }, "יקר או זול"), "valuation"), verdict ? chip(verdict.label, verdict.tone, "msh-verdict") : null),
     row("מכפיל רווח (P/E)", ltr(fmtNum(v.pe, 1)), "msh-pe"),
     row("תשואת רווח (1 חלקי המכפיל)", ltr(fmtNum(v.earnings_yield, 2) + "%"), "msh-ey"),
     isNum(v.bond_10y) ? row("אג״ח ארה״ב ל-10 שנים", ltr(fmtNum(v.bond_10y, 2) + "%"), "msh-y10") : null,
@@ -102,7 +103,7 @@ export function openMarketSheet(item, ctx = {}) {
     { class: "sh msh" },
     head(item, { asOf }),
     fundLine(item),
-    h("div", { class: "sh-sec" }, scoreBars(st.scores, ["technical", "momentum"])),
+    h("div", { class: "sh-sec" }, scoreBars(st.scores, ["technical", "momentum"], { info: true })),
     stateChips(item),
     valuationCard(item),
     hasPlan(st) ? planCard(st, app.settings, sheet) : h("p", { class: "sh-quiet", "data-testid": "msh-no-plan" }, "אין מספיק נתונים לתוכנית קנייה."),

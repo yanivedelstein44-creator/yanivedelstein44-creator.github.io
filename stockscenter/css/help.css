@@ -1,0 +1,120 @@
+/* 1.0.15 help: the "i" button next to titles and scores, its explanation (a bottom sheet on the phone, a bubble in the
+   desktop window) and the first-visit tour (a spotlight with a coachmark). Tokens only (design/HOMEIZUN.md). */
+
+/* ----- the "i" button: a 22 px ring, a 44 px touch area (::after) that does not move the layout ----- */
+.infobtn {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 1.5px solid var(--sc-line); background: var(--sc-surface); color: var(--sc-ink-3);
+  cursor: pointer; vertical-align: middle;
+  transition: color var(--sc-dur) var(--sc-ease), border-color var(--sc-dur) var(--sc-ease), background var(--sc-dur) var(--sc-ease), transform var(--sc-dur) var(--sc-ease);
+}
+.infobtn::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+.infobtn:hover { color: var(--sc-brand); border-color: var(--sc-brand); }
+.infobtn:active { transform: scale(0.92); }
+.infobtn[aria-expanded="true"] { color: var(--sc-on-brand); background: var(--sc-brand); border-color: var(--sc-brand); }
+.infobtn__g { display: block; }
+@media (prefers-reduced-motion: reduce) { .infobtn { transition: none; } .infobtn:active { transform: none; } }
+
+/* a title and its "i" in one row */
+.has-info { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.has-info > :first-child { min-width: 0; }
+.has-info--title { gap: 10px; }
+.has-info--title .infobtn { width: 24px; height: 24px; }
+.has-info--kicker { gap: 7px; }
+.sechead > .has-info { flex: 0 1 auto; }
+.has-info--row .infobtn { width: 20px; height: 20px; }
+.has-info--row .infobtn__g { width: 12px; height: 12px; }
+
+/* where the "i" sits in particular places */
+.plan__head > .has-info { margin-inline-end: auto; }
+.weights__foot { min-width: 0; line-height: 1.35; }
+.weights__foot .weights__hint { display: inline; }
+.weights__foot .infobtn { margin-inline-start: 6px; width: 20px; height: 20px; vertical-align: -5px; }
+.weights__foot .infobtn__g { width: 12px; height: 12px; }
+.mk-curve .infobtn { margin-inline-start: 2px; }
+.sh-flags > .infobtn { align-self: center; margin-inline-start: 2px; }
+.sh-total { position: relative; flex: none; display: grid; }
+.sh-total > .infobtn { position: absolute; top: 2px; inset-inline-end: 0; }
+.hbars--info .hbars__row { grid-template-columns: 92px minmax(0, 1fr) 30px; }
+.hbars--info .hbars__label { display: inline-flex; align-items: center; gap: 6px; }
+.hbars--info .hbars__label .infobtn { width: 20px; height: 20px; }
+.hbars--info .hbars__label .infobtn__g { width: 12px; height: 12px; }
+.sh-card .has-info .infobtn, .sh-risk__c .has-info .infobtn { width: 20px; height: 20px; }
+.sh-card .has-info .infobtn__g, .sh-risk__c .has-info .infobtn__g { width: 12px; height: 12px; }
+.sh-card--warn .infobtn { background: transparent; border-color: currentColor; color: var(--sc-warn-fg); }
+
+/* the home market bar: a card with a stretched link, so the "i" is a real button inside it */
+.mbar { position: relative; }
+.mbar__link { position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+.mbar__link:focus-visible { box-shadow: var(--sc-focus); }
+.mbar .infobtn { z-index: 1; }
+.mbar:has(.mbar__link:hover) { border-color: var(--sc-brand); }
+
+/* ----- the explanation ----- */
+.explain { display: flex; flex-direction: column; gap: 12px; }
+.explain__title { margin: 0; padding-inline-end: 40px; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-fs-headline); line-height: 1.2; letter-spacing: -0.01em; color: var(--sc-ink); }
+.explain__part { display: flex; flex-direction: column; gap: 3px; }
+.explain__h { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: var(--sc-kicker-tracking); color: var(--sc-ink-3); }
+.explain__p { margin: 0; font-size: var(--sc-fs-body); line-height: 1.55; color: var(--sc-ink-2); }
+.explain__part--example { background: var(--sc-surface-2); border-radius: var(--sc-radius-control); padding: 10px 12px; border-inline-start: 3px solid var(--sc-gold-deco); }
+.explain__part--example .explain__p { font-variant-numeric: tabular-nums; color: var(--sc-ink); }
+
+/* phone: a bottom sheet stacked above any open sheet */
+.layer--explain { z-index: 76; }
+.explain-sheet { max-height: min(78dvh, calc(100dvh - 46px - var(--sc-safe-top))); }
+.explain-sheet__grab { position: relative; }
+.explain-x { position: absolute; top: 6px; inset-inline-end: 10px; }
+.explain-sheet__scroll { padding: 6px 18px calc(22px + var(--sc-safe-bottom)); }
+
+/* desktop: a bubble next to the "i" */
+.explain-pop {
+  position: fixed; z-index: 85; display: flex; flex-direction: column;
+  background: var(--sc-surface); color: var(--sc-ink); border: 1px solid var(--sc-hair); border-radius: var(--sc-radius-card);
+  box-shadow: var(--sc-sh3); outline: none;
+  opacity: 0; transform: translateY(4px); transition: opacity 160ms var(--sc-ease), transform 160ms var(--sc-ease);
+}
+.explain-pop[data-side="above"] { transform: translateY(-4px); }
+.explain-pop.is-in { opacity: 1; transform: none; }
+.explain-pop__scroll { overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 18px; border-radius: inherit; }
+.explain-pop .explain { gap: 10px; }
+.explain-pop .explain__title { font-size: var(--sc-fs-title); padding-inline-end: 34px; }
+.explain-pop .explain__p { font-size: 14px; line-height: 1.5; }
+.explain-x--sm { position: absolute; top: 8px; inset-inline-end: 8px; width: 34px; height: 34px; z-index: 1; background: transparent; color: var(--sc-ink-3); }
+.explain-x--sm:hover { background: var(--sc-surface-3); color: var(--sc-ink); }
+.explain-x--sm::after { content: ""; position: absolute; inset: -5px; }
+.explain-pop__arrow {
+  position: absolute; width: 12px; height: 12px; left: 50%; margin-left: -6px;
+  background: var(--sc-surface); border: 1px solid var(--sc-hair); transform: rotate(45deg); pointer-events: none;
+}
+.explain-pop[data-side="below"] .explain-pop__arrow { top: -7px; border-right: 0; border-bottom: 0; }
+.explain-pop[data-side="above"] .explain-pop__arrow { bottom: -7px; border-left: 0; border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .explain-pop, .explain-pop[data-side="above"] { transition: none; transform: none; } }
+
+/* ----- the first-visit tour ----- */
+.tour { position: fixed; inset: 0; z-index: 80; }
+.tour__catch { position: absolute; inset: 0; }
+.tour__spot {
+  position: fixed; border-radius: 18px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--sc-gold-deco), 0 0 0 200vmax var(--sc-scrim);
+  opacity: 0; transition: opacity var(--sc-dur-sheet) var(--sc-ease), left var(--sc-dur-sheet) var(--sc-ease), top var(--sc-dur-sheet) var(--sc-ease), width var(--sc-dur-sheet) var(--sc-ease), height var(--sc-dur-sheet) var(--sc-ease);
+}
+.tour__card {
+  position: fixed; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px;
+  background: var(--sc-surface); color: var(--sc-ink); border: 1px solid var(--sc-hair); border-radius: var(--sc-radius-card);
+  box-shadow: var(--sc-sh3); opacity: 0; transform: translateY(6px);
+  transition: opacity var(--sc-dur-sheet) var(--sc-ease), transform var(--sc-dur-sheet) var(--sc-ease);
+}
+.tour.is-in .tour__spot, .tour.is-in .tour__card { opacity: 1; }
+.tour.is-in .tour__card { transform: none; }
+.tour__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour__count { font-size: var(--sc-fs-caption); font-weight: 600; color: var(--sc-ink-3); font-variant-numeric: tabular-nums; }
+.tour__dots { display: inline-flex; gap: 5px; }
+.tour__dot { width: 6px; height: 6px; border-radius: 3px; background: var(--sc-line); transition: width var(--sc-dur) var(--sc-ease), background var(--sc-dur) var(--sc-ease); }
+.tour__dot.is-on { width: 16px; background: var(--sc-gold-deco); }
+.tour__title { margin: 2px 0 0; font-family: var(--sc-font-display); font-weight: 700; font-size: var(--sc-fs-title); line-height: 1.25; letter-spacing: -0.01em; }
+.tour__text { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--sc-ink-2); }
+.tour__bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
+.tour__skip[hidden] { display: none; }
+.tour__next { min-width: 92px; }
+@media (prefers-reduced-motion: reduce) { .tour__spot, .tour__card, .tour__dot { transition: none; } .tour__card { transform: none; } }

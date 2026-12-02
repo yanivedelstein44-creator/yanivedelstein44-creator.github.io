@@ -65,14 +65,14 @@ function row(name, g, hz, testid) {
 }
 
 function card(title, note, items, testid) {
-  return h("section", { class: "mk-group tr-sec", "data-testid": testid }, sectionHead(title, note), h("ul", { class: "card tr-list" }, items));
+  return h("section", { class: "mk-group tr-sec", "data-testid": testid }, sectionHead(title, note, { info: testid }), h("ul", { class: "card tr-list" }, items));
 }
 
 export async function mount(root) {
   let alive = true;
   const wide = isWide();
   let hz = readHorizon();
-  const head = (meta) => [wide ? null : topBar({ kicker: "CO-TRADE · TRACK RECORD", back: "#/history", backLabel: "חזרה להיסטוריה" }), masthead({ kicker: wide ? "TRACK RECORD" : null, title: "איך הסורק הצליח", meta })].filter(Boolean);
+  const head = (meta) => [wide ? null : topBar({ kicker: "CO-TRADE · TRACK RECORD", back: "#/history", backLabel: "חזרה להיסטוריה" }), masthead({ kicker: wide ? "TRACK RECORD" : null, title: "איך הסורק הצליח", meta, info: "track" })].filter(Boolean);
 
   function draw(doc) {
     if (!alive) return;

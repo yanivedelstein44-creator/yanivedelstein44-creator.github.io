@@ -56,8 +56,10 @@ export const app = {
   error: null, // {message_he, needsSettings}
   pendingScan: null, // {ids, id, at, baseline}
   pendingPortfolio: null, // 1.0.12: {id, at} of a screenshot sent for analysis, until status.portfolio says done / error
+  pendingFund: null, // 1.0.15 "הקרן": {id, at} of a run request, until status.fund says it started, done or error
   desktopInfo: null, // desktop only: last getSettings() (secrets_persistent, has_phone_token, ...)
   watch: [], // [{symbol, name?, exchange?}] (watchlist.js)
+  tours: {}, // 1.0.15 desktop only: ui_prefs.tours, the first-visit tours already seen (help/tour.js)
   nav: (hash) => {
     location.hash = hash;
   },
@@ -97,7 +99,8 @@ export async function loadSettings() {
     } catch {
       /* ignore */
     }
-    if (!app.mode.demo && prefs && Object.keys(prefs).some((k) => k !== "watchlist")) raw = prefs;
+    if (!app.mode.demo && prefs && Object.keys(prefs).some((k) => k !== "watchlist" && k !== "tours")) raw = prefs;
+    app.tours = prefs && prefs.tours && typeof prefs.tours === "object" ? { ...prefs.tours } : {}; // 1.0.15 first-visit tours seen
   }
   app.settings = normalizeSettings(raw);
   app.slider = app.settings.defaultSlider;
@@ -109,6 +112,54 @@ export async function loadSettings() {
       app.watch = [];
     }
   }
+  syncWatchFromShared();
+}
+
+/**
+ * 1.0.15+: the watchlist is also a shared file (`shared/watchlist.json`, SPEC §4.8), so the PC's alerts and the fund
+ * see the phone's list. A newer shared copy replaces the local one; a local list with no shared copy yet is uploaded.
+ */
+const WATCH_AT_KEY = "sc.watch.at";
+export async function syncWatchFromShared() {
+  const ad = app.adapter;
+  if (!ad || typeof ad.getShared !== "function" || (ad.kind === "github" && !ad.isPaired)) return;
+  let doc = null;
+  try {
+    doc = await ad.getShared("watchlist");
+  } catch {
+    return;
+  }
+  let localAt = "";
+  try {
+    localAt = localStorage.getItem(WATCH_AT_KEY) || "";
+  } catch {
+    /* ignore */
+  }
+  if (doc && Array.isArray(doc.items) && String(doc.updated_at || "") > localAt) {
+    app.watch = normalizeWatch(doc.items);
+    app.bus.emit("watch", app.watch);
+    try {
+      if (!app.mode.desktop) writeWatch(localStorage, app.watch);
+      localStorage.setItem(WATCH_AT_KEY, String(doc.updated_at || ""));
+    } catch {
+      /* ignore */
+    }
+  } else if (!doc && app.watch.length) pushWatchShared();
+}
+
+function pushWatchShared() {
+  const ad = app.adapter;
+  if (!ad || typeof ad.putShared !== "function" || (ad.kind === "github" && !ad.isPaired)) return;
+  ad.putShared("watchlist", { items: app.watch }).then(
+    (d) => {
+      try {
+        localStorage.setItem(WATCH_AT_KEY, String(d?.updated_at || ""));
+      } catch {
+        /* ignore */
+      }
+    },
+    () => {}
+  );
 }
 
 /* ---------- watchlist (phone: localStorage sc.watch; desktop: ui_prefs.watchlist) ---------- */
@@ -135,6 +186,7 @@ export async function toggleWatch(stock) {
       /* storage full or blocked: the list still works for this session */
     }
   }
+  pushWatchShared();
   return isWatched(app.watch, stock?.symbol);
 }
 
@@ -290,6 +342,7 @@ function cachedDoc(key, method, event) {
 }
 export const loadMarketAnalysis = cachedDoc("marketAnalysis", "getMarketAnalysis", "marketAnalysis");
 export const loadTrackRecord = cachedDoc("trackRecord", "getTrackRecord", "trackRecord");
+export const loadWhatIfDoc = cachedDoc("whatIfDoc", "getWhatIf", "whatIfDoc"); // 1.0.15 "מה אם": latest/whatif.json
 
 export async function refreshStatus() {
   let st;
@@ -327,6 +380,18 @@ export async function refreshStatus() {
     }
   }
   if (JSON.stringify(prev?.portfolio || null) !== JSON.stringify(pst || null) || (pp && !app.pendingPortfolio)) app.bus.emit("portfolio", pst || null);
+  // 1.0.15 "הקרן": the run's progress (status.fund), and its end
+  const pf = app.pendingFund;
+  const fst = st && st.fund;
+  if (pf) {
+    const mine = fst && fst.id === pf.id;
+    if (mine) app.pendingFund = null; // the PC took it: status.fund carries the run from here
+    else if (st.last_command_id !== pf.id && Date.now() - pf.at > 120000) {
+      app.pendingFund = null;
+      app.toast("המחשב לא הגיב לבקשה. בדוק שהתוכנה פועלת.");
+    }
+  }
+  if (JSON.stringify(prev?.fund || null) !== JSON.stringify(fst || null) || (pf && !app.pendingFund)) app.bus.emit("fund", fst || null);
   const restored = !!(prev && prev.restoring && !st.restoring); // the desktop finished restoring the history from GitHub
   const finished = (prev && prev.state === "scanning" && st.state !== "scanning") || restored;
   const changed = prev && prev.last_scan_at !== st.last_scan_at;
@@ -428,6 +493,36 @@ export async function submitPortfolio(image) {
   }
 }
 
+/** 1.0.15 "הקרן": ask the PC to run the fund (the window: directly; the phone: the {"action": "fund"} command). */
+export async function requestFund() {
+  if (phoneOffline()) {
+    app.toast("אין חיבור לאינטרנט");
+    return false;
+  }
+  if (!app.mode.desktop && pcState(app.status).kind === "offline") {
+    app.toast("המחשב לא מחובר. הקרן רצה בתוכנה במחשב");
+    return false;
+  }
+  if (!app.mode.desktop && app.status && !versionAtLeast(app.status.app_version, "1.0.15")) {
+    app.toast("הקרן עובדת מגרסה 1.0.15 של התוכנה במחשב. עדכן אותה בהגדרות");
+    return false;
+  }
+  if (typeof app.adapter?.runFund !== "function") return false;
+  try {
+    const r = await app.adapter.runFund();
+    app.pendingFund = { id: r && r.id, at: Date.now() };
+    app.bus.emit("fund", app.status?.fund || null);
+    schedulePoll(1500);
+    return true;
+  } catch (e) {
+    app.toast(e?.message_he || "שליחת הבקשה נכשלה");
+    return false;
+  }
+}
+
+const FUND_LIVE = new Set(["queued", "scanning", "choosing", "research", "red_team", "plan", "risk", "writing"]);
+const fundLive = () => !!app.pendingFund || FUND_LIVE.has(app.status?.fund?.state);
+
 /* ---------- polling: 3 s while scanning, otherwise 30 s while the page is visible ---------- */
 
 let timer = null;
@@ -436,7 +531,7 @@ export function schedulePoll(ms) {
   timer = setTimeout(async () => {
     if (!document.hidden) await refreshStatus();
     schedulePoll();
-  }, ms ?? (isScanning() || app.status?.restoring || app.pendingPortfolio ? 3000 : 30000));
+  }, ms ?? (isScanning() || app.status?.restoring || app.pendingPortfolio ? 3000 : fundLive() ? (app.mode.demo ? 1500 : 10000) : 30000)); // the fund runs 10-20 min: every 10 s
 }
 
 export function startPolling() {

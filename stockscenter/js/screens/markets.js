@@ -8,6 +8,7 @@ import { skeleton, emptyState } from "../components/states.js";
 import { topBar, masthead, metaLine, sectionHead, kicker } from "../components/chrome.js";
 import { REGIME, REGIME_ORDER, TREND, STRENGTH, PERIODS, HINT, BOTTOM_SIGNAL, BOTTOM_STAGE, hasMarket, fmtChange, fmtLevel, toneOf, rankedSectors, upcomingEvents, eventLocalTime, isStale, analysisFor, showBottom, signalNow } from "../markets.js";
 import { openMarketSheet } from "../components/marketSheet.js";
+import { infoButton, withInfo } from "../components/infoButton.js";
 import { regimeArt } from "../components/regimeArt.js";
 import { rotationMap } from "../components/rotationMap.js";
 
@@ -74,14 +75,14 @@ function regimeCard(doc) {
   const r = doc.regime;
   const reg = r && REGIME[r.state];
   if (!reg)
-    return h("section", { class: "card mk-regime", "data-testid": "markets-regime" }, kicker("מצב השוק"), h("p", { class: "mk-regime__text" }, "אין מספיק נתונים על S&P 500 כדי לקבוע את מצב השוק."));
+    return h("section", { class: "card mk-regime", "data-testid": "markets-regime" }, kicker("מצב השוק", "", { info: "regime" }), h("p", { class: "mk-regime__text" }, "אין מספיק נתונים על S&P 500 כדי לקבוע את מצב השוק."));
   return h(
     "section",
     { class: "card mk-regime", "data-testid": "markets-regime", "data-state": r.state },
     h(
       "div",
       { class: "mk-regime__top" },
-      h("div", { class: "mk-regime__main" }, kicker("מצב השוק"), h("div", { class: "mk-regime__row" }, h("span", { class: `tag tag--${reg.tone} mk-regime__tag`, "data-testid": "regime-label" }, reg.label), h("span", { class: "mk-regime__size" }, reg.size))),
+      h("div", { class: "mk-regime__main" }, kicker("מצב השוק", "", { info: "regime" }), h("div", { class: "mk-regime__row" }, h("span", { class: `tag tag--${reg.tone} mk-regime__tag`, "data-testid": "regime-label" }, reg.label), h("span", { class: "mk-regime__size" }, reg.size))),
       h("span", { class: "mk-regime__art", "data-testid": "regime-art" }, regimeArt(r.state, { size: 72 }))
     ),
     h("ul", { class: "mk-regime__list" }, (r.reasons_he || []).map((t) => h("li", {}, t))),
@@ -129,7 +130,7 @@ function regimeHistory(doc, current) {
     );
   };
   draw();
-  box.append(h("div", { class: "mk-rhist__head" }, h("span", { class: "mk-rhist__title" }, `מה עשה S&P 500 אחרי כל מצב, מאז ${rs.since}`), chips), body, h("p", { class: "mk-rhist__fine" }, "לפני 1990 בלי VIX, לפני 1999 בלי הסקטורים. עבר לא מבטיח עתיד."));
+  box.append(h("div", { class: "mk-rhist__head" }, withInfo(h("span", { class: "mk-rhist__title" }, `מה עשה S&P 500 אחרי כל מצב, מאז ${rs.since}`), "regime-history"), chips), body, h("p", { class: "mk-rhist__fine" }, "לפני 1990 בלי VIX, לפני 1999 בלי הסקטורים. עבר לא מבטיח עתיד."));
   return box;
 }
 
@@ -145,7 +146,7 @@ function bottomCard(doc) {
   return h(
     "section",
     { class: "card mk-bot", "data-testid": "bottom-card", "data-stage": String(b.stage) },
-    kicker("זיהוי תחתית"),
+    kicker("זיהוי תחתית", "", { info: "bottom" }),
     h("div", { class: "mk-bot__stage" }, h("span", { class: `tag tag--${stage.tone}`, "data-testid": "bottom-stage" }, stage.label), h("p", { class: "mk-bot__text" }, stage.text)),
     group(1, "שלב 1: פחד ומכירת יתר, התחתית קרובה"),
     group(2, "שלב 2: אישור, התחתית כנראה מאחור"),
@@ -216,7 +217,7 @@ function signalRow(sig) {
 function rotationCard(doc) {
   const map = rotationMap(doc.rotation);
   if (!map) return null;
-  return h("section", { class: "mk-group mk-rot", "data-testid": "markets-rotation" }, sectionHead("מפת סבב סקטורים", "שבועי, מול S&P 500"), h("div", { class: "card mk-rot__card" }, map));
+  return h("section", { class: "mk-group mk-rot", "data-testid": "markets-rotation" }, sectionHead("מפת סבב סקטורים", "שבועי, מול S&P 500", { info: "rotation" }), h("div", { class: "card mk-rot__card" }, map));
 }
 
 function eventsCard(doc) {
@@ -225,7 +226,7 @@ function eventsCard(doc) {
   return h(
     "section",
     { class: "card mk-events", "data-testid": "markets-events" },
-    kicker("תאריכים חשובים"),
+    kicker("תאריכים חשובים", "", { info: "events" }),
     h(
       "ul",
       { class: "mk-events__list" },
@@ -245,15 +246,16 @@ function eventsCard(doc) {
 function curveLine(doc) {
   const c = doc.curve;
   if (!c || !isNum(c.spread_10y_2y)) return null;
-  return h("p", { class: "mk-curve", "data-testid": "markets-curve" }, "פער התשואות 10 שנים פחות 2 שנים: ", ltr(fmtNum(c.spread_10y_2y, 2) + "%"), c.inverted ? ". העקום הפוך, סימן שהשוק מצפה להאטה." : ".");
+  return h("p", { class: "mk-curve", "data-testid": "markets-curve" }, "פער התשואות 10 שנים פחות 2 שנים: ", ltr(fmtNum(c.spread_10y_2y, 2) + "%"), c.inverted ? ". העקום הפוך, סימן שהשוק מצפה להאטה." : ".", " ", infoButton("yield-curve"));
 }
 
 /* ---------- groups ---------- */
 
-/** The name with its short explanation in parentheses (1.0.15). */
-function nameWithHint(id, name) {
+/** The name with its short explanation in parentheses (1.0.15). VIX (a row without a sheet) gets its "i". */
+function nameWithHint(id, name, analysis = null) {
   const hint = HINT[id];
-  return h("span", { class: "mk-row__he" }, name, hint ? h("span", { class: "mk-row__hint" }, ` (${hint})`) : null);
+  const el = h("span", { class: "mk-row__he" }, name, hint ? h("span", { class: "mk-row__hint" }, ` (${hint})`) : null);
+  return id === "vix" && !analysisFor(analysis, id) ? withInfo(el, "vix", "has-info--row") : el;
 }
 
 /** A row that opens the analysis sheet when there is one (1.0.15): a button; otherwise a plain row. */
@@ -270,13 +272,13 @@ function phoneGroup(g, period, analysis) {
   return h(
     "section",
     { class: "mk-group", "data-testid": `markets-group-${g.id}` },
-    sectionHead(g.name_he, label),
+    sectionHead(g.name_he, label, { info: `group-${g.id}` }),
     h(
       "div",
       { class: "card mk-list" },
       g.items.map((i) =>
         rowEl(i.id, "mk-row", `market-${i.id}`, analysis, [
-          h("span", { class: "mk-row__name" }, nameWithHint(i.id, i.name_he), h("span", { class: "mk-row__lvl" }, ltr(fmtLevel(i)))),
+          h("span", { class: "mk-row__name" }, nameWithHint(i.id, i.name_he, analysis), h("span", { class: "mk-row__lvl" }, ltr(fmtLevel(i)))),
           spark(i.spark, flip(toneOf(i.chg?.month), inverted(i))),
           h("span", { class: "mk-row__end" }, chg(i.chg?.[period], i.unit, { invert: inverted(i) }), trendChip(i.trend, inverted(i))),
         ])
@@ -289,7 +291,7 @@ function deskGroup(g, analysis) {
   return h(
     "section",
     { class: "mk-group", "data-testid": `markets-group-${g.id}` },
-    sectionHead(g.name_he),
+    sectionHead(g.name_he, null, { info: `group-${g.id}` }),
     h(
       "div",
       { class: "card mk-tablecard" },
@@ -321,7 +323,7 @@ function deskGroup(g, analysis) {
 /** The desktop name cell: a link-like button to the analysis sheet when there is one. */
 function deskName(id, name, analysis) {
   const an = analysisFor(analysis, id);
-  const label = nameWithHint(id, name);
+  const label = nameWithHint(id, name, analysis);
   if (!an) return label;
   const b = h("button", { class: "mk-table__go", type: "button", "data-testid": `mkgo-${id}`, "aria-label": `ניתוח ${an.name_he}` }, label);
   b.addEventListener("click", () => openMarketSheet(an, { opener: b, asOfDate: analysis?.as_of }));
@@ -334,7 +336,7 @@ function sectorsCard(doc, analysis) {
   return h(
     "section",
     { class: "mk-group mk-sectors", "data-testid": "markets-sectors" },
-    sectionHead("סקטורים", "חוזק בחודש האחרון מול S&P 500"),
+    sectionHead("סקטורים", "חוזק בחודש האחרון מול S&P 500", { info: "sectors" }),
     h(
       "div",
       { class: "card mk-list" },
@@ -389,7 +391,7 @@ export async function mount(root) {
     const meta = hasMarket(doc)
       ? metaLine([doc.as_of ? `נתונים מ-${fmtDMY(doc.as_of)}` : null, doc.updated_at ? `עודכן ${timeAgo(doc.updated_at, clock.now())}` : null], { testid: "markets-meta" })
       : null;
-    const parts = [bar(), masthead({ kicker: wide ? "MARKETS" : null, title: "שווקים", meta })];
+    const parts = [bar(), masthead({ kicker: wide ? "MARKETS" : null, title: "שווקים", meta, info: "markets" })];
     root.append(...parts.filter(Boolean));
     if (app.bannerBox) root.append(app.bannerBox);
     if (!hasMarket(doc)) {

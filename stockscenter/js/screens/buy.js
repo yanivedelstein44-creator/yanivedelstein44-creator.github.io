@@ -152,11 +152,11 @@ export async function mount(root) {
     const empty = (testid, title, text) => h("div", { class: "card state state--left", "data-testid": testid }, h("p", { class: "state__title" }, title), h("p", { class: "state__text" }, text));
     const reachedEmpty = () => empty("buy-none-reached", "אין כרגע מניה בטווח הקנייה", "כשמחיר של מניה ייכנס לטווח של התוכנית שלה, היא תופיע כאן.");
     const nearEmpty = () => empty("buy-none-near", "אין כרגע מניה קרובה", `מניות שנמצאות עד ${NEAR_ATR === 1 ? "ATR אחד" : `${NEAR_ATR} ATR`} מהטווח יופיעו כאן.`);
-    const secReached = (body) => h("section", { class: "buy-sec", "data-testid": "buy-reached", "aria-labelledby": "buy-r-h" }, sectionHead("הגיעו למחיר", "בטווח הקנייה של התוכנית", { id: "buy-r-h" }), body);
-    const secNear = (body) => h("section", { class: "buy-sec", "data-testid": "buy-near", "aria-labelledby": "buy-n-h" }, sectionHead("קרובות למחיר", "עד ATR אחד מהטווח", { id: "buy-n-h" }), body);
+    const secReached = (body) => h("section", { class: "buy-sec", "data-testid": "buy-reached", "aria-labelledby": "buy-r-h" }, sectionHead("הגיעו למחיר", "בטווח הקנייה של התוכנית", { id: "buy-r-h", info: "buy-reached" }), body);
+    const secNear = (body) => h("section", { class: "buy-sec", "data-testid": "buy-near", "aria-labelledby": "buy-n-h" }, sectionHead("קרובות למחיר", "עד ATR אחד מהטווח", { id: "buy-n-h", info: "buy-near" }), body);
 
     if (wide) {
-      root.append(masthead({ kicker: "BUY PRICE", title: "מחיר מומלץ", meta }));
+      root.append(masthead({ kicker: "BUY PRICE", title: "מחיר מומלץ", meta, info: "buy" }));
       if (app.bannerBox) root.append(app.bannerBox);
       if (partial) root.append(partial);
       root.append(
@@ -176,7 +176,7 @@ export async function mount(root) {
       return;
     }
     const rows = (list) => h("div", { class: "card rank rank--lines buy-card" }, list.map((r) => buyRow(r, latest)));
-    root.append(bar(), masthead({ title: "מחיר מומלץ", meta }));
+    root.append(bar(), masthead({ title: "מחיר מומלץ", meta, info: "buy" }));
     if (app.bannerBox) root.append(app.bannerBox);
     root.append(
       h(

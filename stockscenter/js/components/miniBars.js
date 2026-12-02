@@ -1,5 +1,6 @@
 import { h } from "../dom.js";
 import { COMPONENTS } from "../scoring/total.js";
+import { infoButton } from "./infoButton.js";
 
 export const COMPONENT_LABELS = { technical: "טכני", momentum: "מומנטום", quality: "איכות", value: "שווי", analysts: "אנליסטים" };
 
@@ -30,17 +31,20 @@ export function miniBars(scores, activeKey = null) {
 export const scoresText = (scores) => COMPONENTS.map((k) => (val(scores, k) == null ? `${COMPONENT_LABELS[k]} חסר` : `${COMPONENT_LABELS[k]} ${val(scores, k)}`)).join(", ");
 
 /** The stock sheet: five horizontal labeled bars. */
-/** The labeled bars; `keys`: which components (1.0.15: a fund shows only technical and momentum). */
-export function scoreBars(scores, keys = COMPONENTS) {
+/** The labeled bars; `keys`: which components (1.0.15: a fund shows only technical and momentum); `info`: an "i" per
+ *  score (explain ids score-<key>). */
+export function scoreBars(scores, keys = COMPONENTS, { info = false } = {}) {
   return h(
     "div",
-    { class: "hbars", role: "list", "aria-label": "ציוני רכיבים" },
+    { class: "hbars" + (info ? " hbars--info" : ""), role: "list", "aria-label": "ציוני רכיבים" },
     keys.map((k) => {
       const v = val(scores, k);
       return h(
         "div",
         { class: "hbars__row", role: "listitem", "data-key": k, "data-v": v == null ? "" : String(v), "aria-label": v == null ? `${COMPONENT_LABELS[k]}: חסר` : `${COMPONENT_LABELS[k]}: ${v}` },
-        h("span", { class: "hbars__label", "aria-hidden": "true" }, COMPONENT_LABELS[k]),
+        info
+          ? h("span", { class: "hbars__label" }, h("span", { "aria-hidden": "true" }, COMPONENT_LABELS[k]), infoButton(`score-${k}`))
+          : h("span", { class: "hbars__label", "aria-hidden": "true" }, COMPONENT_LABELS[k]),
         h("span", { class: "hbars__track", "aria-hidden": "true" }, h("span", { class: `hbars__fill is-${barTone(v)}`, style: `width:${v ?? 0}%` })),
         h("span", { class: "hbars__num num" + (v == null ? " is-null" : ""), "aria-hidden": "true" }, v == null ? "—" : String(v))
       );

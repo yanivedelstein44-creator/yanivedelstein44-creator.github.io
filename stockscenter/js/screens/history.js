@@ -12,10 +12,10 @@ const dayLabel = (d) => {
   return d === today ? "היום" : d === yest ? "אתמול" : weekdayHe(d);
 };
 
-function frame(root, { kicker: k, title, meta, back }) {
+function frame(root, { kicker: k, title, meta, back, info = null }) {
   const wide = isWide();
   if (!wide) root.append(topBar({ kicker: k, back, backLabel: back === "#/home" ? "חזרה לבית" : "חזרה להיסטוריה" }));
-  root.append(masthead({ kicker: wide ? k.replace("CO-TRADE · ", "") : null, title, meta }));
+  root.append(masthead({ kicker: wide ? k.replace("CO-TRADE · ", "") : null, title, meta, info }));
   if (app.bannerBox) root.append(app.bannerBox);
 }
 
@@ -23,7 +23,7 @@ export async function mountList(root) {
   let alive = true;
   async function load() {
     clear(root);
-    frame(root, { kicker: "CO-TRADE · HISTORY", title: "היסטוריה", meta: metaLine(["סריקות קודמות", "לקריאה בלבד"]), back: "#/home" });
+    frame(root, { kicker: "CO-TRADE · HISTORY", title: "היסטוריה", meta: metaLine(["סריקות קודמות", "לקריאה בלבד"]), back: "#/home", info: "history" });
     root.append(skeleton(4, "rows"));
     let data;
     try {

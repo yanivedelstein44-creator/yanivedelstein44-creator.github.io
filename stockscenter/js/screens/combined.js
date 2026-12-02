@@ -64,20 +64,20 @@ export async function mount(root, route) {
     const histNote = null; // the meta line carries the day and "לקריאה בלבד"
 
     if (wide) {
-      root.append(masthead({ kicker: "COMBINED", title: "דירוג משולב", meta, aside: child ? child.slider : null }));
+      root.append(masthead({ kicker: "COMBINED", title: "דירוג משולב", meta, aside: child ? child.slider : null, info: "combined" }));
       if (app.bannerBox) root.append(app.bannerBox);
       if (histNote) root.append(histNote);
       root.append(h("div", { class: "cat-grid" }, h("div", { class: "cat-main" }, child ? [child.sort, child.list] : empty()), h("div", { class: "cat-side" }, howItWorks())));
       return;
     }
-    root.append(bar(), masthead({ title: "דירוג משולב", meta }));
+    root.append(bar(), masthead({ title: "דירוג משולב", meta, info: "combined" }));
     if (app.bannerBox) root.append(app.bannerBox);
     if (histNote) root.append(histNote);
     if (child) {
       root.append(
         h("div", { class: "pad-x" }, h("div", { class: "card weights-card weights-card--full" }, child.slider)),
         child.sort,
-        h("section", { class: "ranking", "aria-labelledby": "rank-h" }, sectionHead("הדירוג", "מהגבוה לנמוך", { id: "rank-h" }), h("div", { class: "card rank-card" }, child.list))
+        h("section", { class: "ranking", "aria-labelledby": "rank-h" }, sectionHead("הדירוג", "מהגבוה לנמוך", { id: "rank-h", info: "ranking" }), h("div", { class: "card rank-card" }, child.list))
       );
     } else root.append(h("div", { class: "pad-x" }, empty()));
     root.append(h("div", { class: "pad-x report-row" }, disclaimer()));

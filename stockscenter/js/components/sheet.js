@@ -112,7 +112,7 @@ export function openSheet({ label, testid, body, footer = null, tall = false, in
 }
 
 /** Swipe down to close (touch). Starts on the handle area, or anywhere while the content is scrolled to the top. */
-function enableSwipe(panel, scroller, onClose) {
+export function enableSwipe(panel, scroller, onClose) {
   let y0 = 0;
   let x0 = 0;
   let t0 = 0;

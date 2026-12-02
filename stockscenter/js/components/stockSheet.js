@@ -14,8 +14,10 @@ import { scoreBars } from "./miniBars.js";
 import { flagList, tag } from "./flags.js";
 import { openExternal } from "./extLink.js";
 import { openSheet } from "./sheet.js";
+import { infoButton, withInfo } from "./infoButton.js";
 import { planCard } from "./planCard.js";
 import { hasPlan } from "../plan.js";
+import { whatIfAdd } from "./whatIfAdd.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 
@@ -57,18 +59,18 @@ function head(stock, total, ctx, sheet) {
       ),
       lists.length ? h("div", { class: "sh-lists", "aria-label": "מופיעה ברשימות" }, lists.map(listChip)) : null
     ),
-    scoreRing(total)
+    h("div", { class: "sh-total" }, scoreRing(total), infoButton("total"))
   );
 }
 
 function riskPanel(stock, settings, sheet) {
   if (!hasRisk(stock)) return h("div", { class: "sh-risk sh-risk--none", "data-testid": "risk-none" }, "אין מספיק נתונים לחישוב סיכון");
   const r = stock.risk;
-  const cell = (k, v, note, { cls = "", testid = null, unit = null } = {}) =>
+  const cell = (k, v, note, { cls = "", testid = null, unit = null, info = null } = {}) =>
     h(
       "div",
       { class: "sh-risk__c " + cls, "data-testid": testid },
-      h("span", { class: "sh-risk__k" }, k),
+      withInfo(h("span", { class: "sh-risk__k" }, k), info),
       h("span", { class: "sh-risk__v" }, h("bdi", { dir: "ltr", class: "num" }, v), unit ? h("span", { class: "sh-risk__unit" }, " " + unit) : null),
       note ? h("span", { class: "sh-risk__n" }, note) : null
     );
@@ -81,21 +83,21 @@ function riskPanel(stock, settings, sheet) {
   if (foreign) {
     posCell = null;
   } else if (pos) {
-    posCell = cell("גודל פוזיציה", fmtInt(pos.shares), `≈ ${fmtMoney(pos.value)} · סיכון ${fmtPct(settings.riskPct / 100)} מתיק ${fmtCompact(settings.portfolio)}`, { testid: "position-size", unit: pos.shares === 1 ? "מניה" : "מניות" });
+    posCell = cell("גודל פוזיציה", fmtInt(pos.shares), `≈ ${fmtMoney(pos.value)} · סיכון ${fmtPct(settings.riskPct / 100)} מתיק ${fmtCompact(settings.portfolio)}`, { testid: "position-size", unit: pos.shares === 1 ? "מניה" : "מניות", info: "position-size" });
   } else {
     const link = h("a", { class: "sh-risk__link", href: "#/settings", "data-testid": "set-portfolio-link" }, settings.portfolio ? "לא ניתן לחשב" : "הגדר גודל תיק בהגדרות");
     link.addEventListener("click", (e) => {
       e.preventDefault();
       sheet().nav("#/settings");
     });
-    posCell = h("div", { class: "sh-risk__c" }, h("span", { class: "sh-risk__k" }, "גודל פוזיציה"), h("span", { class: "sh-risk__v" }, "—"), link);
+    posCell = h("div", { class: "sh-risk__c" }, withInfo(h("span", { class: "sh-risk__k" }, "גודל פוזיציה"), "position-size"), h("span", { class: "sh-risk__v" }, "—"), link);
   }
   return h(
     "div",
     { class: "sh-risk", "data-testid": "risk-row" },
-    cell("סטופ", fmtPrice(r.stop, stock.currency), `${mult.toLocaleString("he-IL")} × ATR מתחת למחיר`),
+    cell("סטופ", fmtPrice(r.stop, stock.currency), `${mult.toLocaleString("he-IL")} × ATR מתחת למחיר`, { info: "atr-stop" }),
     cell("טייק פרופיט", fmtPrice(r.target, stock.currency), basis),
-    cell("סיכוי מול סיכון", isNum(r.rr) ? r.rr.toFixed(2) : "—", isNum(r.rr) ? (rrOk ? "2 ומעלה, תקין" : "מתחת ל-2, נמוך") : null, { cls: isNum(r.rr) && !rrOk ? "is-warn" : "" }),
+    cell("סיכוי מול סיכון", isNum(r.rr) ? r.rr.toFixed(2) : "—", isNum(r.rr) ? (rrOk ? "2 ומעלה, תקין" : "מתחת ל-2, נמוך") : null, { cls: isNum(r.rr) && !rrOk ? "is-warn" : "", info: "rr" }),
     posCell
   );
 }
@@ -110,7 +112,7 @@ function sideCards(stock) {
       h(
         "div",
         { class: "sh-card", "data-testid": "insider-row" },
-        h("span", { class: "sh-card__k" }, `מנהלים · ${fmtInt(i.window_days || 90)} יום`),
+        withInfo(h("span", { class: "sh-card__k" }, `מנהלים · ${fmtInt(i.window_days || 90)} יום`), "insider"),
         h("span", { class: "sh-card__v" }, `${buysHe(i.buys || 0)} · ${sellsHe(i.sells || 0)}`),
         exec ? h("span", { class: "tag tag--brand sh-card__chip" }, exec) : null
       )
@@ -125,7 +127,7 @@ function sideCards(stock) {
       h(
         "div",
         { class: "sh-card" + (soon ? " sh-card--warn" : ""), "data-testid": "earnings-card" },
-        h("span", { class: "sh-card__k" }, soon ? "שימו לב" : "הדוחות הבאים"),
+        withInfo(h("span", { class: "sh-card__k" }, soon ? "שימו לב" : "הדוחות הבאים"), "earnings"),
         h("span", { class: "sh-card__v" }, days === 0 ? "דוחות היום" : `דוחות ב-${otherYear ? fmtDMY(date) : fmtDM(date)}`),
         h("span", { class: "sh-card__n" }, soon ? `${inDaysHe(days)}, תנודתיות צפויה` : inDaysHe(days))
       )
@@ -196,10 +198,11 @@ export function openStockSheet(stock, ctx = {}) {
     { class: "sh" },
     head(stock, calc.total, ctx, sheet),
     ctx.notInLists ? h("p", { class: "sh-note-line", "data-testid": "not-in-lists" }, "המניה לא מופיעה היום באף רשימה. מוצגים הנתונים האחרונים ששמרת.") : null,
-    h("div", { class: "sh-sec" }, scoreBars(stock.scores)),
-    flags.length ? h("div", { class: "sh-flags" }, flags.map(tag)) : null,
+    h("div", { class: "sh-sec" }, scoreBars(stock.scores, undefined, { info: true })),
+    flags.length ? h("div", { class: "sh-flags" }, flags.map(tag), infoButton("flags")) : null,
     hasPlan(stock) ? planCard(stock, app.settings, sheet) : riskPanel(stock, app.settings, sheet),
     sideCards(stock),
+    ctx.date ? null : whatIfAdd(stock, sheet), // 1.0.15 "מה אם": not from a history day (that price is old)
     ctx.note ? h("section", { class: "sh-claude" }, h("span", { class: "kicker sh-kicker" }, "הערת Claude"), h("p", { class: "sh-quote" }, `״${ctx.note}״`)) : null,
     newsBlock(stock)
   );

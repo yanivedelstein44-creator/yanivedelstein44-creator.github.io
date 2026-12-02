@@ -123,6 +123,7 @@ export async function mount(root, route) {
           title: cat.name_he || route.id,
           meta: meta(cat, stocks.length),
           aside: child ? child.slider : null,
+          info: "category",
         })
       );
       if (app.bannerBox) root.append(app.bannerBox);
@@ -134,7 +135,7 @@ export async function mount(root, route) {
       return;
     }
 
-    root.append(...chrome(cat), masthead({ title: cat.name_he || route.id, meta: meta(cat, stocks.length) }));
+    root.append(...chrome(cat), masthead({ title: cat.name_he || route.id, meta: meta(cat, stocks.length), info: "category" }));
     if (app.bannerBox) root.append(app.bannerBox);
     if (histNote) root.append(histNote);
     if (cat.error) root.append(h("div", { class: "pad-x" }, errorCard(cat)));
@@ -142,7 +143,7 @@ export async function mount(root, route) {
       root.append(
         h("div", { class: "shotbar" }, screenshotTile(cat.screenshot, { ...shotArgs, size: "thumb" }), h("div", { class: "card weights-card" }, child.slider)),
         child.sort,
-        h("section", { class: "ranking", "aria-labelledby": "rank-h" }, sectionHead("הדירוג", "מהגבוה לנמוך", { id: "rank-h" }), h("div", { class: "card rank-card" }, child.list))
+        h("section", { class: "ranking", "aria-labelledby": "rank-h" }, sectionHead("הדירוג", "מהגבוה לנמוך", { id: "rank-h", info: "ranking" }), h("div", { class: "card rank-card" }, child.list))
       );
     } else {
       if (!cat.error) root.append(h("div", { class: "pad-x" }, emptyCard(cat)));

@@ -4,6 +4,7 @@
 
 export const API = "https://api.github.com";
 export const PAIR_KEY = "sc.pair";
+export const SHARED_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 const CACHE_PREFIX = "sc.cache.";
 
 export const MSG = {
@@ -260,6 +261,24 @@ export class GitHubAdapter {
       throw e;
     }
   }
+  /** 1.0.15 "מה אם": the PC's numbers of the notional portfolio (latest/whatif.json), or null before the first run. */
+  async getWhatIf() {
+    try {
+      return await this.readJson("latest/whatif.json");
+    } catch (e) {
+      if (e instanceof AdapterError && e.code === "notfound") return null;
+      throw e;
+    }
+  }
+  /** 1.0.15: latest/alerts.json, the last 100 phone alerts (SPEC §6.18); null before the first. */
+  async getAlertsLog() {
+    try {
+      return await this.readJson("latest/alerts.json");
+    } catch (e) {
+      if (e instanceof AdapterError && e.code === "notfound") return null;
+      throw e;
+    }
+  }
   getHistoryIndexFor(date) {
     return this.readJson(`history/${date}/index.json`);
   }
@@ -296,6 +315,22 @@ export class GitHubAdapter {
     return this._writeCommand(cmd, "portfolio request");
   }
 
+  /** 1.0.15 "הקרן": the newest fund report (latest/fund.json), or null before the first run (404). */
+  async getFund() {
+    try {
+      return await this.readJson("latest/fund.json");
+    } catch (e) {
+      if (e instanceof AdapterError && e.code === "notfound") return null;
+      throw e;
+    }
+  }
+
+  /** 1.0.15: ask the PC to run the fund ({"action": "fund"}, SPEC §4.7). */
+  async runFund() {
+    const cmd = { schema: 1, id: this.uuid(), action: "fund", requested_at: new Date(this.now()).toISOString(), source: "pwa" };
+    return this._writeCommand(cmd, "fund request");
+  }
+
   /** Revoke every cached image object URL (called when a new scan lands, and on disconnect). */
   dropImages() {
     this.imageCache.forEach((u) => URL.revokeObjectURL?.(u));
@@ -321,6 +356,44 @@ export class GitHubAdapter {
     }
     this.imageCache.set(key, url);
     return url;
+  }
+
+  /**
+   * 1.0.15+: shared files that the phone and the PC both write (SPEC §4.8): `shared/<name>.json` on the `commands`
+   * branch. null before the first write. Each document carries `schema` and `updated_at` (the newer one wins).
+   */
+  async getShared(name) {
+    if (!SHARED_NAME.test(String(name))) throw new AdapterError("http", MSG.generic);
+    const res = await this._send(this.buildRequest(`shared/${name}.json`, { ref: "commands", accept: "raw" }));
+    if (res.status === 404) return null;
+    if (!res.ok) throw mapHttpError(res.status);
+    try {
+      const doc = JSON.parse(await res.text());
+      return doc && typeof doc === "object" && !Array.isArray(doc) ? doc : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Write a shared document (stamps `updated_at`); returns the stored copy. */
+  async putShared(name, doc) {
+    if (!SHARED_NAME.test(String(name)) || !doc || typeof doc !== "object") throw new AdapterError("http", MSG.generic);
+    const stored = { ...doc, schema: doc.schema ?? 1, updated_at: new Date(this.now()).toISOString().replace(/\.\d{3}Z$/, "Z") };
+    const path = `shared/${name}.json`;
+    const content = bytesToB64(new TextEncoder().encode(JSON.stringify(stored, null, 1)));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let sha;
+      const get = await this._send(this.buildRequest(path, { ref: "commands", accept: "json" }));
+      if (get.ok) sha = (await get.json()).sha;
+      else if (get.status !== 404) throw mapHttpError(get.status);
+      const put = await this._send(
+        this.buildRequest(path, { ref: null, accept: "json", method: "PUT", body: { message: `shared ${name}`, content, branch: "commands", ...(sha ? { sha } : {}) } })
+      );
+      if (put.ok) return stored;
+      if ((put.status === 409 || put.status === 422) && attempt === 0) continue;
+      throw mapHttpError(put.status);
+    }
+    throw new AdapterError("http", MSG.generic);
   }
 
   /** Write commands/pending.json on the `commands` branch (SPEC §4.7 / §5). */

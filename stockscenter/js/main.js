@@ -7,6 +7,7 @@ import { startRouter, sectionOf, guardRoute, stampEntry, TOP_LEVEL } from "./rou
 import { GitHubAdapter, consumePairingFromHash } from "./data/github.js";
 import { LocalAdapter, waitForPywebview } from "./data/local.js";
 import { initToasts, toast } from "./components/toast.js";
+import { maybeTour } from "./help/tour.js";
 import { mountBanners } from "./components/banner.js";
 import { navPill, autoHide } from "./components/navPill.js";
 import { sidebar } from "./components/sidebar.js";
@@ -82,9 +83,11 @@ const SCREENS = {
   markets: () => import("./screens/markets.js").then((m) => m.mount),
   buy: () => import("./screens/buy.js").then((m) => m.mount),
   portfolio: () => import("./screens/portfolio.js").then((m) => m.mount),
+  fund: () => import("./screens/fund.js").then((m) => m.mount), // 1.0.15 "הקרן"
   historyCombined: () => import("./screens/combined.js").then((m) => m.mount),
   history: () => import("./screens/history.js").then((m) => m.mountList),
   track: () => import("./screens/track.js").then((m) => m.mount), // 1.0.15
+  whatif: () => import("./screens/whatif.js").then((m) => m.mount), // 1.0.15 "מה אם"
   historyDay: () => import("./screens/history.js").then((m) => m.mountDay),
   settings: () => import("./screens/settings.js").then((m) => m.mount),
   setup: () => import("./screens/setup.js").then((m) => m.mount),
@@ -102,7 +105,7 @@ function setThemeColor(route) {
 }
 
 /** Child screens restore their parent's scroll position when the user comes back. */
-const PARENT = (r) => (r.name === "cat" || r.name === "settings" || r.name === "phone" || r.name === "install" || r.name === "combined" || r.name === "markets" || r.name === "buy" || r.name === "history" ? "#/home" : r.name === "historyDay" || r.name === "track" ? "#/history" : r.name === "historyCat" || r.name === "historyCombined" ? `#/history/${r.date}` : null);
+const PARENT = (r) => (r.name === "cat" || r.name === "settings" || r.name === "phone" || r.name === "install" || r.name === "combined" || r.name === "markets" || r.name === "buy" || r.name === "whatif" || r.name === "fund" || r.name === "history" ? "#/home" : r.name === "historyDay" || r.name === "track" ? "#/history" : r.name === "historyCat" || r.name === "historyCombined" ? `#/history/${r.date}` : null);
 
 async function main() {
   app.adapter = await pickAdapter();
@@ -214,6 +217,7 @@ async function main() {
     if (mine !== seq) return c?.();
     cleanup = c;
     if (back) requestAnimationFrame(() => window.scrollTo(0, back));
+    maybeTour(r.name); // 1.0.15: the first-visit tour of the screen, once (help/tour.js)
   });
   app.bus.on("index", () => side && side.setActive(sectionOf(route)));
   // "/" opens the stock search (desktop habit; harmless on the phone)
@@ -229,6 +233,7 @@ async function main() {
   });
 
   await dataReady;
+  import("./alertLinks.js").then((m) => m.initAlertLinks(), () => {}); // 1.0.15: a tapped alert opens its stock
   loadMarket(); // the market bar, the markets page and the sector chips in the lists (SPEC §6.11)
   let marketStamp = app.index?.updated_at || "";
   app.bus.on("index", (idx) => {

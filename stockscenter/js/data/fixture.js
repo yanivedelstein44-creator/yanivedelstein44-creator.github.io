@@ -1,6 +1,6 @@
 // FixtureAdapter (?demo=1): reads ../fixtures/demo/ (serve the repo root), simulates an online PC and a fake scan.
 // With ?demo=1&desktop=1 it also installs a mock window.pywebview.api so the desktop-only screens can be viewed.
-import { clock } from "../format.js";
+import { clock, versionAtLeast } from "../format.js";
 
 const BASE = new URL("../../../fixtures/demo/", import.meta.url);
 const DEMO_NOW = Date.parse("2026-11-12T17:40:00Z"); // just after the fixture's last heartbeat -> stable screenshots
@@ -8,6 +8,8 @@ const SCAN_MS = 6000;
 const STEPS = ["capturing", "enriching", "scoring", "report", "saving", "uploading"];
 const PORTFOLIO_MS = 5000; // 1.0.12: a fake screenshot analysis (?portfolio=none: no analysis yet; ?portfoliofail=1: it fails)
 const PORTFOLIO_STEPS = ["reading", "scoring", "writing"];
+const FUND_MS = 14000; // 1.0.15 "הקרן": a fake run (?fund=none: no report yet; ?fundfail=1: it fails)
+const FUND_PLAN = [["queued", 0.05], ["choosing", 0.12], ["research", 0.42, 7], ["red_team", 0.72, 7], ["plan", 0.8], ["risk", 0.88], ["writing", 1]];
 const iso = (t) => new Date(t).toISOString().replace(/\.\d+Z$/, "Z");
 
 export class FixtureAdapter {
@@ -48,10 +50,15 @@ export class FixtureAdapter {
     // 1.0.9: the program's own update; ?pcupdate=waiting shows a downloaded version that waits for the PC to be idle
     const upd = new URLSearchParams(location.search).get("pcupdate");
     // ?pcver=1.0.10: an older program on the PC (the phone then asks to update it before "התיק שלי")
-    out.app_version = new URLSearchParams(location.search).get("pcver") || "1.0.13";
+    out.app_version = new URLSearchParams(location.search).get("pcver") || "1.0.15";
     out.update = upd === "waiting" ? { state: "waiting", version: "1.0.13", checked_at: iso(clock.now() - 60 * 1000) } : { state: "none", version: null, checked_at: iso(this.updateAskedAt || clock.now() - 6 * 60 * 1000) };
+    // 1.0.15: the PC's Web Push key (phone alerts, SPEC §6.18); ?pcver=1.0.14 has none
+    const pcver = new URLSearchParams(location.search).get("pcver");
+    if (!pcver || versionAtLeast(pcver, "1.0.15")) out.push_public_key = "BDemoKeyOnlyForTheDemoModeXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
     const pf = this._portfolioStatus();
     if (pf) out.portfolio = pf;
+    const fd = this._fundStatus();
+    if (fd) out.fund = fd;
     if (this.scan) {
       const { ids, t0, id } = this.scan;
       const total = ids.length;
@@ -114,6 +121,23 @@ export class FixtureAdapter {
     if (new URLSearchParams(location.search).get("track") === "none") return null;
     return this._json("latest/track_record.json");
   }
+  /** 1.0.15 "מה אם": the PC's numbers; ?whatif=none: an empty portfolio (and nothing computed yet). */
+  async getWhatIf() {
+    if (new URLSearchParams(location.search).get("whatif") === "none") return null;
+    return this._json("latest/whatif.json");
+  }
+  /** 1.0.15: the phone alerts log (SPEC §6.18), demo items of the demo's trading day; ?alertslog=none: none yet. */
+  async getAlertsLog() {
+    if (new URLSearchParams(location.search).get("alertslog") === "none") return null;
+    const at = (h, m, day = "2026-11-12") => `${day}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`;
+    const alerts = [
+      { symbol: "CRWD", kind: "breakout", price: 774.1, level: 773.396, at: at(17, 25), text_he: "CRWD עברה את מחיר הפריצה · 774.1$ (פריצה מעל 773.4)" },
+      { symbol: "META", kind: "buy_zone", price: 511.2, level: 509.8282, at: at(16, 20), text_he: "META נכנסה לטווח הקנייה · 511.2$ (טווח 509.8-512.6)" },
+      { symbol: "ADBE", kind: "stop", price: 106.7, level: 106.7798, at: at(15, 5), text_he: "ADBE ירדה לסטופ · 106.7$ (סטופ 106.8)" },
+      { symbol: "UNH", kind: "target", tp: 1, price: 227.4, level: 227.1872, at: at(20, 55, "2026-11-11"), text_he: "UNH הגיעה ליעד 1 · 227.4$ (יעד 227.2)" },
+    ];
+    return { schema: 1, updated_at: alerts[0].at, alerts };
+  }
   getHistoryIndexFor(date) {
     return this._json(`history/${date}/index.json`);
   }
@@ -151,6 +175,75 @@ export class FixtureAdapter {
     const id = `demo-portfolio-${++this.cmdSeq}`;
     this.portfolioJob = { id, t0: Date.now() };
     return { ok: true, id };
+  }
+  /* ---------- 1.0.15 "הקרן" ---------- */
+  _fundStatus() {
+    const q = new URLSearchParams(location.search);
+    const j = this.fundJob;
+    if (!j) return this.fundDone ? { id: this.fundDone.id, state: "done", source: "pwa", message_he: null, at: this.fundDone.at, started_at: this.fundDone.started_at, proposals: 3, dropped: 4, messages: 15 } : null;
+    const f = (Date.now() - j.t0) / FUND_MS;
+    const started_at = iso(clock.now() - (Date.now() - j.t0));
+    if (f >= 1) {
+      this.fundJob = null;
+      if (q.get("fundfail") === "1") return { id: j.id, state: "error", source: "pwa", message_he: "נגמרה המכסה של החשבון שמחובר ל-Claude Code. נסה שוב כשהיא מתחדשת", at: iso(clock.now()), started_at };
+      this.fundDone = { id: j.id, at: iso(clock.now()), started_at };
+      return this._fundStatus();
+    }
+    let prev = 0;
+    for (const [state, until, total] of FUND_PLAN) {
+      if (f < until) {
+        const done = total ? Math.min(total, Math.floor(((f - prev) / (until - prev)) * (total + 1))) : null;
+        return { id: j.id, state, source: "pwa", message_he: null, at: iso(clock.now()), started_at, done, total: total || null };
+      }
+      prev = until;
+    }
+    return null;
+  }
+  /** ?market=weak: the report of a weak market (defense mode: 3 proposals at most, half size, the bottom card). */
+  async getFund() {
+    const q = new URLSearchParams(location.search);
+    if (q.get("fund") === "none" && !this.fundDone) return null;
+    const doc = await this._json("latest/fund.json");
+    if (this.fundDone) Object.assign(doc, { run_id: this.fundDone.id, at: this.fundDone.at, started_at: this.fundDone.started_at });
+    if (q.get("market") === "weak") {
+      doc.regime = { ...doc.regime, state: "weak", label_he: "שוק חלש", size_mult: 0.25, reasons_he: ["S&P 500 מתחת לממוצע של 200 יום", "VIX 31.4 (מדד הפחד): גבוה"] };
+      doc.defense = true;
+      doc.size_mult = 0.5;
+      doc.max_proposals = 3;
+      doc.bottom = { stage: q.get("bottom") === "2" ? 2 : 1, as_of: "2026-11-12", drawdown: -12.4, active: q.get("bottom") === "2" ? ["dd10", "vix30", "vix_rev", "ftd"] : ["dd10", "rsi30", "vix30", "vix_inv"] };
+      doc.proposals = doc.proposals.slice(0, 3).map((p) => (p.size ? { ...p, size: { ...p.size, shares: Math.floor(p.size.shares / 2), value: Math.floor(p.size.shares / 2) * p.plan.entry, risk_usd: Math.floor(p.size.shares / 2) * p.plan.risk_per_share, mult: 0.5 } } : p));
+    }
+    return doc;
+  }
+  async runFund() {
+    if (this.fundJob) throw Object.assign(new Error("busy"), { message_he: "הקרן כבר רצה. הדוח יגיע בסיום" });
+    const id = `demo-fund-${++this.cmdSeq}`;
+    this.fundJob = { id, t0: Date.now() };
+    return { ok: true, id };
+  }
+  /** Shared phone <-> PC files (SPEC §4.8), kept in sessionStorage for the demo; `?shared=<name>,…` seeds nothing. */
+  async getShared(name) {
+    let doc = null;
+    try {
+      doc = JSON.parse(globalThis.sessionStorage?.getItem(`sc.demo.shared.${name}`) || "null");
+    } catch {
+      doc = null;
+    }
+    // 1.0.15 "מה אם": until the demo writes its own copy, the positions are those the fixture's whatif.json computed
+    if (!doc && name === "whatif" && new URLSearchParams(location.search).get("whatif") !== "none") {
+      const computed = await this._json("latest/whatif.json").catch(() => null);
+      if (computed) doc = { schema: 1, updated_at: computed.source_updated_at, positions: computed.positions.map(({ id, symbol, name: n, exchange, yahoo, amount_usd, start_date, start_price, plan, created_at, closed_at }) => ({ id, symbol, name: n, exchange, yahoo, amount_usd, start_date, start_price, plan, created_at, closed_at })) };
+    }
+    return doc;
+  }
+  async putShared(name, doc) {
+    const stored = { ...doc, schema: doc.schema ?? 1, updated_at: new Date(clock.now()).toISOString().replace(/\.\d{3}Z$/, "Z") };
+    try {
+      globalThis.sessionStorage?.setItem(`sc.demo.shared.${name}`, JSON.stringify(stored));
+    } catch {
+      /* private mode */
+    }
+    return stored;
   }
   async requestUpdate() {
     this.updateAskedAt = clock.now();
@@ -246,10 +339,22 @@ export function installDesktopMock(adapter) {
     getMarket: () => adapter.getMarket().catch(() => ({ schema: 1, updated_at: null, as_of: null, regime: null, groups: [], sectors: [], curve: null, events: [], missing: [] })),
     getMarketAnalysis: () => adapter.getMarketAnalysis().catch(() => null),
     getTrackRecord: () => adapter.getTrackRecord().catch(() => null),
+    getWhatIf: () => adapter.getWhatIf().catch(() => null),
+    getAlertsLog: () => adapter.getAlertsLog().catch(() => null),
+    getFund: () => adapter.getFund().catch(() => null),
+    runFund: async () => {
+      try {
+        return await adapter.runFund();
+      } catch (e) {
+        return { ok: false, message_he: e.message_he || "שגיאה" };
+      }
+    },
     getHistoryIndexFor: (d) => adapter.getHistoryIndexFor(d).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),
     getHistoryCategory: (d, id) => adapter.getHistoryCategory(d, id).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),
     getHistoryCombined: (d) => adapter.getHistoryCombined(d).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),
     getImage: (p) => adapter.getImageUrl(p),
+    getShared: (n) => adapter.getShared(n),
+    putShared: async (n, d) => ({ ok: true, doc: await adapter.putShared(n, d) }),
     requestScan: async (ids) => (await adapter.requestScan(ids), { ok: true }),
     async getSettings() {
       if (!state.settings.categories.length) {
