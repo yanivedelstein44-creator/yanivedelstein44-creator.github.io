@@ -761,3 +761,70 @@ input, select, textarea { font-size: max(16px, 1em); }
 .dock-btn.arena:not(.active) { border-color: rgba(95, 211, 255, 0.75); color: #d9fbff; box-shadow: 0 4px 0 #0c0818, 0 0 12px rgba(95, 211, 255, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.14); }
 .dock-btn.arena:not(.active):active { box-shadow: 0 1px 0 #0c0818, inset 0 1.5px 0 rgba(255, 255, 255, 0.14); }
 .block-row { margin-top: 12px; justify-content: center; }
+
+/* ---------- מחוות סוף קרב (ResultFx.js) ---------- */
+.rf { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; pointer-events: auto; animation: rfIn .3s ease-out both; }
+.rf.out { animation: rfOut .32s ease-in both; }
+.rf-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rf-win { background: radial-gradient(ellipse at 50% 46%, rgba(255, 214, 120, .30), rgba(40, 20, 6, .55) 70%); }
+.rf-lose { background: radial-gradient(ellipse at 50% 46%, rgba(30, 40, 70, .35), rgba(6, 8, 18, .78) 72%); }
+.rf-draw { background: radial-gradient(ellipse at 50% 46%, rgba(200, 215, 240, .22), rgba(10, 12, 24, .6) 72%); }
+.rf-piece { background: radial-gradient(ellipse at 50% 46%, rgba(80, 230, 230, .22), rgba(6, 14, 28, .62) 72%); }
+.rf-rays { position: absolute; left: 50%; top: 46%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none; opacity: .55;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 130, .34) 0 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, #000 12%, transparent 46%); mask: radial-gradient(circle, #000 0, #000 12%, transparent 46%);
+  animation: rfSpin 14s linear infinite; }
+.rf-rays.sea { background: repeating-conic-gradient(from 0deg, rgba(127, 248, 255, .30) 0 6deg, transparent 6deg 16deg); }
+.rf-lose .rf-rays, .rf-draw .rf-rays { display: none; }
+.rf-banner { position: relative; display: grid; justify-items: center; gap: 2px; width: min(92vw, 560px); }
+.rf-medal { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; position: relative; z-index: 1; margin-bottom: -26px;
+  background: radial-gradient(circle at 50% 36%, #43308a, #1e1446 60%, #0b0720);
+  border: 4px solid var(--gold); box-shadow: 0 0 0 3px var(--gold-dark), 0 0 34px rgba(255, 211, 107, .75), inset 0 3px 0 rgba(255, 255, 255, .25); }
+.rf-medal .gi { width: 62px; height: 62px; }
+.rf-ribbon { position: relative; width: 100%; padding: 22px 40px 8px; clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  background: linear-gradient(#b3264a, #7a1232 55%, #4c0820); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .2); }
+.rf-ribbon::before { content: ''; position: absolute; inset: 6px 7% auto; height: 2px; background: rgba(255, 231, 163, .55); }
+.rf-title svg { display: block; width: 100%; height: auto; }
+.rf-sub { margin: 10px 0 0; font-weight: 700; font-size: 17px; color: var(--muted); text-shadow: 0 2px 4px #000; text-align: center; }
+/* ניצחון: הסמל והסרט "קופצים" פנימה */
+.rf-win .rf-medal { animation: rfMedal .7s cubic-bezier(.3, 1.7, .5, 1) both, rfFloat 2.4s ease-in-out .7s infinite; }
+.rf-win .rf-ribbon { animation: rfRibbon .55s cubic-bezier(.3, 1.6, .5, 1) .12s both; }
+/* הפסד: פלדה קרה, הסרט נופל, נחבט ונשאר מעט נטוי */
+.rf-lose .rf-medal { border-color: #9FB2CC; box-shadow: 0 0 0 3px #2B3550, 0 0 22px rgba(127, 168, 216, .45), inset 0 3px 0 rgba(255, 255, 255, .18);
+  background: radial-gradient(circle at 50% 36%, #2C3550, #161C30 60%, #0A0E1A); filter: saturate(.6); animation: rfDrop .8s cubic-bezier(.5, 0, .7, .4) both; }
+.rf-lose .rf-ribbon { background: linear-gradient(#4E5F7D, #2B3550 55%, #161C30); animation: rfSlump 1s cubic-bezier(.3, 1.5, .5, 1) .25s both; }
+.rf-lose .rf-ribbon::before { background: rgba(200, 215, 240, .35); }
+.rf-lose .rf-sub { animation: rfIn .5s ease-out 1s both; color: #CFE3FF; }
+.rf-draw .rf-medal { border-color: #D9DEE8; box-shadow: 0 0 0 3px #4A5266, 0 0 24px rgba(207, 227, 255, .5); animation: rfMedal .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.rf-draw .rf-ribbon { background: linear-gradient(#5A6378, #353C50 55%, #1E2232); animation: rfRibbon .5s ease-out .1s both; }
+/* חלק מהאי */
+.rf-card { display: grid; justify-items: center; gap: 4px; text-align: center; animation: rfMedal .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.rf-card.gone { opacity: 0; transition: opacity .3s; }
+.rf-hex { position: relative; display: grid; place-items: center; width: 200px; height: 200px;
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: radial-gradient(circle at 50% 42%, rgba(127, 248, 255, .55), #0B2A3E 62%, #071422);
+  box-shadow: inset 0 0 0 4px var(--gold); }
+.rf-hex::after { content: ''; position: absolute; inset: 0; clip-path: inherit; box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 8px rgba(106, 74, 16, .9); pointer-events: none; }
+.rf-hex img, .rf-hex .gi { position: relative; width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .55)); animation: rfBob 2.2s ease-in-out infinite; }
+.rf-glow { position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 200, .8), transparent 70%); animation: rfPulse 1.6s ease-in-out infinite; }
+.rf-cap { font-size: 22px; color: var(--gold-2); text-shadow: 0 2px 0 var(--gold-dark), 0 0 14px rgba(255, 211, 107, .6); margin-top: 6px; }
+.rf-era { font-size: 15px; color: #BFF6FF; text-shadow: 0 1px 3px #000; }
+.rf-badge { position: absolute; top: max(14px, var(--safe-top)); inset-inline-end: 16px; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px 6px 8px;
+  border-radius: 14px; background: linear-gradient(180deg, rgba(44, 34, 70, .95), rgba(18, 13, 32, .95)); border: 1.5px solid var(--line);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .45), inset 0 1.5px 0 rgba(255, 255, 255, .12); font-weight: 700; font-size: 15px; }
+.rf-badge b { min-width: 28px; padding: 2px 8px; border-radius: 10px; text-align: center; background: var(--gold); color: #2A1600; }
+.rf-badge.bump { animation: rfBump .5s cubic-bezier(.3, 1.8, .5, 1); box-shadow: 0 0 26px rgba(255, 211, 107, .85), inset 0 1.5px 0 rgba(255, 255, 255, .12); }
+@keyframes rfIn { from { opacity: 0; } }
+@keyframes rfOut { to { opacity: 0; } }
+@keyframes rfSpin { to { transform: rotate(360deg); } }
+@keyframes rfMedal { 0% { transform: scale(0) rotate(-25deg); } }
+@keyframes rfRibbon { 0% { transform: scaleX(.1) scaleY(.6); opacity: 0; } }
+@keyframes rfFloat { 50% { transform: translateY(-6px); } }
+@keyframes rfDrop { 0% { transform: translateY(-60vh); } 100% { transform: translateY(0); } }
+@keyframes rfSlump { 0% { transform: translateY(-50vh) rotate(0deg); opacity: 0; } 55% { transform: translateY(8px) rotate(0deg); opacity: 1; } 100% { transform: translateY(4px) rotate(-3.5deg); } }
+@keyframes rfBob { 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes rfPulse { 50% { transform: scale(1.18); opacity: .6; } }
+@keyframes rfBump { 40% { transform: scale(1.22); } }
+@media (max-height: 460px) { .rf-medal { width: 78px; height: 78px; margin-bottom: -20px; } .rf-medal .gi { width: 46px; height: 46px; } .rf-banner { width: min(80vw, 460px); } .rf-hex { width: 150px; height: 150px; } .rf-hex img, .rf-hex .gi { width: 128px; height: 128px; } .rf-cap { font-size: 18px; } }
+.reduce-motion .rf-rays { animation: none; }
+.reduce-motion .rf *, .reduce-motion .rf { animation-duration: .01s !important; animation-iteration-count: 1 !important; }

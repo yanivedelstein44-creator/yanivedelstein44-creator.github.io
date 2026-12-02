@@ -587,6 +587,16 @@ function chunkGeometry(id, slot) {
   return out;
 }
 
+/** חלק האי כאובייקט בודד (לתמונה במחוות "חלק מהאי מצטרף למוזיאון") */
+export function chunkPreview(id, slot) {
+  const g = chunkGeometry(id, slot);
+  const piece = new THREE.Group();
+  piece.add(new THREE.Mesh(mergeGeometries(g.solid, false), MONUMENT_SOLID));
+  if (g.glow.length) piece.add(new THREE.Mesh(mergeGeometries(g.glow, false), MONUMENT_GLOW));
+  piece.rotation.y = Math.atan2(slot.z, slot.x) + Math.PI / 2; // המונומנט פונה למצלמה
+  return piece;
+}
+
 export class HubMuseum {
   constructor(app) {
     this.app = app;

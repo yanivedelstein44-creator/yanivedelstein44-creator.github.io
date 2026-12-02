@@ -28,7 +28,7 @@ import { ThumbRenderer } from '../scene/ThumbRenderer.js';
 import { WorldMap } from '../scene/WorldMap.js';
 import { Weather, climatePalette } from '../scene/Climate.js';
 import { makeMonument } from '../scene/Monuments.js';
-import { HubMuseum } from '../scene/HubMuseum.js';
+import { HubMuseum, chunkPreview } from '../scene/HubMuseum.js';
 import { WhiteFlag } from '../scene/WhiteFlag.js';
 import { HorizonIslands } from '../scene/HorizonIslands.js';
 import { ExpansionStage } from '../scene/ExpansionStage.js';
@@ -38,6 +38,7 @@ import { SoundEngine } from '../audio/SoundEngine.js';
 import { UI, h } from '../ui/UI.js';
 import { t, tn, setLang, getLang, deviceLang, PET_EN, islandName, islandLabel, shortName } from '../ui/i18n.js';
 import * as M from '../ui/Modals.js';
+import { resultBurst, pieceReward } from '../ui/ResultFx.js';
 import { buildMapUi } from '../ui/MapPanel.js';
 import * as CloudWipe from '../ui/CloudWipe.js';
 import { openCinema as openCinemaModal } from '../ui/Cinema.js';
@@ -954,6 +955,10 @@ export class GameApp {
       this.pets[loser].react('defeat'); this.avatars[loser].defeat();
     }
     if (vsBot && winner) setTimeout(() => this.botSay(iWon ? 'lose' : 'win', true), 900);
+    // מחוות התוצאה (ניצחון / הפסד / תיקו) — רצה במקביל לחישוב הדיוק
+    const fxKind = !winner ? 'draw' : iLost ? 'lose' : 'win';
+    const fxTitle = !winner ? t('draw') : this.mode === 'local' || this.mode === 'watch' ? `${winner === 'w' ? t('white') : t('black')} — ${t('victory')}` : iWon ? t('victory') : t('defeat');
+    const burst = resultBurst(this, { kind: fxKind, title: fxTitle, sub: fxKind === 'lose' ? tn('כל הפסד הוא שיעור · נסה שוב', 'Every loss is a lesson · Try again') : '' }).catch((e) => console.warn('resultBurst', e));
 
     // דיוק (לכוכבים ולסיכום)
     await this.waitReviews(result.reason === 'resign' ? 1200 : 3500);
@@ -1036,6 +1041,9 @@ export class GameApp {
       const exp = 1 / (1 + Math.pow(10, ((this.opponent?.rating || 1200) - my) / 400));
       this.store.set({ rating: Math.max(100, Math.round(my - 24 * exp)) });
     }
+    await burst;
+    // חלק קטן מהאי שנכבש מצטרף למוזיאון — מחווה לפני הסיכום
+    if (vsBot && iWon && island?.first && islandId !== HUB_ID) await this.celebrateMuseumPiece(islandId);
     const rt = this.resultText();
     this.busy = false;
     this.ending = false;
@@ -1046,6 +1054,17 @@ export class GameApp {
       island, nextId: front && front !== islandId ? front : null, online: online ? this.mode : null, boosted: gemMult > 1 && vsBot && iWon, petGain,
     });
     this.refreshHud();
+  }
+
+  /** תמונה תלת-ממדית של האריח (עד שנייה וחצי), ואז המחווה של חלק המוזיאון */
+  async celebrateMuseumPiece(id) {
+    try {
+      const shot = this.thumbs.enqueue(`chunk:${id}`, 320, () => chunkPreview(id, this.museum.slotOf(id)), { dir: [0.35, 0.62, 1] });
+      const image = await Promise.race([shot, sleep(1500).then(() => null)]);
+      const e = islandDef(id).era;
+      const count = this.progression.conqueredList().filter((x) => x !== HUB_ID).length;
+      await pieceReward(this, { islandId: id, eraName: tn(e.he, e.en), count, image });
+    } catch (err) { console.warn('museum piece fx', err); }
   }
 
   /**
