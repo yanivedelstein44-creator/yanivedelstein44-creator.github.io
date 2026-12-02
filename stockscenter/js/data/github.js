@@ -242,6 +242,24 @@ export class GitHubAdapter {
   getMarket() {
     return this.readJson("latest/market.json");
   }
+  /** 1.0.15: the analysis sheets of the Markets rows, or null (an older PC writes none: 404). */
+  async getMarketAnalysis() {
+    try {
+      return await this.readJson("latest/market_analysis.json");
+    } catch (e) {
+      if (e instanceof AdapterError && e.code === "notfound") return null;
+      throw e;
+    }
+  }
+  /** 1.0.15: how the lists did (latest/track_record.json), or null before the first record. */
+  async getTrackRecord() {
+    try {
+      return await this.readJson("latest/track_record.json");
+    } catch (e) {
+      if (e instanceof AdapterError && e.code === "notfound") return null;
+      throw e;
+    }
+  }
   getHistoryIndexFor(date) {
     return this.readJson(`history/${date}/index.json`);
   }

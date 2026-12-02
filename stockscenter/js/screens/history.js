@@ -15,7 +15,7 @@ const dayLabel = (d) => {
 function frame(root, { kicker: k, title, meta, back }) {
   const wide = isWide();
   if (!wide) root.append(topBar({ kicker: k, back, backLabel: back === "#/home" ? "חזרה לבית" : "חזרה להיסטוריה" }));
-  root.append(masthead({ kicker: wide ? k.replace("STOCKSCENTER · ", "") : null, title, meta }));
+  root.append(masthead({ kicker: wide ? k.replace("CO-TRADE · ", "") : null, title, meta }));
   if (app.bannerBox) root.append(app.bannerBox);
 }
 
@@ -23,7 +23,7 @@ export async function mountList(root) {
   let alive = true;
   async function load() {
     clear(root);
-    frame(root, { kicker: "STOCKSCENTER · HISTORY", title: "היסטוריה", meta: metaLine(["סריקות קודמות", "לקריאה בלבד"]), back: "#/home" });
+    frame(root, { kicker: "CO-TRADE · HISTORY", title: "היסטוריה", meta: metaLine(["סריקות קודמות", "לקריאה בלבד"]), back: "#/home" });
     root.append(skeleton(4, "rows"));
     let data;
     try {
@@ -44,6 +44,14 @@ export async function mountList(root) {
       h(
         "div",
         { class: "days", "data-testid": "history-list" },
+        // 1.0.15: how the lists did, from these days
+        h(
+          "a",
+          { class: "card daycard daycard--track", href: "#/track", "data-testid": "history-track" },
+          h("span", { class: "tile", "aria-hidden": "true" }, icon("target", 22, 2)),
+          h("span", { class: "daycard__names" }, h("span", { class: "daycard__title" }, "איך הסורק הצליח"), h("span", { class: "daycard__sub" }, "מה קרה למניות מהרשימות אחרי שבוע, חודש ו-3 חודשים")),
+          h("span", { class: "daycard__chev", "aria-hidden": "true" }, icon("chevron", 20, 2))
+        ),
         dates.map((d) =>
           h(
             "a",
@@ -66,7 +74,7 @@ export async function mountDay(root, route) {
   async function load() {
     clear(root);
     const title = `${weekdayHe(route.date)}, ${fmtDMY(route.date).slice(0, 5)}`;
-    frame(root, { kicker: "STOCKSCENTER · HISTORY", title, meta: metaLine([fmtDMY(route.date), "צפייה בלבד", "הנתונים כפי שנשמרו באותו יום"]), back: "#/history" });
+    frame(root, { kicker: "CO-TRADE · HISTORY", title, meta: metaLine([fmtDMY(route.date), "צפייה בלבד", "הנתונים כפי שנשמרו באותו יום"]), back: "#/history" });
     root.append(skeleton(5, "rows"));
     let idx;
     try {

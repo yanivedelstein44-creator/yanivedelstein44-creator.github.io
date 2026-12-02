@@ -206,7 +206,7 @@ export async function mount(root) {
       h(
         "div",
         { class: "wizard", "data-testid": "wizard" },
-        masthead({ kicker: "STOCKSCENTER", title: "הגדרה ראשונית", meta: metaLine([`שלב ${step + 1} מתוך ${STEPS.length}`, STEPS[step].label]), testid: "wizard-masthead" }),
+        masthead({ kicker: "CO-TRADE", title: "הגדרה ראשונית", meta: metaLine([`שלב ${step + 1} מתוך ${STEPS.length}`, STEPS[step].label]), testid: "wizard-masthead" }),
         stepper(),
         h("div", { class: "card wizard__card" }, body())
       )

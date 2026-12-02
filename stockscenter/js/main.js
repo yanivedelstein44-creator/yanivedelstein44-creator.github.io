@@ -40,7 +40,7 @@ function showDesktopError(root) {
       { class: "fatal", role: "alert", "data-testid": "desktop-error" },
       brandMark(56),
       h("h1", { class: "fatal__title" }, "החיבור לתוכנה נכשל"),
-      h("p", { class: "fatal__text" }, "החלון לא הצליח להתחבר לתוכנת StocksCenter. סגור והפעל את התוכנה מחדש, או נסה שוב."),
+      h("p", { class: "fatal__text" }, "החלון לא הצליח להתחבר לתוכנת Co-trade. סגור והפעל את התוכנה מחדש, או נסה שוב."),
       h("button", { class: "btn btn--primary btn--pill", type: "button", "data-testid": "desktop-retry", onClick: () => location.reload() }, "נסה שוב")
     )
   );
@@ -84,6 +84,7 @@ const SCREENS = {
   portfolio: () => import("./screens/portfolio.js").then((m) => m.mount),
   historyCombined: () => import("./screens/combined.js").then((m) => m.mount),
   history: () => import("./screens/history.js").then((m) => m.mountList),
+  track: () => import("./screens/track.js").then((m) => m.mount), // 1.0.15
   historyDay: () => import("./screens/history.js").then((m) => m.mountDay),
   settings: () => import("./screens/settings.js").then((m) => m.mount),
   setup: () => import("./screens/setup.js").then((m) => m.mount),
@@ -101,7 +102,7 @@ function setThemeColor(route) {
 }
 
 /** Child screens restore their parent's scroll position when the user comes back. */
-const PARENT = (r) => (r.name === "cat" || r.name === "settings" || r.name === "phone" || r.name === "install" || r.name === "combined" || r.name === "markets" || r.name === "buy" || r.name === "history" ? "#/home" : r.name === "historyDay" ? "#/history" : r.name === "historyCat" || r.name === "historyCombined" ? `#/history/${r.date}` : null);
+const PARENT = (r) => (r.name === "cat" || r.name === "settings" || r.name === "phone" || r.name === "install" || r.name === "combined" || r.name === "markets" || r.name === "buy" || r.name === "history" ? "#/home" : r.name === "historyDay" || r.name === "track" ? "#/history" : r.name === "historyCat" || r.name === "historyCombined" ? `#/history/${r.date}` : null);
 
 async function main() {
   app.adapter = await pickAdapter();

@@ -15,7 +15,7 @@ export async function mount(root) {
   let alive = true;
   let installedBefore = false;
   clear(root);
-  root.append(topBar({ kicker: "STOCKSCENTER · התקנה", back: "#/home", backLabel: "חזרה לבית" }));
+  root.append(topBar({ kicker: "CO-TRADE · התקנה", back: "#/home", backLabel: "חזרה לבית" }));
   if (app.bannerBox) root.append(app.bannerBox);
 
   const paired = !!(app.adapter && (app.adapter.kind !== "github" || app.adapter.isPaired));
@@ -48,7 +48,7 @@ export async function mount(root) {
       status.textContent = "";
       return;
     }
-    title.textContent = "StocksCenter בטלפון";
+    title.textContent = "Co-trade בטלפון";
     if (st.kind === "desktop") {
       lead.textContent = "הדף הזה מיועד לטלפון.";
       btn.hidden = true;
@@ -58,7 +58,7 @@ export async function mount(root) {
       return;
     }
     if (st.installedNow) {
-      lead.textContent = "הותקן. הסמל של StocksCenter נמצא עכשיו במסך הבית.";
+      lead.textContent = "הותקן. הסמל של Co-trade נמצא עכשיו במסך הבית.";
       btn.hidden = true;
       status.textContent = "אפשר לסגור את הדפדפן ולפתוח את האפליקציה מהסמל.";
       more.replaceChildren("המשך כאן", icon("chevron", 16, 2.4));

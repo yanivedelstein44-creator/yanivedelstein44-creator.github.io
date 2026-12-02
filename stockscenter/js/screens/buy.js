@@ -119,7 +119,7 @@ function about() {
 export async function mount(root) {
   let alive = true;
   const wide = isWide();
-  const bar = () => (wide ? null : topBar({ kicker: "STOCKSCENTER · BUY PRICE", back: "#/home", backLabel: "חזרה לבית" }));
+  const bar = () => (wide ? null : topBar({ kicker: "CO-TRADE · BUY PRICE", back: "#/home", backLabel: "חזרה לבית" }));
 
   async function load() {
     clear(root);

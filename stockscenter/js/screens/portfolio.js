@@ -32,7 +32,7 @@ const KIND_HE = { fund: "קרן נאמנות", bond: "אג״ח", option: "אופ
 const TREND_TONE = { up: "good", mixed: "muted", down: "danger" };
 export const ABOUT = [
   "מצלמים את מסך האחזקות בברוקר (אקסלנס, IBKR או כל ברוקר אחר) ומעלים אותו כאן.",
-  "התוכנה במחשב קוראת את הצילום עם Claude Code שמותקן בו (המנוי שלך, בלי מפתח API) ומזהה את המניות. לכל מניה מחושבים הציונים של StocksCenter, סטופ מגן ויעד מהמחיר של היום, ומחיר הקנייה של התוכנית.",
+  "התוכנה במחשב קוראת את הצילום עם Claude Code שמותקן בו (המנוי שלך, בלי מפתח API) ומזהה את המניות. לכל מניה מחושבים הציונים של Co-trade, סטופ מגן ויעד מהמחיר של היום, ומחיר הקנייה של התוכנית.",
   "מניות ישראליות מנותחות לפי הנתונים של Yahoo, והמחירים שלהן באגורות. קרנות, אג״ח ומזומן מוצגים בלי ניתוח.",
   "הצילום נמחק אחרי הקריאה. נשמרים רק האחזקות והניתוח.",
 ];
@@ -237,6 +237,39 @@ function otherRow(hd) {
   );
 }
 
+/* 1.0.15: the portfolio's risk (summary.risk from the PC): what the stocks lose if every stop is hit, the beta against
+   the S&P 500, and concentration warnings. A 1.0.14 analysis has no "risk": no card. */
+const RISK_WARN = {
+  sector: (r) => [`${sectorHe(r.top_sector?.sector) || "סקטור אחד"} תופס `, ltr(fmtPct(r.top_sector?.weight, { digits: 0 })), " מהתיק. מעל 30% בסקטור אחד, ירידה בו מורגשת בכל התיק."],
+  holding: (r) => [h("bdi", { dir: "ltr", class: "pf-sym" }, String(r.top_holding?.symbol ?? "")), " תופסת ", ltr(fmtPct(r.top_holding?.weight, { digits: 0 })), " מהתיק. מעל 20% במניה אחת זה ריכוז גבוה."],
+  beta: (r) => ["בטא ", ltr((r.beta ?? 0).toFixed(2)), ": התיק תנודתי יותר מהשוק, ובירידות הוא צפוי לרדת יותר."],
+  stops: (r) => ["אם כל הסטופים ייפגעו, המניות יאבדו ", ltr(fmtPct((r.stop_loss_pct ?? 0) / 100, { digits: 1 })), ". מעל 10% זה סיכון כולל גבוה."],
+};
+
+function riskCard(doc) {
+  const r = doc.summary?.risk;
+  if (!r || (!isNum(r.stop_loss_pct) && !isNum(r.beta))) return null;
+  const tiles = [];
+  if (isNum(r.stop_loss_pct))
+    tiles.push(
+      stat("אם כל הסטופים ייפגעו", ltr("−" + fmtPct(r.stop_loss_pct / 100, { digits: 1 })), "portfolio-stop-risk", {
+        sub: isNum(r.stop_loss_value) ? ["בערך ", ltr(money(r.stop_loss_value, r.currency || doc.currency))] : "מהמניות שנותחו",
+      })
+    );
+  if (isNum(r.beta)) tiles.push(stat("בטא מול S&P 500", ltr(r.beta.toFixed(2)), "portfolio-beta", { sub: `כש-S&P 500 זז 1%, התיק זז בממוצע ${r.beta.toFixed(2)}%` }));
+  const warns = (r.warnings || []).filter((w) => RISK_WARN[w]);
+  return h(
+    "section",
+    { class: "card pf-risk", "data-testid": "portfolio-risk" },
+    kicker("סיכון בתיק"),
+    h("div", { class: "pf-stats pf-risk__stats" }, tiles),
+    warns.length
+      ? h("ul", { class: "pf-risk__warns", "data-testid": "portfolio-risk-warnings" }, warns.map((w) => h("li", { class: "pf-risk__warn", "data-warn": w }, tag({ tone: "warn", text: "שים לב" }), " ", RISK_WARN[w](r))))
+      : h("p", { class: "pf-risk__ok", "data-testid": "portfolio-risk-ok" }, "אין ריכוז חריג: אף סקטור לא מעל 30% ואף מניה לא מעל 20%."),
+    h("p", { class: "pf-summary__foot" }, "הסטופ של כל מניה: 2 × ATR מתחת למחיר הנוכחי. הבטא מחושבת משנת מסחר מול S&P 500, למניות בארה״ב. לא ייעוץ השקעות.")
+  );
+}
+
 /** 1.0.13: sectors, the five scores, the momentum x quality map and the buy plans (portfolioCharts.js). */
 function analysisCard(doc) {
   const asOf = asOfLabel(nyDate(doc.analyzed_at));
@@ -287,7 +320,7 @@ export async function mount(root) {
   const wide = isWide();
   let doc = null;
   let lastError = null; // the Hebrew message of a failed run, shown on the upload card until the next run
-  const bar = () => (wide ? null : topBar({ kicker: "STOCKSCENTER · PORTFOLIO", back: "#/home", backLabel: "חזרה לבית" }));
+  const bar = () => (wide ? null : topBar({ kicker: "CO-TRADE · PORTFOLIO", back: "#/home", backLabel: "חזרה לבית" }));
   const slot = h("div", { class: "pf-slot" });
 
   let oldPc = pcTooOldForPortfolio();
@@ -310,7 +343,7 @@ export async function mount(root) {
     clear(root);
     drawSlot();
     const has = !!(doc && doc.holdings && doc.holdings.length);
-    const results = has ? [summaryCard(doc), analysisCard(doc), ...holdingsSection(doc)].filter(Boolean) : [];
+    const results = has ? [summaryCard(doc), riskCard(doc), analysisCard(doc), ...holdingsSection(doc)].filter(Boolean) : [];
     if (wide) {
       root.append(masthead({ kicker: "PORTFOLIO", title: "התיק שלי", meta: meta() }));
       if (app.bannerBox) root.append(app.bannerBox);

@@ -66,7 +66,7 @@ export function sidebar() {
   const el = h(
     "aside",
     { class: "sidebar", "aria-label": "תפריט" },
-    h("div", { class: "sidebar__brand" }, h("div", { class: "sidebar__brandrow" }, h("a", { class: "wordmark wordmark--side", href: "#/home", dir: "ltr", "aria-label": "StocksCenter, לעמוד הראשי" }, "StocksCenter"), search), pill.el),
+    h("div", { class: "sidebar__brand" }, h("div", { class: "sidebar__brandrow" }, h("a", { class: "wordmark wordmark--side", href: "#/home", dir: "ltr", "aria-label": "Co-trade, לעמוד הראשי" }, "Co-trade"), search), pill.el),
     scan.el,
     prog.el,
     nav,

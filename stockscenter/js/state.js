@@ -264,6 +264,33 @@ export function loadMarket({ force = false } = {}) {
   return marketReq;
 }
 
+/* 1.0.15: the analysis sheets of the Markets rows and the track record, each cached for 10 minutes. Never throw. */
+function cachedDoc(key, method, event) {
+  let at = 0;
+  let req = null;
+  return function load({ force = false } = {}) {
+    if (!app.adapter || typeof app.adapter[method] !== "function") return Promise.resolve(app[key] ?? null);
+    if (!force && app[key] !== undefined && Date.now() - at < MARKET_MAX_AGE_MS) return Promise.resolve(app[key]);
+    if (req) return req;
+    req = (async () => {
+      try {
+        const doc = await app.adapter[method]();
+        app[key] = doc && typeof doc === "object" ? doc : null;
+        at = Date.now();
+        app.bus.emit(event, app[key]);
+      } catch (e) {
+        if (app[key] === undefined) app[key] = null;
+      } finally {
+        req = null;
+      }
+      return app[key];
+    })();
+    return req;
+  };
+}
+export const loadMarketAnalysis = cachedDoc("marketAnalysis", "getMarketAnalysis", "marketAnalysis");
+export const loadTrackRecord = cachedDoc("trackRecord", "getTrackRecord", "trackRecord");
+
 export async function refreshStatus() {
   let st;
   try {

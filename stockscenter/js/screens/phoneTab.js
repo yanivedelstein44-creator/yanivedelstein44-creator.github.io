@@ -36,7 +36,7 @@ async function apkCard() {
 export async function mount(root) {
   let alive = true;
   clear(root);
-  if (!isWide()) root.append(topBar({ kicker: "STOCKSCENTER · PHONE", back: "#/home", backLabel: "חזרה לבית" }));
+  if (!isWide()) root.append(topBar({ kicker: "CO-TRADE · PHONE", back: "#/home", backLabel: "חזרה לבית" }));
   root.append(masthead({ kicker: isWide() ? "PHONE" : null, title: "התקן בטלפון", meta: metaLine(["קוד אחד מתקין את האפליקציה ומחבר אותה למחשב"]) }));
   if (app.bannerBox) root.append(app.bannerBox);
   const grid = h("div", { class: "settings phonetab" });

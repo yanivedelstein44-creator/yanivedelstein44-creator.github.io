@@ -28,7 +28,7 @@ export async function mount(root, route) {
   const hist = route.name === "historyCombined";
   const wide = isWide();
   const back = hist ? `#/history/${route.date}` : "#/home";
-  const bar = () => (wide ? null : topBar({ kicker: "STOCKSCENTER · COMBINED", back, backLabel: hist ? "חזרה ליום" : "חזרה לבית" }));
+  const bar = () => (wide ? null : topBar({ kicker: "CO-TRADE · COMBINED", back, backLabel: hist ? "חזרה ליום" : "חזרה לבית" }));
 
   async function load() {
     child?.destroy?.();

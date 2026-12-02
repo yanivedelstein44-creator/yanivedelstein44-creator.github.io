@@ -30,11 +30,12 @@ export function miniBars(scores, activeKey = null) {
 export const scoresText = (scores) => COMPONENTS.map((k) => (val(scores, k) == null ? `${COMPONENT_LABELS[k]} חסר` : `${COMPONENT_LABELS[k]} ${val(scores, k)}`)).join(", ");
 
 /** The stock sheet: five horizontal labeled bars. */
-export function scoreBars(scores) {
+/** The labeled bars; `keys`: which components (1.0.15: a fund shows only technical and momentum). */
+export function scoreBars(scores, keys = COMPONENTS) {
   return h(
     "div",
     { class: "hbars", role: "list", "aria-label": "ציוני רכיבים" },
-    COMPONENTS.map((k) => {
+    keys.map((k) => {
       const v = val(scores, k);
       return h(
         "div",

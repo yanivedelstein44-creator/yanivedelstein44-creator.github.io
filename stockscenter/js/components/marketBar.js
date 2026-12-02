@@ -4,7 +4,7 @@
 import { h, icon, ltr, replace } from "../dom.js";
 import { app, loadMarket, onLive } from "../state.js";
 import { clock } from "../format.js";
-import { REGIME, hasMarket, itemById, fmtChange, fmtLevel, toneOf, upcomingEvents, EVENT_SHORT } from "../markets.js";
+import { REGIME, hasMarket, itemById, fmtChange, fmtLevel, toneOf, upcomingEvents, eventShort } from "../markets.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 
@@ -42,7 +42,7 @@ function fill(el, doc) {
       h("span", { class: "mbar__chev", "aria-hidden": "true" }, icon("chevron", 18, 2.4))
     ),
     stats.length ? h("span", { class: "mbar__stats" }, stats) : null,
-    events.length ? h("span", { class: "mbar__events", "data-testid": "mbar-events" }, "השבוע: ", events.map((e) => `${EVENT_SHORT[e.type] || e.name_he} ${e.when_he}`).join(" · ")) : null
+    events.length ? h("span", { class: "mbar__events", "data-testid": "mbar-events" }, "השבוע: ", events.map((e) => `${eventShort(e)} ${e.when_he}`).join(" · ")) : null
   );
 }
 

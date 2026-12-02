@@ -32,6 +32,7 @@ const PDI = "⁩"; // its end
 export const fmtPrice = (n, cur = "USD") => {
   if (!isNum(n)) return DASH;
   if (cur === "ILA") return RLI + sign(n) + NF2.format(Math.abs(n)) + "\u00A0אג׳" + PDI; // no-break space: the unit never wraps alone
+  if (cur === "PTS") return sign(n) + NF2.format(Math.abs(n)); // 1.0.15: an index in points (TA-35)
   return sign(n) + (cur === "ILS" ? "₪" : "$") + NF2.format(Math.abs(n));
 };
 /** fmtPrice in parts, for a box that styles the unit: {num, unit, rtl}; rtl = the unit follows the number, right to left. */
@@ -39,6 +40,7 @@ export const priceParts = (n, cur = "USD") => {
   if (!isNum(n)) return { num: DASH, unit: "", rtl: false };
   const num = sign(n) + NF2.format(Math.abs(n));
   if (cur === "ILA") return { num, unit: "אג׳", rtl: true };
+  if (cur === "PTS") return { num, unit: "", rtl: false };
   return { num, unit: cur === "ILS" ? "₪" : "$", rtl: false };
 };
 /** $12,450 (whole dollars) */

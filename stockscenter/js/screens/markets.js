@@ -1,12 +1,15 @@
 // "שווקים" (SPEC §6.11): the market regime, CPI / rate dates, indices, crypto, commodities, bonds and currencies with
 // their day / week / month / YTD changes and trend, and the 11 sectors ranked by strength. Phone: cards with one period
 // at a time (chips). Desktop: tables with every period, and a side column with the regime, the dates and the sectors.
-import { h, clear, isWide, ltr, svg } from "../dom.js";
-import { app, loadMarket } from "../state.js";
-import { clock, timeAgo, fmtDMY, weekdayHe, fmtNum } from "../format.js";
+import { h, clear, isWide, ltr, svg, icon } from "../dom.js";
+import { app, loadMarket, loadMarketAnalysis } from "../state.js";
+import { clock, timeAgo, fmtDMY, fmtDM, weekdayHe, fmtNum } from "../format.js";
 import { skeleton, emptyState } from "../components/states.js";
 import { topBar, masthead, metaLine, sectionHead, kicker } from "../components/chrome.js";
-import { REGIME, TREND, STRENGTH, PERIODS, hasMarket, fmtChange, fmtLevel, toneOf, rankedSectors, upcomingEvents, eventLocalTime, isStale } from "../markets.js";
+import { REGIME, REGIME_ORDER, TREND, STRENGTH, PERIODS, HINT, BOTTOM_SIGNAL, BOTTOM_STAGE, hasMarket, fmtChange, fmtLevel, toneOf, rankedSectors, upcomingEvents, eventLocalTime, isStale, analysisFor, showBottom, signalNow } from "../markets.js";
+import { openMarketSheet } from "../components/marketSheet.js";
+import { regimeArt } from "../components/regimeArt.js";
+import { rotationMap } from "../components/rotationMap.js";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 const PERIOD_KEY = "sc.marketsPeriod";
@@ -61,6 +64,12 @@ const inverted = (i) => i.kind === "volatility";
 
 /* ---------- regime and dates ---------- */
 
+/** "+12.1%" / "−5.6%" from a percent number (the statistics are already in percent). */
+const pctNum = (v) => (isNum(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + fmtNum(Math.abs(v), 1) + "%" : "—");
+const shareNum = (v) => (isNum(v) ? Math.round(v * 100) + "%" : "—");
+const pctCell = (v) => ltr(pctNum(v), isNum(v) ? (v > 0 ? "is-up" : v < 0 ? "is-down" : "") : "");
+let seq = 0;
+
 function regimeCard(doc) {
   const r = doc.regime;
   const reg = r && REGIME[r.state];
@@ -69,11 +78,145 @@ function regimeCard(doc) {
   return h(
     "section",
     { class: "card mk-regime", "data-testid": "markets-regime", "data-state": r.state },
-    kicker("מצב השוק"),
-    h("div", { class: "mk-regime__row" }, h("span", { class: `tag tag--${reg.tone} mk-regime__tag` }, reg.label), h("span", { class: "mk-regime__size" }, reg.size)),
+    h(
+      "div",
+      { class: "mk-regime__top" },
+      h("div", { class: "mk-regime__main" }, kicker("מצב השוק"), h("div", { class: "mk-regime__row" }, h("span", { class: `tag tag--${reg.tone} mk-regime__tag`, "data-testid": "regime-label" }, reg.label), h("span", { class: "mk-regime__size" }, reg.size))),
+      h("span", { class: "mk-regime__art", "data-testid": "regime-art" }, regimeArt(r.state, { size: 72 }))
+    ),
     h("ul", { class: "mk-regime__list" }, (r.reasons_he || []).map((t) => h("li", {}, t))),
-    h("p", { class: "mk-regime__note" }, "הכלל: מתחת לממוצע של 200 יום או VIX מעל 30, שוק חלש. מעל שני הממוצעים, VIX מתחת ל-25 ולפחות 6 סקטורים מעל הממוצע של 50, שוק תומך. כלל אצבע לגודל הפוזיציה, לא ייעוץ השקעות.")
+    regimeHistory(doc, r.state),
+    h("p", { class: "mk-regime__note" }, "הכלל: מתחת לממוצע של 200 יום או VIX מעל 30, שוק חלש. מעל שני הממוצעים, VIX מתחת ל-25 ולפחות 6 סקטורים מעל הממוצע של 50, שוק חזק. כל השאר, שוק ניטרלי. כלל אצבע לגודל הפוזיציה, לא ייעוץ השקעות.")
   );
+}
+
+/* 1.0.15: what the S&P 500 did after each market state, since 1950 (market.json -> regime_stats) */
+function regimeHistory(doc, current) {
+  const rs = doc.regime_stats;
+  if (!rs || !rs.states || !rs.base) return null;
+  let sel = rs.states[current] ? current : "caution";
+  const cols = [
+    ["1m", "חודש"],
+    ["3m", "3 חודשים"],
+    ["12m", "שנה"],
+  ];
+  const box = h("div", { class: "mk-rhist", "data-testid": "regime-history" });
+  const chips = h("div", { class: "mk-rhist__chips", role: "group", "aria-label": "מצב השוק להשוואה" });
+  for (const k of REGIME_ORDER) {
+    const b = h("button", { class: "chip chip--sm", type: "button", "data-state": k, "aria-pressed": String(k === sel) }, REGIME[k].label);
+    b.addEventListener("click", () => {
+      sel = k;
+      chips.querySelectorAll("[data-state]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.state === sel)));
+      draw();
+    });
+    chips.append(b);
+  }
+  const body = h("div", { class: "mk-rhist__body" });
+  const draw = () => {
+    const s = rs.states[sel];
+    if (!s) return;
+    const row = (label, key, fmt) => h("tr", {}, h("th", { scope: "row" }, label), cols.map(([k]) => h("td", {}, fmt(s.h?.[k]?.[key]))));
+    const base = rs.base["12m"] || {};
+    body.replaceChildren(
+      h(
+        "table",
+        { class: "mk-rhist__table", "data-testid": "regime-history-table" },
+        h("caption", { class: "sr-only" }, `S&P 500 אחרי ${REGIME[sel].label}`),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "מדד")), cols.map(([, t]) => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, row("חציון", "median", pctCell), row("חיובי", "pos", (v) => ltr(shareNum(v))), row("ב-10% הגרועים", "p10", pctCell))
+      ),
+      h("p", { class: "mk-rhist__note" }, `${REGIME[sel].label} היה ב-${shareNum(s.share)} מהימים. לעומת כל יום מאז ${rs.since}: אחרי שנה `, pctCell(base.median), `, חיובי ב-${shareNum(base.pos)}.`)
+    );
+  };
+  draw();
+  box.append(h("div", { class: "mk-rhist__head" }, h("span", { class: "mk-rhist__title" }, `מה עשה S&P 500 אחרי כל מצב, מאז ${rs.since}`), chips), body, h("p", { class: "mk-rhist__fine" }, "לפני 1990 בלי VIX, לפני 1999 בלי הסקטורים. עבר לא מבטיח עתיד."));
+  return box;
+}
+
+/* 1.0.15: bottom-detection tools in a weak market (market.json -> bottom) */
+function bottomCard(doc) {
+  if (!showBottom(doc)) return null;
+  const b = doc.bottom;
+  const stage = BOTTOM_STAGE[b.stage] || BOTTOM_STAGE[0];
+  const group = (n, title) => {
+    const sigs = b.signals.filter((x) => x.stage === n);
+    return sigs.length ? h("div", { class: "mk-bot__group" }, h("h3", { class: "mk-bot__gtitle" }, title), h("ul", { class: "mk-bot__list" }, sigs.map(signalRow))) : null;
+  };
+  return h(
+    "section",
+    { class: "card mk-bot", "data-testid": "bottom-card", "data-stage": String(b.stage) },
+    kicker("זיהוי תחתית"),
+    h("div", { class: "mk-bot__stage" }, h("span", { class: `tag tag--${stage.tone}`, "data-testid": "bottom-stage" }, stage.label), h("p", { class: "mk-bot__text" }, stage.text)),
+    group(1, "שלב 1: פחד ומכירת יתר, התחתית קרובה"),
+    group(2, "שלב 2: אישור, התחתית כנראה מאחור"),
+    h("p", { class: "mk-bot__note" }, "הסטטיסטיקה מחושבת מהנתונים עצמם: S&P 500 מ-1950, VIX מ-1990, הסקטורים מ-1999. לכל סימן: מה עשה S&P 500 אחרי כל פעם שנדלק, לעומת יום רגיל באותן שנים. עבר לא מבטיח עתיד, לא ייעוץ השקעות.")
+  );
+}
+
+function signalRow(sig) {
+  const meta = BOTTOM_SIGNAL[sig.id] || { name: sig.id, what: "" };
+  const st = sig.stats;
+  const y = st?.h?.["12m"];
+  const hist = st && st.n
+    ? [`נדלק ${st.n} פעמים מאז ${sig.since}. אחרי שנה: חציון `, pctCell(y?.median), `, חיובי ב-${shareNum(y?.pos)}`, st.drop && isNum(st.drop.median) ? [". בדרך ירד עוד ", ltr(fmtNum(Math.abs(st.drop.median), 1) + "%"), " בחציון"] : null, "."]
+    : st ? [`לא נדלק מאז ${sig.since}.`] : ["אין מספיק היסטוריה."];
+  const id = `bot-${sig.id}-${++seq}`;
+  const cols = [
+    ["1m", "חודש"],
+    ["3m", "3 ח׳"],
+    ["6m", "6 ח׳"],
+    ["12m", "שנה"],
+  ];
+  const details = st && st.n
+    ? h(
+        "div",
+        { class: "mk-bot__details", id, hidden: true, "data-testid": `bottom-${sig.id}-details` },
+        h(
+          "table",
+          { class: "mk-rhist__table mk-bot__table" },
+          h("caption", { class: "sr-only" }, `S&P 500 אחרי ${meta.name}`),
+          h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "מדד")), cols.map(([, t]) => h("th", { scope: "col" }, t)))),
+          h(
+            "tbody",
+            {},
+            h("tr", {}, h("th", { scope: "row" }, "אחרי הסימן"), cols.map(([k]) => h("td", {}, pctCell(st.h?.[k]?.median)))),
+            h("tr", {}, h("th", { scope: "row" }, "חיובי"), cols.map(([k]) => h("td", {}, ltr(shareNum(st.h?.[k]?.pos))))),
+            sig.base ? h("tr", { class: "is-base" }, h("th", { scope: "row" }, "יום רגיל"), cols.map(([k]) => h("td", {}, pctCell(sig.base?.[k]?.median)))) : null
+          )
+        ),
+        st.drop ? h("p", { class: "mk-bot__fine" }, "הירידה הנוספת בתוך שנה מהיום שנדלק: חציון ", ltr(fmtNum(Math.abs(st.drop.median ?? 0), 1) + "%"), ", הגרועה ", ltr(fmtNum(Math.abs(st.drop.worst ?? 0), 1) + "%"), ".") : null,
+        (sig.recent || []).length ? h("p", { class: "mk-bot__fine" }, "נדלק לאחרונה: ", sig.recent.map((d, i) => [i ? ", " : "", ltr(fmtDMY(d))])) : null,
+        h("p", { class: "mk-bot__fine" }, meta.what)
+      )
+    : null;
+  const toggle = details ? h("button", { class: "mk-bot__more", type: "button", "aria-expanded": "false", "aria-controls": id }, "פירוט") : null;
+  toggle?.addEventListener("click", () => {
+    const open = details.hidden;
+    details.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? "הסתר" : "פירוט";
+  });
+  return h(
+    "li",
+    { class: "mk-bot__sig" + (sig.active ? " is-on" : ""), "data-testid": `bottom-${sig.id}`, "data-active": String(!!sig.active) },
+    h("span", { class: "mk-bot__dot", "aria-hidden": "true" }),
+    h(
+      "div",
+      { class: "mk-bot__body" },
+      h("div", { class: "mk-bot__name" }, meta.name, h("span", { class: "mk-bot__state" }, sig.active ? "פעיל" : "לא פעיל")),
+      h("p", { class: "mk-bot__now" }, signalNow(sig)),
+      h("p", { class: "mk-bot__hist" }, hist),
+      toggle,
+      details
+    )
+  );
+}
+
+/* 1.0.15: the sector rotation map (market.json -> rotation) */
+function rotationCard(doc) {
+  const map = rotationMap(doc.rotation);
+  if (!map) return null;
+  return h("section", { class: "mk-group mk-rot", "data-testid": "markets-rotation" }, sectionHead("מפת סבב סקטורים", "שבועי, מול S&P 500"), h("div", { class: "card mk-rot__card" }, map));
 }
 
 function eventsCard(doc) {
@@ -92,7 +235,7 @@ function eventsCard(doc) {
           "li",
           { class: "mk-event" + (e.days <= 7 ? " is-soon" : "") },
           h("span", { class: "mk-event__name" }, e.name_he),
-          h("span", { class: "mk-event__when" }, `${weekdayHe(e.date)}, ${fmtDMY(e.date)}`, local ? [" · ", ltr(local.hm), " שעון ישראל"] : null, e.days <= 7 ? ` · ${e.when_he === "היום" || e.when_he === "מחר" ? e.when_he : "השבוע"}` : "")
+          h("span", { class: "mk-event__when" }, `${weekdayHe(e.date)}, ${fmtDMY(e.date)}`, local ? [" · ", ltr(local.hm), " שעון ישראל"] : e.type === "earnings" ? " · לרוב אחרי הסגירה" : null, e.days <= 7 ? ` · ${e.when_he === "היום" || e.when_he === "מחר" ? e.when_he : "השבוע"}` : "")
         );
       })
     )
@@ -107,7 +250,22 @@ function curveLine(doc) {
 
 /* ---------- groups ---------- */
 
-function phoneGroup(g, period) {
+/** The name with its short explanation in parentheses (1.0.15). */
+function nameWithHint(id, name) {
+  const hint = HINT[id];
+  return h("span", { class: "mk-row__he" }, name, hint ? h("span", { class: "mk-row__hint" }, ` (${hint})`) : null);
+}
+
+/** A row that opens the analysis sheet when there is one (1.0.15): a button; otherwise a plain row. */
+function rowEl(id, cls, testid, analysis, children) {
+  const an = analysisFor(analysis, id);
+  if (!an) return h("div", { class: cls, "data-testid": testid }, children);
+  const b = h("button", { class: cls + " mk-row--tap", type: "button", "data-testid": testid, "aria-label": `ניתוח ${an.name_he}` }, children, h("span", { class: "mk-row__go", "aria-hidden": "true" }, icon("chevron", 16, 2.4)));
+  b.addEventListener("click", () => openMarketSheet(an, { opener: b, asOfDate: analysis?.as_of }));
+  return b;
+}
+
+function phoneGroup(g, period, analysis) {
   const label = PERIODS.find(([k]) => k === period)?.[1] || "";
   return h(
     "section",
@@ -117,19 +275,17 @@ function phoneGroup(g, period) {
       "div",
       { class: "card mk-list" },
       g.items.map((i) =>
-        h(
-          "div",
-          { class: "mk-row", "data-testid": `market-${i.id}` },
-          h("span", { class: "mk-row__name" }, h("span", { class: "mk-row__he" }, i.name_he), h("span", { class: "mk-row__lvl" }, ltr(fmtLevel(i)))),
+        rowEl(i.id, "mk-row", `market-${i.id}`, analysis, [
+          h("span", { class: "mk-row__name" }, nameWithHint(i.id, i.name_he), h("span", { class: "mk-row__lvl" }, ltr(fmtLevel(i)))),
           spark(i.spark, flip(toneOf(i.chg?.month), inverted(i))),
-          h("span", { class: "mk-row__end" }, chg(i.chg?.[period], i.unit, { invert: inverted(i) }), trendChip(i.trend, inverted(i)))
-        )
+          h("span", { class: "mk-row__end" }, chg(i.chg?.[period], i.unit, { invert: inverted(i) }), trendChip(i.trend, inverted(i))),
+        ])
       )
     )
   );
 }
 
-function deskGroup(g) {
+function deskGroup(g, analysis) {
   return h(
     "section",
     { class: "mk-group", "data-testid": `markets-group-${g.id}` },
@@ -149,7 +305,7 @@ function deskGroup(g) {
             h(
               "tr",
               { "data-testid": `market-${i.id}` },
-              h("th", { scope: "row", class: "mk-table__name" }, i.name_he),
+              h("th", { scope: "row", class: "mk-table__name" }, deskName(i.id, i.name_he, analysis)),
               h("td", {}, ltr(fmtLevel(i))),
               PERIODS.map(([k]) => h("td", {}, chg(i.chg?.[k], i.unit, { invert: inverted(i) }))),
               h("td", {}, trendChip(i.trend, inverted(i))),
@@ -162,7 +318,17 @@ function deskGroup(g) {
   );
 }
 
-function sectorsCard(doc) {
+/** The desktop name cell: a link-like button to the analysis sheet when there is one. */
+function deskName(id, name, analysis) {
+  const an = analysisFor(analysis, id);
+  const label = nameWithHint(id, name);
+  if (!an) return label;
+  const b = h("button", { class: "mk-table__go", type: "button", "data-testid": `mkgo-${id}`, "aria-label": `ניתוח ${an.name_he}` }, label);
+  b.addEventListener("click", () => openMarketSheet(an, { opener: b, asOfDate: analysis?.as_of }));
+  return b;
+}
+
+function sectorsCard(doc, analysis) {
   const rows = rankedSectors(doc);
   if (!rows.some((r) => isNum(r.price))) return null;
   return h(
@@ -174,13 +340,11 @@ function sectorsCard(doc) {
       { class: "card mk-list" },
       rows.map((r) => {
         const st = r.strength && STRENGTH[r.strength];
-        return h(
-          "div",
-          { class: "mk-row mk-row--sector", "data-testid": `sector-${r.etf}` },
+        return rowEl(r.etf, "mk-row mk-row--sector", `sector-${r.etf}`, analysis, [
           h("span", { class: "mk-rank num", "aria-label": isNum(r.rank) ? `מקום ${r.rank}` : null }, isNum(r.rank) ? String(r.rank) : "—"),
           h("span", { class: "mk-row__name" }, h("span", { class: "mk-row__he" }, r.name_he), h("span", { class: "mk-row__lvl" }, ltr(r.etf), r.above_sma50 == null ? null : r.above_sma50 ? " · מעל ממוצע 50" : " · מתחת לממוצע 50")),
-          h("span", { class: "mk-row__end" }, chg(r.chg?.month, "pct"), isNum(r.rs_1m) ? h("span", { class: "mk-rs" }, "מול השוק ", ltr(fmtChange(r.rs_1m), `is-${toneOf(r.rs_1m)}`)) : null, st ? h("span", { class: `tag tag--${st.tone} mk-strength` }, st.label) : null)
-        );
+          h("span", { class: "mk-row__end" }, chg(r.chg?.month, "pct"), isNum(r.rs_1m) ? h("span", { class: "mk-rs" }, "מול השוק ", ltr(fmtChange(r.rs_1m), `is-${toneOf(r.rs_1m)}`)) : null, st ? h("span", { class: `tag tag--${st.tone} mk-strength` }, st.label) : null),
+        ]);
       })
     )
   );
@@ -202,7 +366,7 @@ export async function mount(root) {
   let alive = true;
   const wide = isWide();
   let period = readPeriod();
-  const bar = () => (wide ? null : topBar({ kicker: "STOCKSCENTER · MARKETS", back: "#/home", backLabel: "חזרה לבית" }));
+  const bar = () => (wide ? null : topBar({ kicker: "CO-TRADE · MARKETS", back: "#/home", backLabel: "חזרה לבית" }));
 
   function periodChips(onPick) {
     const box = h("div", { class: "sortbar mk-periods", role: "group", "aria-label": "השינוי לפי תקופה" });
@@ -218,6 +382,7 @@ export async function mount(root) {
     return box;
   }
 
+  let analysis = app.marketAnalysis || null;
   function draw(doc) {
     if (!alive) return;
     clear(root);
@@ -247,20 +412,20 @@ export async function mount(root) {
         h(
           "div",
           { class: "cat-grid mk-grid" },
-          h("div", { class: "cat-main" }, doc.groups.map((g) => [deskGroup(g), g.id === "bonds" ? curveLine(doc) : null]), sourceNote(doc)),
-          h("div", { class: "cat-side" }, regimeCard(doc), eventsCard(doc), sectorsCard(doc))
+          h("div", { class: "cat-main" }, doc.groups.map((g) => [deskGroup(g, analysis), g.id === "bonds" ? curveLine(doc) : null]), rotationCard(doc), sourceNote(doc)),
+          h("div", { class: "cat-side" }, regimeCard(doc), bottomCard(doc), eventsCard(doc), sectorsCard(doc, analysis))
         )
       );
       return;
     }
     const groups = h("div", { class: "mk-groups" });
-    const fillGroups = () => groups.replaceChildren(...doc.groups.map((g) => [phoneGroup(g, period), g.id === "bonds" ? curveLine(doc) : null]).flat().filter(Boolean));
+    const fillGroups = () => groups.replaceChildren(...doc.groups.map((g) => [phoneGroup(g, period, analysis), g.id === "bonds" ? curveLine(doc) : null]).flat().filter(Boolean));
     const chips = periodChips(() => {
       chips.querySelectorAll("[data-period]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.period === period)));
       fillGroups();
     });
     fillGroups();
-    root.append(...[h("div", { class: "pad-x mk-top" }, regimeCard(doc), eventsCard(doc)), h("div", { class: "pad-x" }, chips), groups, sectorsCard(doc), h("div", { class: "pad-x" }, sourceNote(doc))].filter(Boolean));
+    root.append(...[h("div", { class: "pad-x mk-top" }, ...[regimeCard(doc), bottomCard(doc), eventsCard(doc)].filter(Boolean)), h("div", { class: "pad-x" }, chips), groups, sectorsCard(doc, analysis), rotationCard(doc), h("div", { class: "pad-x" }, sourceNote(doc))].filter(Boolean));
   }
 
   clear(root);
@@ -270,8 +435,15 @@ export async function mount(root) {
   if (!alive) return () => {};
   draw(doc);
   const off = app.bus.on("market", (d) => alive && draw(d));
+  const offA = app.bus.on("marketAnalysis", (a) => {
+    if (!alive) return;
+    analysis = a;
+    if (app.market) draw(app.market);
+  });
+  loadMarketAnalysis();
   return () => {
     alive = false;
     off();
+    offA();
   };
 }

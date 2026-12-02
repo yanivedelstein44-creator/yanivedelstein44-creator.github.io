@@ -89,8 +89,30 @@ export class FixtureAdapter {
   getHistoryIndex() {
     return this._json("history/index.json");
   }
-  getMarket() {
-    return this._json("latest/market.json");
+  /** ?market=weak: the demo market turned weak with live bottom signals (stage 2 with ?bottom=2), for screens and tests. */
+  async getMarket() {
+    const doc = await this._json("latest/market.json");
+    const q = new URLSearchParams(location.search);
+    if (q.get("market") === "weak" && doc.regime) {
+      doc.regime = { ...doc.regime, state: "weak", label_he: "שוק חלש", size_mult: 0.25, spx_above_sma200: false, spx_above_sma50: false, vix: 31.4, vix_level: "high", reasons_he: ["S&P 500 מתחת לממוצע של 200 יום", "S&P 500 מתחת לממוצע של 50 יום", "VIX 31.4 (מדד הפחד): גבוה", "3 מתוך 11 סקטורים מעל הממוצע של 50 יום"] };
+      if (doc.bottom) {
+        const stage2 = q.get("bottom") === "2";
+        const on = new Set(stage2 ? ["dd10", "vix30", "vix_rev", "ftd"] : ["dd10", "rsi30", "vix30", "vix_inv"]);
+        const now = { dd10: { drawdown: -12.4 }, dd20: { drawdown: -12.4 }, rsi30: { rsi: stage2 ? 44.1 : 27.8 }, vix30: { vix: 31.4 }, vix_inv: { ratio: 1.08, vix: 31.4, vix3m: 29.1 }, vix_rev: stage2 ? { vix: 25.1, peak: 38.6, peak_date: "2026-11-04", from_peak: -35.0 } : { vix: 31.4, peak: 33.0, peak_date: "2026-11-10", from_peak: -4.8 }, ftd: stage2 ? { in_correction: true, attempt_day: null, date: "2026-11-11", gain: 1.6, day: 5 } : { in_correction: true, attempt_day: 2, date: null, gain: null, day: null } };
+        doc.bottom = { ...doc.bottom, stage: stage2 ? 2 : 1, spx: { ...doc.bottom.spx, drawdown: -12.4 }, signals: doc.bottom.signals.map((sg) => ({ ...sg, active: on.has(sg.id), now: now[sg.id] || sg.now })) };
+      }
+    }
+    return doc;
+  }
+  /** 1.0.15: the analysis sheets of the Markets rows; ?analysis=none: an older PC without them. */
+  async getMarketAnalysis() {
+    if (new URLSearchParams(location.search).get("analysis") === "none") return null;
+    return this._json("latest/market_analysis.json");
+  }
+  /** 1.0.15: how the lists did; ?track=none: no record yet. */
+  async getTrackRecord() {
+    if (new URLSearchParams(location.search).get("track") === "none") return null;
+    return this._json("latest/track_record.json");
   }
   getHistoryIndexFor(date) {
     return this._json(`history/${date}/index.json`);
@@ -222,6 +244,8 @@ export function installDesktopMock(adapter) {
     getCombined: () => adapter.getCombined(),
     getHistoryIndex: () => adapter.getHistoryIndex(),
     getMarket: () => adapter.getMarket().catch(() => ({ schema: 1, updated_at: null, as_of: null, regime: null, groups: [], sectors: [], curve: null, events: [], missing: [] })),
+    getMarketAnalysis: () => adapter.getMarketAnalysis().catch(() => null),
+    getTrackRecord: () => adapter.getTrackRecord().catch(() => null),
     getHistoryIndexFor: (d) => adapter.getHistoryIndexFor(d).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),
     getHistoryCategory: (d, id) => adapter.getHistoryCategory(d, id).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),
     getHistoryCombined: (d) => adapter.getHistoryCombined(d).catch(() => ({ ok: false, message_he: "אין נתונים עדיין. הרץ סריקה כדי להתחיל" })),

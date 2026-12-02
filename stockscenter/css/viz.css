@@ -1,0 +1,155 @@
+/* Visuals of the markets screen: the market-state drawings (.rga, js/components/regimeArt.js) and the sector rotation
+   map (.rot, js/components/rotationMap.js). Tokens only; light and dark through the token sets. Load after components.css.
+
+   Quadrant colors (--rot-q-*): one fixed color per quadrant, checked with the dataviz skill's validate_palette.js on the
+   plot ground of each theme (light #F6F2E8, dark #1A2540), all pairs: lightness band, chroma floor, contrast >= 3:1,
+   color-blind separation >= 11.5 (target 8) and normal-vision separation >= 15.3 (target 15). Text never wears these
+   colors: they are for marks and swatches only, and every mark is also named (corner captions, the list). */
+:root {
+  --rot-q-leading: #196632;    /* green */
+  --rot-q-weakening: #9E7B0B;  /* ochre */
+  --rot-q-lagging: #B85C8B;    /* rose */
+  --rot-q-improving: #3280DD;  /* blue */
+  --rot-plot: var(--sc-surface-2);
+  --rot-grid: var(--sc-line);
+  --rot-mid: var(--sc-ink-4);
+  --rot-tint: 9%;              /* strength of a quadrant's ground tint */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rot-q-leading: #51B36B;
+    --rot-q-weakening: #A35E16;
+    --rot-q-lagging: #B85C8B;
+    --rot-q-improving: #5A91D7;
+    --rot-tint: 13%;
+  }
+}
+
+/* ===== market-state drawings ===== */
+.rga { display: block; flex: none; overflow: visible; --rga-w: 2.5; }
+.rga--weak {
+  --rga-line: var(--sc-down);
+  --rga-pale: var(--sc-danger-bg);
+  --rga-body: color-mix(in srgb, var(--sc-down) 30%, var(--sc-danger-bg));
+  --rga-mid: color-mix(in srgb, var(--sc-down) 56%, var(--sc-danger-bg));
+}
+.rga--caution {
+  --rga-line: var(--sc-gold-ink);
+  --rga-pale: var(--sc-warn-bg);
+  --rga-body: color-mix(in srgb, var(--sc-gold-deco) 38%, var(--sc-warn-bg));
+  --rga-mid: color-mix(in srgb, var(--sc-gold-deco) 72%, var(--sc-warn-bg));
+}
+.rga--supportive {
+  --rga-line: var(--sc-up);
+  --rga-pale: var(--sc-good-bg);
+  --rga-body: color-mix(in srgb, var(--sc-up) 30%, var(--sc-good-bg));
+  --rga-mid: color-mix(in srgb, var(--sc-up) 54%, var(--sc-good-bg));
+}
+.rga :is(.rga__body, .rga__mid, .rga__pale, .rga__line, .rga__trend) { stroke: var(--rga-line); stroke-width: var(--rga-w); stroke-linecap: round; stroke-linejoin: round; }
+.rga__body { fill: var(--rga-body); }
+.rga__mid { fill: var(--rga-mid); }
+.rga__pale { fill: var(--rga-pale); }
+.rga__ink { fill: var(--rga-line); }
+.rga__line, .rga__trend { fill: none; }
+
+/* ===== sector rotation map ===== */
+.rot { min-width: 0; container: rot / inline-size; }
+.rot__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sc-s3); min-width: 0; }
+.rot__chart { inline-size: 100%; max-inline-size: 460px; margin-inline: auto; direction: ltr; }
+.rot__svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; direction: ltr; font-family: var(--sc-font-ui); -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+
+.rot__plot { fill: var(--rot-plot); }
+.rot__quad { fill-opacity: var(--rot-tint); }
+.rot__quad--leading { fill: var(--rot-q-leading); }
+.rot__quad--weakening { fill: var(--rot-q-weakening); }
+.rot__quad--lagging { fill: var(--rot-q-lagging); }
+.rot__quad--improving { fill: var(--rot-q-improving); }
+.rot__grid { stroke: var(--rot-grid); stroke-width: 1; opacity: 0.7; }
+.rot__mid { stroke: var(--rot-mid); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.75; }
+.rot__tick { font-size: 10px; fill: var(--sc-ink-4); font-variant-numeric: tabular-nums; }
+.rot__tick--mid { fill: var(--sc-ink-2); font-weight: 600; }
+.rot__atitle { font-size: 11px; font-weight: 500; fill: var(--sc-ink-3); }
+.rot__arrow { fill: none; stroke: var(--sc-ink-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rot__qname { font-size: 11.5px; font-weight: 600; fill: var(--sc-ink-3); }
+
+.rot__q--leading { --rot-c: var(--rot-q-leading); }
+.rot__q--weakening { --rot-c: var(--rot-q-weakening); }
+.rot__q--lagging { --rot-c: var(--rot-q-lagging); }
+.rot__q--improving { --rot-c: var(--rot-q-improving); }
+
+.rot__tail, .rot__label, .rot__head { transition: opacity var(--sc-dur) var(--sc-ease); }
+.rot__tail { opacity: 0.62; }
+.rot__tail-line { fill: none; stroke: var(--rot-c); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rot__tail-dot { fill: var(--rot-c); stroke: var(--rot-plot); stroke-width: 0.8; }
+.rot__sym { font-size: 10.5px; font-weight: 600; fill: var(--sc-ink); paint-order: stroke; stroke: var(--rot-plot); stroke-width: 3; stroke-linejoin: round; letter-spacing: 0.01em; }
+.rot__leader { stroke: var(--sc-ink-4); stroke-width: 0.9; opacity: 0.8; }
+
+.rot__head { cursor: pointer; outline: none; }
+.rot__hit { fill: transparent; }
+.rot__halo { fill: var(--rot-c); opacity: 0; transition: opacity var(--sc-dur) var(--sc-ease); }
+.rot__dot { fill: var(--rot-c); stroke: var(--rot-plot); stroke-width: 2; transition: transform var(--sc-dur) var(--sc-ease); transform-box: fill-box; transform-origin: center; }
+.rot__head:active .rot__dot { transform: scale(0.88); }
+.rot__head:focus-visible .rot__halo { opacity: 0.3; }
+.rot__head:focus-visible .rot__dot { stroke: var(--sc-primary-bright); }
+@media (hover: hover) {
+  .rot__head:hover .rot__halo { opacity: 0.22; }
+}
+
+/* one sector selected: it comes forward, the others step back */
+.rot--has-sel :is(.rot__tail, .rot__label, .rot__head):not(.is-sel) { opacity: 0.2; }
+.rot__tail.is-sel { opacity: 1; }
+.rot__tail.is-sel .rot__tail-line { stroke-width: 2.2; }
+.rot__head.is-sel .rot__halo { opacity: 0.28; }
+.rot__head.is-sel .rot__dot { transform: scale(1.25); }
+.rot__label.is-sel .rot__sym { font-weight: 700; font-size: 11.5px; }
+
+/* the line under the chart */
+.rot__readout { min-block-size: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-s1) var(--sc-s3); padding: var(--sc-s2) var(--sc-s3); border-radius: var(--sc-radius-tile); background: var(--sc-surface-2); font-size: var(--sc-fs-meta); line-height: 1.35; color: var(--sc-ink-2); }
+.rot__hint { color: var(--sc-ink-3); }
+.rot__r-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--sc-ink); font-size: var(--sc-fs-body); }
+.rot__r-name b { font-weight: 700; }
+.rot__r-sym { font-size: var(--sc-fs-small); font-weight: 600; color: var(--sc-ink-3); }
+.rot__r-q { padding: 2px var(--sc-s2); border-radius: var(--sc-radius-pill); background: var(--sc-surface-3); color: var(--sc-ink-2); font-size: var(--sc-fs-small); font-weight: 600; }
+.rot__r-nums { display: inline-flex; flex-wrap: wrap; gap: var(--sc-s1) var(--sc-s3); color: var(--sc-ink-3); }
+.rot__r-v { color: var(--sc-ink); font-weight: 700; }
+
+.rot__sw { display: inline-block; flex: none; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--rot-c); }
+
+/* the list by quadrant */
+.rot__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sc-s3); }
+.rot__grp { display: flex; flex-direction: column; gap: var(--sc-s2); min-width: 0; padding-top: var(--sc-s3); border-top: 1px solid var(--sc-line-soft); }
+.rot__grp-h { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sc-s2); font-size: var(--sc-fs-meta); line-height: 1.3; font-weight: 400; }
+.rot__grp-h .rot__sw { align-self: center; }
+.rot__grp-name { font-weight: 700; color: var(--sc-ink); font-size: var(--sc-fs-body); }
+.rot__grp-hint { color: var(--sc-ink-3); font-size: var(--sc-fs-small); }
+.rot__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sc-s2); }
+.rot__chip { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 var(--sc-s3); border-radius: var(--sc-radius-pill); background: var(--sc-surface-2); box-shadow: inset 0 0 0 1px var(--sc-line); color: var(--sc-ink); font: 500 var(--sc-fs-meta) / 1.2 var(--sc-font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--sc-dur) var(--sc-ease), opacity var(--sc-dur) var(--sc-ease); }
+.rot__chip::after { content: ""; position: absolute; inset: -4px 0; }   /* a 44 px touch target around a 36 px chip */
+.rot__chip-sym { font-size: var(--sc-fs-small); font-weight: 600; color: var(--sc-ink-3); }
+.rot__chip:active { transform: scale(0.97); }
+.rot__chip:focus-visible { box-shadow: var(--sc-focus); }
+.rot__chip.is-sel { background: var(--sc-brand); color: var(--sc-on-brand); box-shadow: none; }
+.rot__chip.is-sel .rot__chip-sym { color: var(--sc-on-brand); }
+.rot__chip.is-sel:focus-visible { box-shadow: var(--sc-focus); }
+.rot--has-sel .rot__chip:not(.is-sel) { opacity: 0.72; }
+.rot__none { font-size: var(--sc-fs-small); color: var(--sc-ink-3); }
+.rot__note { font-size: var(--sc-fs-small); line-height: 1.45; color: var(--sc-ink-3); }
+
+/* a wide card (the desktop window): the chart beside the list */
+@container rot (min-width: 680px) {
+  .rot__body { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); column-gap: var(--sc-s5); align-items: start; }
+  .rot__chart { grid-column: 1; grid-row: 1; margin: 0; }
+  .rot__readout { grid-column: 1; grid-row: 2; }
+  .rot__list { grid-column: 2; grid-row: 1 / span 2; }
+  .rot__grp:first-child { padding-top: 0; border-top: 0; }
+  .rot__note { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rot__tail, .rot__label, .rot__head, .rot__halo, .rot__dot, .rot__chip { transition: none; }
+  .rot__head:active .rot__dot, .rot__chip:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .rot__dot, .rot__tail-dot { stroke: Canvas; }
+  .rot__chip.is-sel { outline: 2px solid Highlight; }
+}

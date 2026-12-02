@@ -33,7 +33,7 @@ export async function mount(root, route) {
   function chrome(cat) {
     const nameEn = (cat?.name_en || route.id).toUpperCase();
     const out = [];
-    if (!wide) out.push(topBar({ kicker: `STOCKSCENTER · ${nameEn}`, back, action: scanBtn(), backLabel: hist ? "חזרה ליום" : "חזרה לבית" }));
+    if (!wide) out.push(topBar({ kicker: `CO-TRADE · ${nameEn}`, back, action: scanBtn(), backLabel: hist ? "חזרה ליום" : "חזרה לבית" }));
     return out;
   }
 

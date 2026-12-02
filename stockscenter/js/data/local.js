@@ -78,6 +78,21 @@ export class LocalAdapter {
   getMarket() {
     return callBridge("getMarket");
   }
+  /** 1.0.15: null from a program without the call (the bridge raises "unknown method") or before the first file. */
+  async getMarketAnalysis() {
+    try {
+      return await callBridge("getMarketAnalysis");
+    } catch {
+      return null;
+    }
+  }
+  async getTrackRecord() {
+    try {
+      return await callBridge("getTrackRecord");
+    } catch {
+      return null;
+    }
+  }
   getHistoryIndexFor(date) {
     return callBridge("getHistoryIndexFor", date);
   }

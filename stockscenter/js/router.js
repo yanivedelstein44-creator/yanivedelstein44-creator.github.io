@@ -1,4 +1,4 @@
-// Hash router: #/home #/cat/<id> #/combined #/buy #/portfolio #/markets #/history #/history/<date> #/history/<date>/combined #/history/<date>/<id> #/settings #/setup #/phone #/install
+// Hash router: #/home #/cat/<id> #/combined #/buy #/portfolio #/markets #/track #/history #/history/<date> #/history/<date>/combined #/history/<date>/<id> #/settings #/setup #/phone #/install
 /** The 10 category ids of SPEC §2; anything else in a route goes home. */
 export const CATEGORY_IDS = ["momentum", "fundamental", "pullback", "volume_breakout", "oversold", "analyst", "low_vol", "rel_strength", "earnings_next", "earnings_recent"];
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
@@ -29,6 +29,7 @@ export function parseHash(hash) {
   else if (a === "setup" && parts.length === 1) r = { name: "setup" };
   else if (a === "phone" && parts.length === 1) r = { name: "phone" };
   else if (a === "install" && parts.length === 1) r = { name: "install" };
+  else if (a === "track" && parts.length === 1) r = { name: "track" }; // 1.0.15 "איך הסורק הצליח"
   else if (a === "history" && parts.length === 1) r = { name: "history" };
   else if (a === "history" && isDate(b) && parts.length === 2) r = { name: "historyDay", date: b };
   else if (a === "history" && isDate(b) && c === "combined" && parts.length === 3) r = { name: "historyCombined", date: b };
@@ -52,6 +53,7 @@ export const TOP_LEVEL = new Set(["home", "combined", "markets", "history"]);
 export function parentOf(route) {
   switch (route.name) {
     case "historyDay":
+    case "track":
       return "#/history";
     case "historyCat":
     case "historyCombined":

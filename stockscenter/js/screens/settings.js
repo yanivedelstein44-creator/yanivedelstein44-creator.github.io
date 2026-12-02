@@ -516,7 +516,7 @@ export async function mount(root) {
   let alive = true;
   async function render() {
     clear(root);
-    if (!isWide()) root.append(topBar({ kicker: "STOCKSCENTER · SETTINGS", back: "#/home", backLabel: "חזרה לבית" }));
+    if (!isWide()) root.append(topBar({ kicker: "CO-TRADE · SETTINGS", back: "#/home", backLabel: "חזרה לבית" }));
     root.append(masthead({ kicker: isWide() ? "SETTINGS" : null, title: "הגדרות", meta: metaLine([app.mode.desktop ? "התוכנה, החיבורים והטלפון" : "החיבור למחשב, גודל פוזיציה וגרסה"]) }));
     if (app.bannerBox) root.append(app.bannerBox);
     const grid = h("div", { class: "settings" });

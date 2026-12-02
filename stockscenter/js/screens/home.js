@@ -292,7 +292,7 @@ function hero() {
     "header",
     { class: "hero" },
     h("div", { class: "hero__dateline" }, date, pill.el),
-    h("div", { class: "hero__brand" }, h("p", { class: "wordmark", dir: "ltr" }, "StocksCenter"), h("div", { class: "hero__tools" }, bell, gear)),
+    h("div", { class: "hero__brand" }, h("p", { class: "wordmark", dir: "ltr" }, "Co-trade"), h("div", { class: "hero__tools" }, bell, gear)),
     scanProgress({ variant: "hero" }).el
   );
   // the status bar is blue while the header panel is on screen, paper once it scrolled away
