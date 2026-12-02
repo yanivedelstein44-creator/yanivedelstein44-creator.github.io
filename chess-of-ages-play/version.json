@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.11",
-  "build": "1.6.11-1796212622494",
-  "buildTime": 1796212622494,
-  "date": "2026-12-02T11:57:02.494Z",
+  "version": "1.6.12",
+  "build": "1.6.12-1796213949812",
+  "buildTime": 1796213949812,
+  "date": "2026-12-02T12:19:09.812Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.11-1796212622494.zip",
-  "checksum": "57ed8dfe15a7b6b5c543edffb5c2489e7a7e77add16fd58368d9736ab3d13e99",
+  "bundle": "update/bundle-1.6.12-1796213949812.zip",
+  "checksum": "bf16f5cbd76d4c9d443e4b583e0b887b31fcd79e1bf9984e3605772da0c86033",
   "apk": "",
-  "notes": "גרפיקה משופרת ומהירה יותר, בחירת איכות לפי הטלפון, ומלך שנשכב בכניעה | Better, faster graphics, a quality choice for your phone, and the king lies down on resign"
+  "notes": "עדכוני המשחק מגיעים עכשיו גם מ-Google Play | Game updates now come from Google Play too"
 }
