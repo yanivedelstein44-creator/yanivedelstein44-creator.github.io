@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.9",
-  "build": "1.6.9-1796208190861",
-  "buildTime": 1796208190861,
-  "date": "2026-12-02T10:43:10.861Z",
+  "version": "1.6.10",
+  "build": "1.6.10-1796209680849",
+  "buildTime": 1796209680849,
+  "date": "2026-12-02T11:08:00.849Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.9-1796208190861.zip",
-  "checksum": "32cba7287316da3e811c57fe00ac84d6acd1092d7555c05fc45d99b264c60a22",
+  "bundle": "update/bundle-1.6.10-1796209680849.zip",
+  "checksum": "53e257b7339dd6365c6d80ef4600597b1cd826399a098670a5386af6d9ae97cd",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "מחוות ניצחון והפסד, וחלק מהאי שעף למוזיאון | Win and loss celebrations, and your island piece flying to the museum"
+  "notes": "מחוות לתיקו, הכתרה, הצרחה, דרך הילוכו, הכאת מלכה וצריח, שעון בשניות האחרונות ודגל לבן בכניעה | Celebrations for draws, promotion, castling, en passant, big captures, the final seconds and a white flag on resign"
 }
