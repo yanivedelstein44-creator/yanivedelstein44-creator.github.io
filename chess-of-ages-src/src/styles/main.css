@@ -769,7 +769,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .rf-win { background: radial-gradient(ellipse at 50% 46%, rgba(255, 214, 120, .30), rgba(40, 20, 6, .55) 70%); }
 .rf-lose { background: radial-gradient(ellipse at 50% 46%, rgba(30, 40, 70, .35), rgba(6, 8, 18, .78) 72%); }
 .rf-draw { background: radial-gradient(ellipse at 50% 46%, rgba(200, 215, 240, .22), rgba(10, 12, 24, .6) 72%); }
-.rf-piece { background: radial-gradient(ellipse at 50% 46%, rgba(80, 230, 230, .22), rgba(6, 14, 28, .62) 72%); }
+.rf-piece { background: radial-gradient(ellipse at 50% 46%, rgba(20, 70, 90, .55), rgba(6, 14, 28, .78) 72%); }
 .rf-rays { position: absolute; left: 50%; top: 46%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none; opacity: .55;
   background: repeating-conic-gradient(from 0deg, rgba(255, 220, 130, .34) 0 7deg, transparent 7deg 18deg);
   -webkit-mask: radial-gradient(circle, #000 0, #000 12%, transparent 46%); mask: radial-gradient(circle, #000 0, #000 12%, transparent 46%);
@@ -808,7 +808,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .rf-hex img, .rf-hex .gi { position: relative; width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .55)); animation: rfBob 2.2s ease-in-out infinite; }
 .rf-glow { position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 200, .8), transparent 70%); animation: rfPulse 1.6s ease-in-out infinite; }
 .rf-cap { font-size: 22px; color: var(--gold-2); text-shadow: 0 2px 0 var(--gold-dark), 0 0 14px rgba(255, 211, 107, .6); margin-top: 6px; }
-.rf-era { font-size: 15px; color: #BFF6FF; text-shadow: 0 1px 3px #000; }
+.rf-era { font-size: 15px; color: #BFF6FF; text-shadow: 0 1px 3px #0A0E1A, 0 0 8px #0A0E1A; }
 .rf-badge { position: absolute; top: max(14px, var(--safe-top)); inset-inline-end: 16px; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px 6px 8px;
   border-radius: 14px; background: linear-gradient(180deg, rgba(44, 34, 70, .95), rgba(18, 13, 32, .95)); border: 1.5px solid var(--line);
   box-shadow: 0 8px 20px rgba(0, 0, 0, .45), inset 0 1.5px 0 rgba(255, 255, 255, .12); font-weight: 700; font-size: 15px; }
@@ -828,3 +828,23 @@ input, select, textarea { font-size: max(16px, 1em); }
 @media (max-height: 460px) { .rf-medal { width: 78px; height: 78px; margin-bottom: -20px; } .rf-medal .gi { width: 46px; height: 46px; } .rf-banner { width: min(80vw, 460px); } .rf-hex { width: 150px; height: 150px; } .rf-hex img, .rf-hex .gi { width: 128px; height: 128px; } .rf-cap { font-size: 18px; } }
 .reduce-motion .rf-rays { animation: none; }
 .reduce-motion .rf *, .reduce-motion .rf { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+/* תיקו: שני מלכים נפגשים באמצע */
+.rf-duo { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; margin-bottom: -22px; }
+.rf-medal.half { width: 88px; height: 88px; margin: 0; }
+.rf-medal.half .gi { width: 48px; height: 48px; }
+.rf-medal.light { background: radial-gradient(circle at 50% 36%, #FBFCFF, #E3E8F2 55%, #A9B3C6); border-color: #E9EEF6; box-shadow: 0 0 0 3px #59627A, 0 0 22px rgba(207, 227, 255, .6), inset 0 3px 0 #F6F9FF; animation: rfFromL .55s cubic-bezier(.5, 0, .4, 1.4) both; }
+.rf-medal.dark { background: radial-gradient(circle at 50% 36%, #4A4F66, #24283A 60%, #11131D); border-color: #AEB6C8; box-shadow: 0 0 0 3px #2A2E3E, 0 0 22px rgba(207, 227, 255, .45), inset 0 3px 0 rgba(255, 255, 255, .2); animation: rfFromR .55s cubic-bezier(.5, 0, .4, 1.4) both; }
+.rf-shake { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 -14px; z-index: 2; border-radius: 50%;
+  background: radial-gradient(circle, #FFF6C8, #F2C94C 70%); box-shadow: 0 0 0 3px #6A4A10, 0 0 26px rgba(255, 231, 163, .9); animation: rfMedal .45s cubic-bezier(.3, 1.8, .5, 1) .5s both, rfPulse 1.8s ease-in-out 1s infinite; }
+.rf-draw .rf-sub { animation: rfIn .5s ease-out .8s both; color: #E3ECFA; }
+@keyframes rfFromL { 0% { transform: translateX(-55vw) rotate(-30deg); } 85% { transform: translateX(6px); } }
+@keyframes rfFromR { 0% { transform: translateX(55vw) rotate(30deg); } 85% { transform: translateX(-6px); } }
+@media (max-height: 460px) { .rf-medal.half { width: 68px; height: 68px; } .rf-medal.half .gi { width: 38px; height: 38px; } .rf-shake { width: 44px; height: 44px; } }
+/* מחוות מהלך: תוויות מיוחדות, ושעון בעשר השניות האחרונות */
+.float-label.special { color: var(--gold-2); border-color: var(--gold); box-shadow: 0 0 16px rgba(242, 201, 76, 0.55); font-weight: 800; }
+.float-label.special.gold { background: linear-gradient(180deg, rgba(90, 60, 10, 0.92), rgba(40, 24, 4, 0.92)); color: #FFF3BC; box-shadow: 0 0 22px rgba(255, 211, 107, 0.8); }
+.float-label.special.rare { color: #BFF6FF; border-color: #7FF8FF; box-shadow: 0 0 18px rgba(127, 248, 255, 0.6); }
+.pcard .clock.crit { color: #FFE3E6; background: linear-gradient(180deg, #C8283A, #7A1222); box-shadow: 0 0 0 1.5px #FF8A96, 0 0 14px rgba(255, 77, 94, 0.75); animation: clockCrit 1s steps(1) infinite, clockBeat 1s ease-out infinite; }
+@keyframes clockCrit { 50% { background: linear-gradient(180deg, #8A1424, #4A0812); } }
+@keyframes clockBeat { 0% { transform: scale(1.14); } 30% { transform: scale(1); } }
+.reduce-motion .pcard .clock.crit { animation: none; }

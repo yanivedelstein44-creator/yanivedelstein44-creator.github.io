@@ -558,6 +558,10 @@ export class GameApp {
       if (flag) this.endGame(this.game.finish(flag === 'w' ? 'b' : 'w', 'timeout'));
       const low = this.game.clockLeft(this.game.turn);
       if (low !== null) this.updateTension(low < 20000 ? 0.3 : 0);
+      if (low !== null && low > 0 && low <= 10000 && !this.game.result && this.isLocalHuman(this.game.turn)) {
+        const sec = Math.ceil(low / 1000);
+        if (sec !== this.lastTickSec) { this.lastTickSec = sec; this.sound.clockTick(sec <= 5); if (sec <= 3) this.sound.vibrate?.([25]); }
+      } else this.lastTickSec = null;
     }, 200);
   }
 
@@ -744,11 +748,12 @@ export class GameApp {
   isSafe() { return !(this.busy || this.thinking); }
   isLocalHuman(color) { return this.mode === 'local' || (this.mode !== 'watch' && color === this.myColor); }
 
-  hopHooks(mover, pan) {
+  hopHooks(mover, pan, mv = null) {
     const victim = mover === 'w' ? 'b' : 'w';
     return {
-      onCapture: () => {
+      onCapture: (capSq) => {
         this.sound.capture(pan);
+        if (mv?.captured === 'q' || mv?.captured === 'r') this.heavyCapture(capSq || mv.to, pan, mv.captured === 'q');
         this.life.react('capture');
         this.pets[mover].react('capture');
         this.pets[victim].react('lost');
@@ -757,6 +762,42 @@ export class GameApp {
       },
       onLand: (cap) => { if (!cap) this.sound.move(pan); },
     };
+  }
+
+  /** תווית צפה מעל משבצת (הצרחה, הכתרה, דרך הילוכו) */
+  squareLabel(sq, text, ic, kind = 'special', dur = 1.3) {
+    const pos = this.sm.projectToScreen(this.board.squareWorld(sq).add(new THREE.Vector3(0, 1.1, 0)));
+    this.ui.floatLabel(text, pos, kind, dur, ic);
+  }
+
+  /** מחוות למהלכים מיוחדים: הצרחה, דרך הילוכו, הכתרה (אחרי שהכלי נחת) */
+  moveFlourish(mv, pan) {
+    const f = mv.flags || '';
+    if (f.includes('k') || f.includes('q')) {
+      this.sound.castle(pan);
+      const rookSq = (f.includes('k') ? 'f' : 'd') + mv.to[1];
+      this.fx.sparkle(this.board.squareWorld(mv.to).add(new THREE.Vector3(0, 0.6, 0)).toArray(), 22, [0xffe08a, 0xffffff, 0x9ad8ff], 0.35);
+      this.fx.sparkle(this.board.squareWorld(rookSq).add(new THREE.Vector3(0, 0.6, 0)).toArray(), 22, [0xffe08a, 0xffffff, 0x9ad8ff], 0.35);
+      this.squareLabel(mv.to, tn('הצרחה!', 'Castling!'), 'rook');
+    } else if (f.includes('e')) {
+      this.sound.enPassant(pan);
+      this.squareLabel(mv.to, tn('דרך הילוכו!', 'En passant!'), 'pawn', 'special rare', 1.6);
+    }
+    if (mv.promotion) this.squareLabel(mv.to, tn('הכתרה!', 'Promotion!'), 'crown', 'special gold', 1.5);
+  }
+
+  /** הכאה כבדה (מלכה / צריח): עצירת זמן קצרה, רעידה, הבזק ובום */
+  heavyCapture(sq, pan, queen) {
+    this.sound.heavyHit(pan);
+    const p = this.board.squareWorld(sq);
+    this.fx.dust([p.x, 0.5, p.z], 30, 0xb8a68a, 1.4);
+    this.fx.sparkle([p.x, 1.0, p.z], queen ? 40 : 26, [0xffffff, 0xffd060, 0xff8a5a], 0.45);
+    if (this.sm.reducedMotion) return;
+    this.sm.addShake(queen ? 0.4 : 0.3);
+    screenFlash(queen ? 'rgba(255,238,214,0.42)' : 'rgba(255,238,214,0.28)', 0.22);
+    // hit-stop: הכול כמעט נעצר לרגע (כבד 60–100ms), ואז ממשיך
+    gsap.globalTimeline.timeScale(0.06);
+    setTimeout(() => gsap.globalTimeline.timeScale(1), queen ? 95 : 70);
   }
 
   // ======================= מהלכים =======================
@@ -787,10 +828,11 @@ export class GameApp {
     Object.values(this.avatars).forEach((a) => a.lookAt(target));
     this.avatars[mover].command();
     if (!local) this.sound.pickup(pan);
-    await this.board.animateMove(mv, this.hopHooks(mover, pan));
+    await this.board.animateMove(mv, this.hopHooks(mover, pan, mv));
     this.board.setLastMove(mv.from, mv.to);
+    this.moveFlourish(mv, pan);
     this.expansion.onMove(mv);
-    if (mv.promotion) { this.sound.promotion(pan); if (this.isLocalHuman(mover)) this.achievements.unlock('promote'); }
+    if (mv.promotion) { this.sound.promotion(pan); this.sm.addShake(0.12); if (this.isLocalHuman(mover)) this.achievements.unlock('promote'); }
     if (this.game.inCheck()) {
       const ks = this.game.kingSquare(this.game.turn);
       this.board.setCheck(ks);
@@ -933,6 +975,20 @@ export class GameApp {
     const iWon = winner && this.mode !== 'watch' && (this.mode === 'local' || winner === this.myColor);
     const iLost = winner && !iWon && this.mode !== 'watch';
     const islandId = this.islandId;
+    // כניעה: מי שנכנע מניף דגל לבן קטן
+    if (result.reason === 'resign' && winner) {
+      const quitter = winner === 'w' ? 'b' : 'w';
+      const av = this.avatars[quitter];
+      av.surrender?.();
+      this.sound.whoosh?.(0.6);
+      // המצלמה פונה אל מי שנכנע (מעבר ללוח), כדי שהדגל ייראה
+      if (!this.sm.reducedMotion && av.group) {
+        const A = av.group.getWorldPosition(new THREE.Vector3());
+        const dir = A.clone().setY(0).multiplyScalar(-1).normalize();
+        this.sm.animateCamera(A.clone().addScaledVector(dir, 5.2).add(new THREE.Vector3(0, 2.4, 0)), A.clone().add(new THREE.Vector3(0, 1.3, 0)), 0.9, 'power2.inOut');
+      }
+      await sleep(this.sm.reducedMotion ? 400 : 1300);
+    }
     // מט קולנועי
     if (result.reason === 'checkmate') {
       const loser = winner === 'w' ? 'b' : 'w';
@@ -958,7 +1014,7 @@ export class GameApp {
     // מחוות התוצאה (ניצחון / הפסד / תיקו) — רצה במקביל לחישוב הדיוק
     const fxKind = !winner ? 'draw' : iLost ? 'lose' : 'win';
     const fxTitle = !winner ? t('draw') : this.mode === 'local' || this.mode === 'watch' ? `${winner === 'w' ? t('white') : t('black')} — ${t('victory')}` : iWon ? t('victory') : t('defeat');
-    const burst = resultBurst(this, { kind: fxKind, title: fxTitle, sub: fxKind === 'lose' ? tn('כל הפסד הוא שיעור · נסה שוב', 'Every loss is a lesson · Try again') : '' }).catch((e) => console.warn('resultBurst', e));
+    const burst = resultBurst(this, { kind: fxKind, title: fxTitle, sub: fxKind === 'lose' ? tn('כל הפסד הוא שיעור · נסה שוב', 'Every loss is a lesson · Try again') : fxKind === 'draw' ? tn('שוויון כוחות · אף צד לא נפל', 'An even match · Neither side fell') : '' }).catch((e) => console.warn('resultBurst', e));
 
     // דיוק (לכוכבים ולסיכום)
     await this.waitReviews(result.reason === 'resign' ? 1200 : 3500);

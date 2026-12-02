@@ -18,7 +18,7 @@ function titleSVG(text, pal) {
   const T = (a) => `<text x="300" y="104" ${a}${fit}${rtl ? ' direction="rtl"' : ''}></text>`;
   const svg = `<svg viewBox="0 0 600 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs><linearGradient id="${p}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal.from}"/><stop offset=".55" stop-color="${pal.mid}"/><stop offset="1" stop-color="${pal.to}"/></linearGradient>
-<linearGradient id="${p}s" x1="0" x2="1"><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/>
+<linearGradient id="${p}s" x1="0" x2="1"><stop offset=".38" stop-color="#FFF8E6" stop-opacity="0"/><stop offset=".5" stop-color="#FFF8E6" stop-opacity=".8"/><stop offset=".62" stop-color="#FFF8E6" stop-opacity="0"/>
 <animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="2.6s" repeatCount="indefinite"/></linearGradient>
 <filter id="${p}g" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feFlood flood-color="${pal.glow}" flood-opacity=".7"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <g font-family="Rubik, 'Noto Sans Hebrew', sans-serif" font-weight="800" font-size="96" text-anchor="middle">
@@ -33,7 +33,7 @@ ${T(`fill="${pal.edge}" transform="translate(0 8)"`)}${T(`fill="${pal.edge}" str
 const PAL = {
   win: { from: '#FFF9DA', mid: '#F8D772', to: '#B8862A', edge: '#3A1606', glow: '#FFD36B' },
   lose: { from: '#EEF3FA', mid: '#9FB2CC', to: '#4E5F7D', edge: '#111827', glow: '#7FA8D8' },
-  draw: { from: '#FFFFFF', mid: '#D9DEE8', to: '#8A93A6', edge: '#1B1E2A', glow: '#CFE3FF' },
+  draw: { from: '#FBFCFF', mid: '#D9DEE8', to: '#8A93A6', edge: '#1B1E2A', glow: '#CFE3FF' },
 };
 
 /** חלקיקים בקנבס אחד: קונפטי (ניצחון), אפר איטי (הפסד), ניצוצות (חלק מוזיאון) */
@@ -93,8 +93,15 @@ function layer(cls) {
 export async function resultBurst(app, { kind = 'win', title = '', sub = '' } = {}) {
   const L = layer(`rf-${kind}`), calm = reduced();
   const cv = h('canvas', { class: 'rf-cv', 'aria-hidden': 'true' });
+  // תיקו: שני מלכים, בהיר וכהה, מחליקים מהצדדים ונפגשים באמצע בנקישה, ולחיצת יד ביניהם
+  const top = kind === 'draw'
+    ? h('div', { class: 'rf-duo', 'aria-hidden': 'true' },
+      h('div', { class: 'rf-medal half light' }, icon('crown', { size: 50 })),
+      h('div', { class: 'rf-shake' }, icon('handshake', { size: 40 })),
+      h('div', { class: 'rf-medal half dark' }, icon('crown', { size: 50 })))
+    : h('div', { class: 'rf-medal', 'aria-hidden': 'true' }, icon(kind === 'win' ? 'trophy' : 'shield', { size: 64 }));
   const banner = h('div', { class: 'rf-banner' },
-    h('div', { class: 'rf-medal', 'aria-hidden': 'true' }, icon(kind === 'win' ? 'trophy' : kind === 'lose' ? 'shield' : 'handshake', { size: 64 })),
+    top,
     h('div', { class: 'rf-ribbon' }, titleSVG(title, PAL[kind])),
     sub ? h('p', { class: 'rf-sub' }, sub) : null);
   L.root.append(h('div', { class: 'rf-rays', 'aria-hidden': 'true' }), cv, banner, h('span', { class: 'sr-only' }, title));
@@ -102,7 +109,7 @@ export async function resultBurst(app, { kind = 'win', title = '', sub = '' } = 
   if (!calm) {
     if (kind === 'win') { stop = particles(cv, 'confetti', 150); setTimeout(() => app.sound?.coin?.(), 380); }
     else if (kind === 'lose') { stop = particles(cv, 'ash', 70); setTimeout(() => app.sound?.land?.(), 260); }
-    else stop = particles(cv, 'spark', 40);
+    else setTimeout(() => { if (!L.root.isConnected) return; stop = particles(cv, 'spark', 70); app.sound?.chime?.(1); setTimeout(() => app.sound?.chime?.(1), 90); }, 560);
   }
   await L.hold(kind === 'lose' ? 2600 : 2400);
   await L.close();

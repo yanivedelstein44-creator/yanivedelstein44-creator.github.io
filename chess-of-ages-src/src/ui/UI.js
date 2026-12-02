@@ -221,6 +221,7 @@ export class UI {
     if (!show) return;
     c.textContent = fmtClock(ms);
     c.classList.toggle('low', ms < 20000);
+    c.classList.toggle('crit', ms > 0 && ms <= 10000);
   }
 
   setStatus(text, check = false) {

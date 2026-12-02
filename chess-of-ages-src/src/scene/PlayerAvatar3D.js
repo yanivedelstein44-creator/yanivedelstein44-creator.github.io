@@ -461,6 +461,35 @@ export class PlayerAvatar3D {
     gsap.to(this.torso.rotation, { x: 0.3, duration: 0.9 });
   }
 
+  /** כניעה: דגל לבן קטן ביד השמאלית, היד מורמת ומנופפת, והבד מתנופף ברוח (עד reset) */
+  surrender() {
+    this.state = 'surrender';
+    this.setPose(1, 0.4);
+    const arm = this.arms[0];
+    if (!this.flag) {
+      const g = new THREE.Group();
+      const pole = mesh(G.cyl(0.014, 0.018, 0.78, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.7 }), { pos: [0, 0.32, 0], cast: true });
+      const knob = mesh(G.sph(0.03, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.3, metalness: 0.9 }), { pos: [0, 0.72, 0] });
+      const geo = new THREE.PlaneGeometry(0.42, 0.28, 10, 5); geo.translate(0.21, 0, 0);
+      const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.85, side: THREE.DoubleSide }));
+      cloth.position.set(0.012, 0.56, 0); cloth.castShadow = true;
+      g.add(pole, knob, cloth);
+      g.rotation.x = Math.PI; // היד מורמת: העמוד פונה למעלה
+      this.flag = { g, geo, base: geo.attributes.position.array.slice() };
+    }
+    this.flag.g.scale.setScalar(0.01);
+    arm.hand.add(this.flag.g);
+    gsap.to(this.flag.g.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'back.out(2)' });
+    this.armOverride = true;
+    gsap.killTweensOf([arm.sh.rotation, arm.el.rotation]);
+    gsap.to(arm.sh.rotation, { x: -2.95, z: -0.15, duration: 0.45, ease: 'power2.out' });
+    gsap.to(arm.el.rotation, { x: 0, duration: 0.45 });
+    // נפנוף: הכתף מתנדנדת מצד לצד
+    this.waveTl = gsap.timeline({ repeat: -1, yoyo: true, delay: 0.45 });
+    this.waveTl.to(arm.sh.rotation, { z: -0.5, duration: 0.32, ease: 'sine.inOut' });
+    gsap.to(this.head.rotation, { x: 0.35, duration: 0.8, delay: 0.2 });
+  }
+
   emote(kind) {
     if (kind === 'crown' || kind === 'thumb') this.command();
     else if (kind === 'laugh') gsap.to(this.body.position, { y: 0.1, duration: 0.12, yoyo: true, repeat: 5 });
@@ -471,6 +500,8 @@ export class PlayerAvatar3D {
 
   reset() {
     this.state = 'idle';
+    if (this.waveTl) { this.waveTl.kill(); this.waveTl = null; }
+    if (this.flag?.g.parent) this.flag.g.parent.remove(this.flag.g);
     if (this.danceTl) { this.danceTl.kill(); this.danceTl = null; }
     this.armOverride = false;
     gsap.to(this.body.position, { y: 0, duration: 0.3 });
@@ -487,6 +518,16 @@ export class PlayerAvatar3D {
     const yaw = Math.max(-0.8, Math.min(0.8, Math.atan2(local.x, local.z)));
     if (!gsap.isTweening(this.head.rotation) && this.state !== 'defeat') this.head.rotation.y += (yaw * 0.7 - this.head.rotation.y) * Math.min(1, dt * 2.5);
     if (!this.armOverride) this.arms[1].sh.rotation.z = 0.12 + Math.sin(tt * 1.3) * 0.04;
+    if (this.flag?.g.parent) {
+      // הבד מתנופף: גלים לאורך הבד, חזקים יותר בקצה החופשי
+      const pos = this.flag.geo.attributes.position, b = this.flag.base;
+      for (let i = 0; i < pos.count; i++) {
+        const x = b[i * 3], y = b[i * 3 + 1];
+        pos.setZ(i, Math.sin(x * 14 - tt * 9 + y * 4) * 0.035 * (x / 0.42));
+      }
+      pos.needsUpdate = true;
+      this.flag.geo.computeVertexNormals();
+    }
     Object.values(this.items).forEach((it) => {
       it.w.update?.(dt, tt);
       const P = it.w.particles;

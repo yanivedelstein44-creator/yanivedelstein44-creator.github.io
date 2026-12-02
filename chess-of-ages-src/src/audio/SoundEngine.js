@@ -362,6 +362,41 @@ export class SoundEngine {
   }
 
   /** בנייה: רעם אדמה 40-75Hz (1.8ש׳) → נעילה כבדה → פאנפרה */
+  /** הצרחה: שתי נחיתות (מלך וצריח) ואקורד קצר עולה */
+  castle(pan = 0) {
+    if (!this.ok) return;
+    const t = this.now, d = this.out(pan);
+    this.drum(t + 0.02, 0.35, d);
+    this.drum(t + 0.1, 0.3, d);
+    [392, 523.25, 659.25].forEach((f, i) => this.pluck(f, t + 0.12 + i * 0.06, { gain: 0.14, decay: 0.8, dest: d }));
+  }
+
+  /** הכאה דרך הילוכו: "וושש" צידי וטריל קצר — מהלך נדיר */
+  enPassant(pan = 0) {
+    if (!this.ok) return;
+    const t = this.now, d = this.out(pan);
+    this.noise(t, 0.25, { type: 'bandpass', freq: 600, freqEnd: 2600, q: 2, gain: 0.18, dest: d });
+    [880, 1046.5, 880, 1318.5].forEach((f, i) => this.tone(f, t + 0.05 + i * 0.06, 0.12, { type: 'triangle', gain: 0.07, dest: d }));
+  }
+
+  /** הכאה כבדה (מלכה / צריח): בום נמוך, סדק ורעד */
+  heavyHit(pan = 0) {
+    if (!this.ok) return;
+    const t = this.now, d = this.out(pan);
+    this.tone(55, t, 0.6, { type: 'sine', freqEnd: 28, gain: 0.8, dest: d });
+    this.noise(t, 0.4, { type: 'lowpass', freq: 900, freqEnd: 120, gain: 0.5, dest: d });
+    this.noise(t + 0.01, 0.09, { type: 'highpass', freq: 3200, gain: 0.18, dest: d });
+    this.vibrate([30, 30, 60]);
+  }
+
+  /** תקתוק השעון בעשר השניות האחרונות; urgent = חמש האחרונות, חד יותר */
+  clockTick(urgent = false) {
+    if (!this.ok) return;
+    const t = this.now;
+    this.tone(urgent ? 1760 : 1320, t, 0.05, { type: 'square', gain: urgent ? 0.06 : 0.04 });
+    this.noise(t, 0.02, { type: 'highpass', freq: 4000, gain: 0.06 });
+  }
+
   structureRise(withFanfare = true) {
     if (!this.ok) return;
     const t = this.now, c = this.ctx;

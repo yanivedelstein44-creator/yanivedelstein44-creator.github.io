@@ -421,26 +421,66 @@ export class ChessBoard3D {
       if (rook) {
         this.pieces.delete(rf); this.pieces.set(rt, rook); rook.userData.square = rt;
         const [rx, rz] = squareToXZ(rt);
-        tl.to(rook.position, { x: rx, z: rz, duration: 0.35, ease: 'power2.inOut' }, dur * 0.4);
-        tl.to(rook.position, { y: BOARD_TOP + 0.5, duration: 0.18, yoyo: true, repeat: 1, ease: 'sine.inOut' }, dur * 0.4);
+        // הצריח קופץ מעל המלך באותו קצב, בקשת גבוהה יותר, ונוחת יחד איתו
+        const [rx0, rz0] = squareToXZ(rf);
+        const rs = { t: 0 };
+        tl.to(rs, { t: 1, duration: dur, ease: 'power2.inOut', onUpdate: () => {
+          const k = rs.t;
+          rook.position.x = rx0 + (rx - rx0) * k;
+          rook.position.z = rz0 + (rz - rz0) * k;
+          rook.position.y = BOARD_TOP + 4 * (h + 0.35) * k * (1 - k);
+        } }, 0);
+        tl.add(() => this.fx.dust([rx, BOARD_TOP + 0.05, rz], 10, 0xc8b89a, 0.7), dur);
+        tl.to(rook.scale, { y: 0.88, x: 1.06, z: 1.06, duration: 0.07, ease: 'power1.out' }, dur);
+        tl.to(rook.scale, { y: 1, x: 1, z: 1, duration: 0.25, ease: 'elastic.out(1.2, 0.4)' }, dur + 0.07);
       }
     }
     return new Promise((resolve) => {
       tl.add(() => {
-        if (mv.promotion) this.promote(mv.to, mv.promotion, mv.color);
+        if (mv.promotion) this.promote(mv.to, mv.promotion, mv.color, { calm: this.sm?.reducedMotion });
         resolve();
       });
     });
   }
 
-  promote(square, type, color) {
+  /**
+   * הכתרה: הרגלי מתמלא באור ונבלע בעמוד אור, והכלי החדש עולה מתוכו בסיבוב, עם טבעת ניצוצות.
+   * calm = הפחתת תנועה (בלי עמוד ובלי סיבוב, רק החלפה רכה).
+   */
+  promote(square, type, color, { calm = false } = {}) {
     const old = this.pieces.get(square);
-    if (old) this.group.remove(old);
+    const [x, z] = squareToXZ(square);
     const p = this.spawnPiece(type, color, square);
     p.scale.setScalar(0.01);
-    gsap.to(p.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1, 0.45)' });
-    const [x, z] = squareToXZ(square);
-    this.fx.sparkle([x, BOARD_TOP + 0.6, z], 60, [0xffffff, 0xffe08a, 0x9ad8ff], 0.5);
+    if (calm) {
+      if (old) this.group.remove(old);
+      gsap.to(p.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'power2.out' });
+      return;
+    }
+    // עמוד אור (גליל פתוח, צבעוני ושקוף, שמתרחב ודועך) — חומר זוהר בלבד, לא אובייקט משחק
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 3.2, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.set(x, BOARD_TOP + 1.6, z);
+    beam.scale.set(0.3, 0.05, 0.3);
+    this.group.add(beam);
+    const tl = gsap.timeline({ onComplete: () => { this.group.remove(beam); beam.geometry.dispose(); beam.material.dispose(); } });
+    tl.to(beam.material, { opacity: 0.75, duration: 0.22 }, 0);
+    tl.to(beam.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'power2.out' }, 0);
+    if (old) {
+      // הרגלי "מתמלא" באור: מתנפח, עולה מעט ונבלע
+      tl.to(old.position, { y: BOARD_TOP + 0.35, duration: 0.3, ease: 'power1.out' }, 0);
+      tl.to(old.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.25, ease: 'power1.out' }, 0);
+      tl.to(old.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.2, ease: 'power2.in', onComplete: () => this.group.remove(old) }, 0.28);
+    }
+    tl.add(() => this.fx.sparkle([x, BOARD_TOP + 0.6, z], 70, [0xffffff, 0xffe08a, 0x9ad8ff], 0.5), 0.42);
+    p.rotation.y = -Math.PI * 2;
+    p.position.y = BOARD_TOP + 0.6;
+    tl.to(p.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1, 0.45)' }, 0.45);
+    tl.to(p.rotation, { y: 0, duration: 0.7, ease: 'power3.out' }, 0.45);
+    tl.to(p.position, { y: BOARD_TOP, duration: 0.5, ease: 'bounce.out' }, 0.6);
+    tl.to(beam.material, { opacity: 0, duration: 0.55 }, 0.75);
+    tl.to(beam.scale, { x: 1.6, z: 1.6, duration: 0.55 }, 0.75);
+    for (let i = 0; i < 3; i++) tl.add(() => this.fx.energy([x, BOARD_TOP + 0.2 + i * 0.5, z], 10, [0xffe08a, 0xffffff, 0x9ad8ff]), 0.45 + i * 0.08);
   }
 
   // ---------- עידנים וסקינים ----------
