@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.8",
-  "build": "1.6.8-1795852288448",
-  "buildTime": 1795852288448,
-  "date": "2026-11-28T07:51:28.448Z",
+  "version": "1.6.9",
+  "build": "1.6.9-1796208190861",
+  "buildTime": 1796208190861,
+  "date": "2026-12-02T10:43:10.861Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.8-1795852288448.zip",
-  "checksum": "e96def712b7cc799f539330018648b3374d2fe5dedf76c0c54a1a877f1fae53f",
+  "bundle": "update/bundle-1.6.9-1796208190861.zip",
+  "checksum": "32cba7287316da3e811c57fe00ac84d6acd1092d7555c05fc45d99b264c60a22",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": ""
+  "notes": "מחוות ניצחון והפסד, וחלק מהאי שעף למוזיאון | Win and loss celebrations, and your island piece flying to the museum"
 }
