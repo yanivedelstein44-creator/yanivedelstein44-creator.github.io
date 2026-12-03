@@ -1,6 +1,7 @@
 // Edge Function "push" for איזון הבית / HomeIzun (every message in the recipient's language: members.lang)
 //  - type 'change': called by a DB trigger (pg_net) after a household member changes the calendar -> notify the others
 //  - type 'tick'  : called every minute by pg_cron -> due reminders, morning digest, weekly digest (Saturday night)
+//  - type 'print' : called by a DB trigger when a home-printer job is printed / failed / waits for the pages to be turned
 //  - type 'test'  : called by the app with the user's JWT -> test notification to the caller's devices
 // Deployed with verify_jwt = false; 'change'/'tick' require the x-hook-secret header, 'test' validates the user's JWT.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
@@ -519,6 +520,17 @@ function composeShop(actor, items, to) {
   return { title: '🛒 ' + title, body, url: '/?shop=1', tag: 'shop-' + (actor ? actor.user_id : 'x') };
 }
 
+// ---------- home printer: printed / failed / turn the pages over (DB trigger on print_jobs) ----------
+async function handlePrint(b) {
+  const j = b.job || {}; if (!j.created_by) return { sent: 0 };
+  const { data: m } = await db.from('members').select('lang').eq('user_id', j.created_by).maybeSingle();
+  const en = isEn(m), t = String(j.title || '').slice(0, 60);
+  const msg = j.status === 'done' ? { title: (en ? 'Printed: ' : 'הודפס: ') + t, body: en ? 'It is waiting at the printer at home.' : 'זה מחכה במדפסת בבית.' }
+    : j.status === 'flip' ? { title: (en ? 'Turn the pages over: ' : 'הופכים את הדפים: ') + t, body: en ? 'Put the printed pages back in the tray, then tap Continue in the app.' : 'מחזירים את הדפים המודפסים למגש, ולוחצים "המשך" באפליקציה.' }
+    : { title: (en ? "Couldn't print: " : 'ההדפסה לא הצליחה: ') + t, body: String(j.error || '').slice(0, 120) || (en ? 'Open the app to send it again.' : 'אפשר לשלוח שוב מהאפליקציה.') };
+  return await sendToUsers([j.created_by], { ...msg, url: '/?print=1', tag: 'print-' + j.id, ...(j.status === 'flip' ? { sticky: true } : {}) }, { ttl: 3600, urgency: j.status === 'flip' ? 'high' : 'normal' });
+}
+
 // ---------- test ----------
 async function handleTest(req) {
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -538,6 +550,7 @@ Deno.serve(async req => {
     if (!HOOK || req.headers.get('x-hook-secret') !== HOOK) return json({ error: 'unauthorized' }, 401);
     if (body.type === 'change') return json(await handleChange(body));
     if (body.type === 'tick') return json(await handleTick());
+    if (body.type === 'print') return json(await handlePrint(body));
     return json({ error: 'unknown type' }, 400);
   } catch (e) {
     console.error('push fn error', e);

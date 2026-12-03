@@ -1,6 +1,6 @@
 // איזון הבית / HomeIzun – service worker
 // Bump VERSION on every release: installed apps (browser, home screen, APK) pick up the new version automatically.
-const VERSION = '1.17.4';
+const VERSION = '1.17.5';
 const CACHE = 'hayoman-' + VERSION;
 const SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const SHELL = ['/', '/manifest.webmanifest', '/manifest-en.webmanifest', '/icons/hy-192.png', '/icons/hy-512.png', '/icons/hy-badge-96.png', '/icons/hy-48.png'];
@@ -41,8 +41,24 @@ async function cacheFirst(req) {
   return r;
 }
 
+// "share" from another app → the home printer: keep the files for a moment and open the app on them
+async function sharePrint(req) {
+  try {
+    const fd = await req.formData(), c = await caches.open('hz-share');
+    for (const k of await c.keys()) await c.delete(k);
+    let i = 0;
+    for (const f of fd.getAll('file')) {
+      if (!f || typeof f === 'string' || !f.size || f.size > 15728640) continue;
+      await c.put('/shared/' + (i++), new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'file') } }));
+      if (i >= 12) break;
+    }
+  } catch (_) {}
+  return Response.redirect('/?print-share=1', 303);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.method === 'POST' && new URL(req.url).pathname === '/share-print') { e.respondWith(sharePrint(req)); return; }
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
