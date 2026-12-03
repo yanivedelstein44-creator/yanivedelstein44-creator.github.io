@@ -5,7 +5,7 @@
 // Deployed with verify_jwt = false: POST checks the user's JWT itself, GET checks the signature.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
 
-const SB_URL = Deno.env.get('SUPABASE_URL')!, SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, GH = Deno.env.get('GH_UPDATE_TOKEN') || '';
+const SB_URL = Deno.env.get('SUPABASE_URL')!, SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, GH = (Deno.env.get('GH_UPDATE_TOKEN') || '').trim().replace(/^["']|["']$/g, '');
 const REPO = 'yanivedelstein44-creator/homeizun-app', BRANCH = 'update';
 const FILE_RE = /^(latest\.json|web-[0-9.]+\.zip|app-[0-9]+\.apk)$/;
 const db = createClient(SB_URL, SR, { auth: { persistSession: false } });
@@ -36,7 +36,7 @@ Deno.serve(async req => {
       return new Response(r.body, { headers: { ...cors, 'Content-Type': type, 'Cache-Control': 'no-store' } });
     }
     const body = await req.json().catch(() => ({}));
-    if (body && body.a === 'ping') { const r = await gh('latest.json'); await r.body?.cancel(); return json({ ok: r.ok, status: r.status }); }   // health check: can the function read the update files? (no data returned)
+    if (body && body.a === 'ping') { const r = await gh('latest.json'); await r.body?.cancel(); return json({ ok: r.ok, status: r.status, len: GH.length, pat: /^github_pat_[A-Za-z0-9_]+$/.test(GH) }); }   // health check: can the function read the update files? (no data returned)
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: ud, error } = await db.auth.getUser(token);
     if (error || !ud || !ud.user) return json({ error: 'unauthorized' }, 401);
