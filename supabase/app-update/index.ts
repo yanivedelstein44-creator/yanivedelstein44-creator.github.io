@@ -35,6 +35,8 @@ Deno.serve(async req => {
       const type = f.endsWith('.apk') ? 'application/vnd.android.package-archive' : f.endsWith('.zip') ? 'application/zip' : 'application/json';
       return new Response(r.body, { headers: { ...cors, 'Content-Type': type, 'Cache-Control': 'no-store' } });
     }
+    const body = await req.json().catch(() => ({}));
+    if (body && body.a === 'ping') { const r = await gh('latest.json'); await r.body?.cancel(); return json({ ok: r.ok }); }   // health check: can the function read the update files? (no data returned)
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: ud, error } = await db.auth.getUser(token);
     if (error || !ud || !ud.user) return json({ error: 'unauthorized' }, 401);
