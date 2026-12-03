@@ -229,6 +229,43 @@ async function sendByLang(members, make, opts) {
   return { sent };
 }
 
+// ---------- the full Android app: Firebase Cloud Messaging (HTTP v1) ----------
+// FCM_SA = the Firebase service-account JSON (Supabase secret). Firebase only delivers; what to send is decided here.
+let FCM = null;   // { project, email, key, token, exp }
+async function fcmToken() {
+  if (FCM && FCM.token && FCM.exp > Date.now() + 60000) return FCM;
+  const sa = JSON.parse(Deno.env.get('FCM_SA') || 'null');
+  if (!sa || !sa.private_key) throw new Error('FCM_SA missing');
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const b64 = (o) => btoa(typeof o === 'string' ? o : String.fromCharCode(...new Uint8Array(o))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sig = b64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head + '.' + claim)));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + head + '.' + claim + '.' + sig });
+  const j = await r.json(); if (!j.access_token) throw new Error('FCM auth ' + r.status);
+  FCM = { project: sa.project_id, token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return FCM;
+}
+async function sendFcm(sub, msg, opts = {}) {
+  const f = await fcmToken();
+  const style = msg.style === 'strong' ? 'strong' : msg.style === 'quiet' ? 'quiet' : 'default';
+  const data = { url: String(msg.url || '/') }; if (msg.tag) data.tag = String(msg.tag);
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${f.project}/messages:send`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + f.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: { token: sub.endpoint.slice(4), data,
+      notification: { title: msg.title || APP.he, body: msg.body || '' },
+      android: { priority: opts.urgency === 'high' || style === 'strong' ? 'HIGH' : 'NORMAL', ttl: (opts.ttl ?? 86400) + 's',
+        notification: { channel_id: style, tag: msg.tag || undefined, icon: 'ic_stat_notify', color: '#1f4e79', default_sound: style !== 'quiet' } } } })
+  });
+  let t = ''; try { t = await r.text(); } catch (_) {}
+  // a token that the phone no longer has (app removed / data cleared): drop it like a dead web subscription
+  if (r.status === 404 || (r.status === 400 && /UNREGISTERED|registration-token-not-registered|INVALID_ARGUMENT.*token/i.test(t))) return 410;
+  if (r.status >= 300) console.log('fcm', r.status, t.slice(0, 200));
+  return r.status;
+}
+
 // ---------- sending ----------
 async function sendToUsers(userIds, msg, opts) {
   if (!userIds.length) return { sent: 0, subs: 0 };
@@ -237,7 +274,7 @@ async function sendToUsers(userIds, msg, opts) {
   let sent = 0; const dead = [], ok = [];
   await Promise.all((subs || []).map(async s => {
     try {
-      const st = await sendWebPush(s, msg, VAPID, opts);
+      const st = s.endpoint.startsWith('fcm:') ? await sendFcm(s, msg, opts) : await sendWebPush(s, msg, VAPID, opts);
       if (st >= 200 && st < 300) { sent++; ok.push(s.endpoint); }
       else if (st === 404 || st === 410) dead.push(s.endpoint);
       else console.log('push status', st, s.endpoint.slice(0, 50));
