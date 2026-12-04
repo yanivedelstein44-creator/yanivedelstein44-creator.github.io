@@ -7,6 +7,7 @@ import { t, tn, getLang, shortName } from './i18n.js';
 import { icon, EMBLEMS, emblemIcon } from './icons.js';
 import { starRow } from './MapPanel.js';
 import { TIME_CONTROLS, APP_VERSION, APP } from '../config/AppConfig.js';
+import { owlSVG, copyrightText, versionText, licensesText } from './EdeStudio.js';
 import { FULL_GAME } from '../config/EconomyConfig.js';
 import { ACHIEVEMENTS } from '../core/Achievements.js';
 import { GLYPH } from '../game/GameController.js';
@@ -256,7 +257,11 @@ export function openSettings(app) {
       else m.close();
     } }, ...withIcon('refresh', t('checkUpdates'), 16))),
     h('div', { class: 'btn-row' }, h('button', { class: 'btn danger tap', onclick: async () => { if (await ui.confirm(t('confirmDelete'), t('deleteData'), { danger: true })) app.wipeData(); } }, ...withIcon('trash', t('deleteData'), 18))),
-    h('p', { class: 'version', style: { textAlign: 'center' } }, `${APP.titleEn} · v${APP_VERSION}`));
+    // שורת זכויות היוצרים של EDE Studio · גרסה · רישיונות (הסקיל ede-studio-signature)
+    h('p', { class: 'version ede-line' },
+      (() => { const o = h('span', { class: 'ede-mini', 'aria-hidden': 'true' }); o.innerHTML = owlSVG({ small: true, line: 'currentColor', eyes: 'currentColor' }); return o; })(),
+      h('bdi', {}, copyrightText()), h('span', { 'aria-hidden': 'true' }, '·'), h('bdi', {}, versionText()), h('span', { 'aria-hidden': 'true' }, '·'),
+      h('button', { class: 'link-btn tap', type: 'button', onclick: () => openLegalPage(app, 'licenses') }, licensesText())));
   const m = ui.modal({ title: t('settings'), titleIcon: 'gear', body });
   return m;
 }

@@ -8,6 +8,7 @@ import { formatGems } from '../config/EconomyConfig.js';
 import { compactLogoSVG } from './logo.js';
 import { icon, emblemIcon, decorate, stripEmoji } from './icons.js';
 import { langButton } from './LangButton.js';
+import { owlSVG, openDeveloperPage, moreGamesLabel } from './EdeStudio.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -56,6 +57,7 @@ export class UI {
     this.root.querySelector('#dock')?.remove();
     this.root.querySelector('#actions')?.remove();
     this.root.querySelector('#pbar')?.remove();
+    this.root.querySelector('.ede-owl')?.remove();
 
     this.gemsVal = h('span', { class: 'gv' }, '0');
     // תפריט נפתח: צלילים, אווירה, איים, פנורמה, הישגים והגדרות — כדי שהסרגל העליון יישאר נקי
@@ -119,7 +121,8 @@ export class UI {
     this.actBtns = {
       center: act('target', t('center'), () => H.onCenter()),
       share: act('camera', t('share'), () => H.onShare()),
-      hint: act('bulb', t('hintCost'), () => H.onHint()),
+      // תג המחיר על הנורה — שלא יופתעו כשיורדים יהלומים (המחיר: HINT_COST ב-GameApp, 30)
+      hint: (() => { const b = act('bulb', t('hintCost'), () => H.onHint()); b.appendChild(h('span', { class: 'cost-tag', 'aria-hidden': 'true' }, icon('gem', { size: 10 }), h('b', {}, '30'))); return b; })(),
       draw: act('handshake', t('offerDraw'), () => H.onDraw()),
       resign: act('flag', t('resign'), () => H.onResign()),
       emote: act('smile', t('emotes'), () => H.onEmote?.()),
@@ -130,7 +133,10 @@ export class UI {
     this.boostPill = h('div', { class: 'boost-pill', role: 'status', hidden: true }, icon('gem', { size: 16 }), h('b', {}, 'x2'), this.boostLeftEl = h('span', {}));
     // מצב משחק (focus): הכרטיס שלך ושורת הפעולות יורדים לפס צר מתחת ללוח, והסרגל התחתון נעלם
     this.pbar = h('div', { id: 'pbar', class: 'glass', role: 'group', 'aria-label': t('actions') });
-    this.root.append(this.hud, this.actions, this.dock, this.boostPill, this.pbar);
+    // חתימת EDE Studio: ינשוף קטן בפינה ריקה מתחת לסרגל העליון — נגיעה פותחת את דף המפתח ב-Google Play
+    this.edeBtn = h('button', { class: 'ede-owl tap', type: 'button', 'aria-label': moreGamesLabel(), title: moreGamesLabel(), onclick: () => openDeveloperPage() });
+    this.edeBtn.innerHTML = owlSVG({ small: true, line: '#E3B95F', eyes: '#FFEBB8' });
+    this.root.append(this.hud, this.actions, this.dock, this.boostPill, this.pbar, this.edeBtn);
     if (this.focusOn) { this.focusOn = false; this.setFocus(true); }
     this.toasts = this.root.querySelector('#toasts');
     // [a11y] the visual toasts sit in a labelled region (axe "region"); their text is announced through #sr-status
@@ -200,6 +206,7 @@ export class UI {
     if (lock === 'fullGame') this.nextLabel.replaceChildren(...withIcon('lock', t('unlockFullShort'), 12));
     else if (lock === 'complete') this.nextLabel.textContent = t('allConquered');
     else this.nextLabel.textContent = next || '';
+    requestAnimationFrame(() => this.placeOwl());
   }
 
   setPlayer(which, p) {
@@ -255,6 +262,9 @@ export class UI {
     this.boostPill.style.top = `${(this.hud?.offsetHeight || 150) + 8}px`;
     this.boostPill.setAttribute('aria-label', `${t('boostActive')} · ${t('boostLeft').replace('{t}', this.boostLeftEl.textContent)}`);
   }
+
+  /** הינשוף יושב מתחת לסרגל העליון, בצד שמול שעון הבוסט */
+  placeOwl() { if (this.edeBtn) this.edeBtn.style.top = `${(this.hud?.offsetHeight || 150) + 4}px`; }
 
   setAudio(sfx, amb) {
     this.sfxBtn.setAttribute('aria-checked', String(sfx));

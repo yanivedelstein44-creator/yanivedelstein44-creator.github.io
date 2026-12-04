@@ -356,6 +356,21 @@ export class SceneManager {
     this.gestureBlocked = b;
     this.controls.enablePan = !b && !this.panoramaOn;
     this.controls.enabled = !this.animatingCamera;
+    this.applyMatchLock();
+  }
+
+  /**
+   * בזמן קרב (focusFit) המצלמה נעולה במבט המשחק: בלי הזזה, סיבוב או זום באצבעות,
+   * כדי שגרירה על המסך לא תזיז את הלוח באמצע משחק. פנורמה (מהתפריט) משחררת.
+   */
+  applyMatchLock() {
+    const c = this.controls;
+    if (!c) return;
+    const lock = !!this.focusFit && !this.panoramaOn;
+    c.enableRotate = !lock;
+    c.enableZoom = !lock;
+    if (lock) c.enablePan = false;
+    else c.enablePan = !this.gestureBlocked && !this.panoramaOn;
   }
 
   /** התחלת גרירה מחוץ ללוח: מרחיבים את גבולות המצלמה (אופק, שמיים, כל האי) */
@@ -715,6 +730,7 @@ export class SceneManager {
   setPanorama(on) {
     this.panoramaOn = on;
     this.controls.enablePan = !on;
+    this.applyMatchLock();
     if (on) {
       const tg = new V3(0, 3.5, -2);
       const pos = tg.clone().add(new V3().setFromSpherical(new THREE.Spherical(this.view.radius * 1.6, THREE.MathUtils.degToRad(72), this.view.azimuth + 0.4)));

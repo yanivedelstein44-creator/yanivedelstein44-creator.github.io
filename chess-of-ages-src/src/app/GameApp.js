@@ -488,8 +488,10 @@ export class GameApp {
     const on = !!this.mode && this.game.ply > 0 && !this.game.result;
     if (!this.ui.setFocus(on)) return;
     this.sm.focusFit = on;
+    this.sm.applyMatchLock();
     const sm = this.sm;
-    if (on && sm._fitted && !sm.animatingCamera && !sm.panoramaOn && !sm.overviewOn && !sm.freeLook) sm.toGameplay(0.6);
+    // נכנסים לקרב: המצלמה חוזרת למבט המשחק הקבוע (גם אם הוזזה קודם), אלא אם מצלמה אחרת באמצע תנועה או פנורמה
+    if (on && sm._fitted && !sm.animatingCamera && !sm.panoramaOn && !sm.overviewOn) sm.toGameplay(0.6);
   }
 
   refreshHud() {

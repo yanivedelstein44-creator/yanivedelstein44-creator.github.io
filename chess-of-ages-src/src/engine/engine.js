@@ -719,17 +719,22 @@ const engine = new Engine();
  * חוזק רציף (0..1) — לבוטים של 99 האיים: מאי 1 (מתחיל סלחני) ועד אי 99 (רב-אמן).
  * עומק, זמן, רעש וטעויות מכוונות משתנים בהדרגה.
  */
+/**
+ * חוזק 0..1 → פרמטרים של המנוע, בעקומה ליניארית: כל אי קשה קצת יותר מהקודם, בלי קפיצות.
+ * העומק עולה ליניארית מ-1 ל-8 (עומק שבור: ההסתברות לעומק הבא לפי השבר, בכל מהלך מחדש),
+ * רעש וטעויות מכוונות יורדים ליניארית, וגם חיפוש השקט וספר הפתיחות נכנסים בהדרגה.
+ */
 export function levelFromStrength(s) {
   const x = Math.max(0, Math.min(1, s));
-  const depths = [[0.1, 1], [0.25, 2], [0.4, 3], [0.55, 4], [0.7, 5], [0.82, 6], [0.92, 8]];
-  const maxDepth = (depths.find(([lim]) => x < lim) || [0, 40])[1];
+  const d = 1 + 7 * x;
+  const maxDepth = x >= 0.97 ? 40 : Math.floor(d) + (Math.random() < d - Math.floor(d) ? 1 : 0);
   return {
     maxDepth,
     timeMs: Math.round(300 + x * 2300),
-    noise: Math.max(0, Math.round(150 * (1 - x / 0.6))),
-    quiescence: x >= 0.12,
-    blunder: Math.max(0, 0.22 * (1 - x / 0.35)),
-    book: x >= 0.3,
+    noise: Math.round(150 * (1 - x)),
+    quiescence: Math.random() < Math.min(1, 0.2 + x / 0.3),
+    blunder: 0.22 * Math.max(0, 1 - x / 0.6),
+    book: Math.random() < Math.min(1, x / 0.4),
   };
 }
 

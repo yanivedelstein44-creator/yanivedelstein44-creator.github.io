@@ -119,9 +119,12 @@ const ids = (slot, tier) => WEARABLES[slot].filter((w) => RARITY_RANK[w.rarity] 
 const AURA_BY_TIER = [['aura_none'], ['aura_none', 'aura_golden_sparks'], ['aura_golden_sparks', 'aura_fire_ring'], ['aura_fire_ring', 'aura_cosmic_lightning'], ['aura_cosmic_lightning', 'aura_fire_ring']];
 
 /** דירוג (Elo משוער): 400 באי 1 → 2400 באי 99. איי הפרימיום: 1100 → 2430 (כל אחד ברמה משלו) */
-export const ratingOf = (id) => (id <= BASE_ISLANDS ? Math.round(400 + ((id - 1) / (BASE_ISLANDS - 1)) * 2000) : Math.round(1100 + (id - PREMIUM_FIRST) * 46));
+/** הבוס של כל אזור חזק כמו אי שנמצא 3 איים קדימה (עד החזק ביותר) — מבחן של האזור */
+export const BOSS_BONUS = 3;
+const effIsland = (id) => (isBoss(id) ? id + BOSS_BONUS : id);
+export const ratingOf = (id) => { const e = effIsland(id); return id <= BASE_ISLANDS ? Math.round(400 + (Math.min(e, BASE_ISLANDS) - 1) / (BASE_ISLANDS - 1) * 2000) : Math.round(1100 + (e - PREMIUM_FIRST) * 46); };
 /** חוזק המנוע 0..1 */
-export const strengthOf = (id) => (id <= BASE_ISLANDS ? (id - 1) / (BASE_ISLANDS - 1) : Math.min(1, (ratingOf(id) - 400) / 2000));
+export const strengthOf = (id) => (id <= BASE_ISLANDS ? (Math.min(effIsland(id), BASE_ISLANDS) - 1) / (BASE_ISLANDS - 1) : Math.min(1, (ratingOf(id) - 400) / 2000));
 /** דרגת קושי לתצוגה */
 export const TIERS = [
   { min: 0, he: 'מתחיל', en: 'Beginner', color: '#8fe3a0' },
