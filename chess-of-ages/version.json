@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.15",
-  "build": "1.6.15-1796223410267",
-  "buildTime": 1796223410267,
-  "date": "2026-12-02T14:56:50.267Z",
+  "version": "1.6.16",
+  "build": "1.6.16-1796422069685",
+  "buildTime": 1796422069685,
+  "date": "2026-12-04T22:07:49.685Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.15-1796223410267.zip",
-  "checksum": "d290b380a50540bafcb803d48241973b9a7d3bd318599438baa4cf6776bebe60",
+  "bundle": "update/bundle-1.6.16-1796422069685.zip",
+  "checksum": "b19bd12db53171e077bee750ddb37b7478ceb73029ef2ce9562d5822f8f1d4c9",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "מחוות בלי כלים שנכנסים זה בזה (כניעה, מט, הצרחה), ים רגוע, צללים ברורים, קו מתאר רציף ותגיות שלא חופפות | Gestures without pieces clipping (resign, mate, castling), calmer sea, clearer shadows, continuous outlines, non-overlapping labels"
+  "notes": "ממשק נקי בזמן משחק: הלוח גדול יותר, הסרגלים מתכווצים לפסים צרים | Clean in-match screen: bigger board, slim bars"
 }
