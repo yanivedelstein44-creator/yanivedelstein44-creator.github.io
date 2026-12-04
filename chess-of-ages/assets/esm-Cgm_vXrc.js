@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-CKDE32yp.js","./index-Drek_4P4.js","./index-B_pO7zsn.css"])))=>i.map(i=>d[i]);
-import{i as e,r as t}from"./index-Drek_4P4.js";var n=t(`App`,{web:()=>e(()=>import(`./web-CKDE32yp.js`).then(e=>new e.AppWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as App};
