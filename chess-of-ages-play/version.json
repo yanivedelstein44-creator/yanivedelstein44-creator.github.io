@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.16",
-  "build": "1.6.16-1796422085793",
-  "buildTime": 1796422085793,
-  "date": "2026-12-04T22:08:05.793Z",
+  "version": "1.6.17",
+  "build": "1.6.17-1796423494570",
+  "buildTime": 1796423494570,
+  "date": "2026-12-04T22:31:34.570Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.16-1796422085793.zip",
-  "checksum": "d1ba884fc4704dd304557b715d9d95daad41f90b220ddbbbce65f2a00a5712e2",
+  "bundle": "update/bundle-1.6.17-1796423494570.zip",
+  "checksum": "0f102904d7cb72db4223b4e720e03e55dcf02e3eee817b09ee3def03ccc7517d",
   "apk": "",
-  "notes": "ממשק נקי בזמן משחק: הלוח גדול יותר, הסרגלים מתכווצים לפסים צרים | Clean in-match screen: bigger board, slim bars"
+  "notes": "קושי ליניארי, בוסים קשים יותר, מצלמה קבועה בזמן קרב, מחיר רמז, חתימת EDE Studio | Linear difficulty, tougher bosses, fixed camera in matches, hint price, EDE Studio signature"
 }
