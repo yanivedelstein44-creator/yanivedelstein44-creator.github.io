@@ -360,15 +360,16 @@ export class SceneManager {
   }
 
   /**
-   * בזמן קרב (focusFit) המצלמה נעולה במבט המשחק: בלי הזזה, סיבוב או זום באצבעות,
-   * כדי שגרירה על המסך לא תזיז את הלוח באמצע משחק. פנורמה (מהתפריט) משחררת.
+   * בזמן קרב (focusFit) המצלמה נעולה במבט המשחק: בלי הזזה ובלי סיבוב, כדי שגרירה על המסך לא תזיז
+   * או תסובב את הלוח באמצע משחק. צביטה לזום נשארת (רואים את האי, ונגיעה בלוח מחזירה למבט הקבוע).
+   * פנורמה (מהתפריט) משחררת הכול.
    */
   applyMatchLock() {
     const c = this.controls;
     if (!c) return;
     const lock = !!this.focusFit && !this.panoramaOn;
     c.enableRotate = !lock;
-    c.enableZoom = !lock;
+    c.enableZoom = true;
     if (lock) c.enablePan = false;
     else c.enablePan = !this.gestureBlocked && !this.panoramaOn;
   }
