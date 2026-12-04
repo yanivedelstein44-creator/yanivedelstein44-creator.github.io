@@ -84,6 +84,7 @@ export class GameApp {
     this.ui = new UI(this.root, this.handlers());
     this.sm = new SceneManager(document.getElementById('scene'), {
       getSafeArea: () => {
+        if (this.ui.focusOn) { const b = (this.ui.pbar?.offsetHeight || 64) + 6; return { top: this.ui.hud?.offsetHeight || 64, bottom: b, clear: b }; }
         const bottom = (this.ui.dock?.offsetHeight || 70) + 6;
         // שורת הפעולות (מרכז / צילום / רמז / כניעה) יושבת מעל הסרגל — הלוח לא יורד מתחתיה
         const a = this.ui.actions;
@@ -478,6 +479,19 @@ export class GameApp {
   }
 
   // ======================= HUD =======================
+  /**
+   * מצב משחק נקי (UI.setFocus): בזמן קרב — אחרי המהלך הראשון ועד התוצאה — הממשק מתכווץ לשני פסים צרים
+   * והמצלמה מתאימה את הלוח כולו (עם המסגרת) לרוחב המסך, בזווית קצת יותר מלמעלה.
+   * ביציאה (תוצאה) לא מזיזים מצלמה — מחוות הסיום שולטות בה; ההתאמה הבאה נעשית במשחק הבא.
+   */
+  updateFocus() {
+    const on = !!this.mode && this.game.ply > 0 && !this.game.result;
+    if (!this.ui.setFocus(on)) return;
+    this.sm.focusFit = on;
+    const sm = this.sm;
+    if (on && sm._fitted && !sm.animatingCamera && !sm.panoramaOn && !sm.overviewOn && !sm.freeLook) sm.toGameplay(0.6);
+  }
+
   refreshHud() {
     if (!this.ui) return;
     const id = this.islandId;
@@ -545,6 +559,7 @@ export class GameApp {
     this.ui.setClock('opp', this.game.clockLeft(op), showClock);
     this.ui.setStatus(status, check);
     this.refreshBadges();
+    this.updateFocus();
   }
 
   refreshBadges() { this.ui?.setShopBadge(this.economy.hasDailyBadge()); }

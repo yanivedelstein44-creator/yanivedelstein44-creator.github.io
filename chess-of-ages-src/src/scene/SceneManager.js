@@ -449,7 +449,8 @@ export class SceneManager {
     const P = (x, y, z) => new V3(x * sgn, y, z * sgn);
     // tight: המשבצות ממלאות את רוחב המסך קצה לקצה (המסגרת כמעט נחתכת) והדמויות לא מקטינות את הלוח
     const tight = this.fitTight !== false;
-    const B = tight ? 4.32 : 4.85;
+    // focusFit (בזמן קרב): המשבצות כמעט קצה לקצה, עם פס מסגרת דק בשני הצדדים — שום עמודה לא נחתכת
+    const B = this.focusFit ? 4.45 : tight ? 4.32 : 4.85;
     const board = [P(-B, 0.3, B), P(B, 0.3, B), P(-B, 0.3, -B), P(B, 0.3, -B)];
     const front = [P(-3.0, 0, 7.0), P(3.0, 0, 7.0)];
     // ראשי הכלים בשורה הרחוקה — שלא ייחתכו מתחת ללוח המידע (חשוב במסך לרוחב)
@@ -478,7 +479,7 @@ export class SceneManager {
       // אנכית: כל התמונה (עמדות + לוח) במרכז אם נכנסת; אחרת הלוח והעמדות הקדמיות מעוגנים לתחתית
       const lo = Math.min(fMin, bMin), hi = Math.max(kMax, bMax);
       let dy;
-      if (tight) dy = (bMin + bMax) / 2 - (yTop + yBot) / 2 - avail * (this.fitBias ?? 0.04); // הלוח במרכז הרצועה הפנויה (קצת למעלה — לדמויות הקרובות יותר מקום)
+      if (tight) dy = (bMin + bMax) / 2 - (yTop + yBot) / 2 - avail * (this.fitBias ?? (this.focusFit ? 0 : 0.04)); // הלוח במרכז הרצועה הפנויה (קצת למעלה — לדמויות הקרובות יותר מקום)
       if (tight) dy = Math.min(dy, bMin - yClear); // אבל אף פעם לא מתחת לשורת הפעולות
       else if (hi - lo <= avail * 0.98) dy = (lo + hi) / 2 - (yTop + yBot) / 2;
       else dy = Math.max(lo - (yBot + 0.01), bMax - (yTop - 0.02));

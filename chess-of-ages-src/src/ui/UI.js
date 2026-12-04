@@ -55,6 +55,7 @@ export class UI {
     this.root.querySelector('#hud')?.remove();
     this.root.querySelector('#dock')?.remove();
     this.root.querySelector('#actions')?.remove();
+    this.root.querySelector('#pbar')?.remove();
 
     this.gemsVal = h('span', { class: 'gv' }, '0');
     // תפריט נפתח: צלילים, אווירה, איים, פנורמה, הישגים והגדרות — כדי שהסרגל העליון יישאר נקי
@@ -66,6 +67,9 @@ export class UI {
     this.panoBtn.setAttribute('aria-checked', 'false');
     this.menu = h('div', { class: 'hud-menu glass', id: 'hud-menu', role: 'menu', 'aria-label': t('settings'), hidden: true },
       this.sfxBtn, this.ambBtn, this.panoBtn,
+      // בזמן משחק הסרגל התחתון מוסתר — המפה והבית זמינים מכאן
+      (() => { const b = menuItem('compass', t('map'), () => H.onMap()); b.classList.add('focus-only'); return b; })(),
+      (() => { const b = menuItem('home', t('home'), () => H.onHome()); b.classList.add('focus-only'); return b; })(),
       menuItem('trophy', t('achievements'), () => H.onAchievements?.()),
       menuItem('play', t('a11yCinema'), () => H.onCinema?.()),
       menuItem('cap', t('tutorial'), () => H.onTutorial?.()),
@@ -103,7 +107,7 @@ export class UI {
           this.muteBtn, this.menuBtn)),
       this.menu,
       h('div', { class: 'era-row' }, this.eraBadge, h('div', { class: 'era-info' }, this.eraTitleEl, this.progressEl, this.nextLabel)),
-      h('div', { class: 'players' }, this.cards.me.el, this.cards.opp.el),
+      this.playersEl = h('div', { class: 'players' }, this.cards.me.el, this.cards.opp.el),
       this.statusEl,
     );
 
@@ -124,7 +128,10 @@ export class UI {
     this.actions = h('div', { id: 'actions' }, ...Object.values(this.actBtns));
     // בוסט יהלומים כפולים: שעון קטן מתחת לסרגל העליון (מופיע רק כשהבוסט פעיל)
     this.boostPill = h('div', { class: 'boost-pill', role: 'status', hidden: true }, icon('gem', { size: 16 }), h('b', {}, 'x2'), this.boostLeftEl = h('span', {}));
-    this.root.append(this.hud, this.actions, this.dock, this.boostPill);
+    // מצב משחק (focus): הכרטיס שלך ושורת הפעולות יורדים לפס צר מתחת ללוח, והסרגל התחתון נעלם
+    this.pbar = h('div', { id: 'pbar', class: 'glass', role: 'group', 'aria-label': t('actions') });
+    this.root.append(this.hud, this.actions, this.dock, this.boostPill, this.pbar);
+    if (this.focusOn) { this.focusOn = false; this.setFocus(true); }
     this.toasts = this.root.querySelector('#toasts');
     // [a11y] the visual toasts sit in a labelled region (axe "region"); their text is announced through #sr-status
     this.toasts.setAttribute('role', 'region');
@@ -280,6 +287,25 @@ export class UI {
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+  }
+
+  /**
+   * מצב משחק נקי: בזמן קרב (אחרי המהלך הראשון ועד התוצאה) רק הלוח במרכז —
+   * למעלה פס צר עם היריב ותפריט, למטה פס צר עם הכרטיס שלך והפעולות. מחזיר true אם המצב השתנה.
+   */
+  setFocus(on) {
+    on = !!on;
+    if (on === !!this.focusOn) return false;
+    this.focusOn = on;
+    if (on) {
+      this.toggleMenu(false);
+      this.pbar.append(this.cards.me.el, this.actions);
+    } else {
+      this.playersEl.prepend(this.cards.me.el);
+      this.root.insertBefore(this.actions, this.dock);
+    }
+    this.root.classList.toggle('focus', on);
+    return true;
   }
 
   /** mode: 'ai' | 'local' | null */
