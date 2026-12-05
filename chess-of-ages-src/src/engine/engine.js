@@ -720,21 +720,30 @@ const engine = new Engine();
  * עומק, זמן, רעש וטעויות מכוונות משתנים בהדרגה.
  */
 /**
- * חוזק 0..1 → פרמטרים של המנוע, בעקומה ליניארית: כל אי קשה קצת יותר מהקודם, בלי קפיצות.
- * העומק עולה ליניארית מ-1 ל-8 (עומק שבור: ההסתברות לעומק הבא לפי השבר, בכל מהלך מחדש),
- * רעש וטעויות מכוונות יורדים ליניארית, וגם חיפוש השקט וספר הפתיחות נכנסים בהדרגה.
+ * חוזק 0..1 → פרמטרים של המנוע. שני קטעים ליניאריים:
+ * 1. "אזור המתחילים" (חוזק עד 0.1, בערך איים 1–10): הבוט חושב רק מהלך אחד קדימה, בלי חיפוש שקט ובלי ספר
+ *    פתיחות, וטועה הרבה — 40% מהלכים אקראיים באי 1, יורד ל-22%. כך מתחיל אמיתי מנצח כבר בהתחלה
+ *    (מחקר: גם עומק 1 בלי טעויות קשה למתחילים; הבוט הכי חלש ב-chess.com, Martin, מפשל כל הזמן).
+ * 2. מאי 11 עד 99: עלייה ליניארית — עומק מ-1 עד 8 (עומק שבור, מוגרל בכל מהלך), רעש וטעויות יורדים,
+ *    חיפוש השקט וספר הפתיחות נכנסים בהדרגה.
  */
+const BEGIN = 0.1;
 export function levelFromStrength(s) {
   const x = Math.max(0, Math.min(1, s));
-  const d = 1 + 7 * x;
+  if (x < BEGIN) {
+    const f = x / BEGIN;
+    return { maxDepth: 1, timeMs: 300, noise: Math.round(260 - 110 * f), quiescence: false, blunder: 0.4 - 0.18 * f, book: false };
+  }
+  const y = (x - BEGIN) / (1 - BEGIN);
+  const d = 1 + 7 * y;
   const maxDepth = x >= 0.97 ? 40 : Math.floor(d) + (Math.random() < d - Math.floor(d) ? 1 : 0);
   return {
     maxDepth,
     timeMs: Math.round(300 + x * 2300),
-    noise: Math.round(150 * (1 - x)),
-    quiescence: Math.random() < Math.min(1, 0.2 + x / 0.3),
-    blunder: 0.22 * Math.max(0, 1 - x / 0.6),
-    book: Math.random() < Math.min(1, x / 0.4),
+    noise: Math.round(150 * (1 - y)),
+    quiescence: Math.random() < Math.min(1, 0.2 + y / 0.3),
+    blunder: 0.22 * Math.max(0, 1 - y / 0.55),
+    book: Math.random() < Math.min(1, y / 0.4),
   };
 }
 
