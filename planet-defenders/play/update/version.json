@@ -1,11 +1,11 @@
 {
- "build": 10210,
- "version": "1.2.10",
+ "build": 10211,
+ "version": "1.2.11",
  "file": "game.html",
- "sha256": "30979e212d666ace7c82a6ee1f4bffd922ce506465cab330b6ed5f8706da9112",
- "size": 8454755,
- "notes": "גרסה 1.2.10: כוכב הינשוף של EDE Studio עבר ללב הגלקסיה, בין הטבעת השנייה לשלישית, ובגודל קטן יותר.",
- "date": "2026-12-05T12:49:22.690Z",
+ "sha256": "a1192ba3f49fc4f83c8eb12d88b0a330ce8aed5787ff3d6c7d2d8dbda98aebb1",
+ "size": 8454757,
+ "notes": "גרסה 1.2.11: כוכב הינשוף של EDE Studio קטן עוד קצת.",
+ "date": "2026-12-05T12:53:44.466Z",
  "playVersionCode": 1020300,
  "minPlay": 1020300
 }
