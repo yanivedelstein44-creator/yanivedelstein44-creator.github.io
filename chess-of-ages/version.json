@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.19",
-  "build": "1.6.19-1796440158155",
-  "buildTime": 1796440158155,
-  "date": "2026-12-05T03:09:18.155Z",
+  "version": "1.6.20",
+  "build": "1.6.20-1796445433469",
+  "buildTime": 1796445433469,
+  "date": "2026-12-05T04:37:13.469Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.19-1796440158155.zip",
-  "checksum": "6d1380b34d5f18d6e072276bd3725ab92e5ccc0a2cbc62ed6219d3fa7c6292d2",
+  "bundle": "update/bundle-1.6.20-1796445433469.zip",
+  "checksum": "a036272a4d157a81f0d9519a3c5e07d3b54cc4d3c8bca1478e03320d663188d4",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "אווטארים אנושיים ואיים עם צורה משלהם במפה | Human-looking avatars and uniquely shaped islands on the map"
+  "notes": "איים נפתחים לפי הסדר, וי ירוק על איים שניצחת וכתר זהב מעל איי הבוס | Islands open in order, green check on conquered islands, gold crown over boss islands"
 }
