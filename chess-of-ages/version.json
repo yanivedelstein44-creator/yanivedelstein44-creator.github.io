@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.21",
-  "build": "1.6.21-1796446264194",
-  "buildTime": 1796446264194,
-  "date": "2026-12-05T04:51:04.194Z",
+  "version": "1.6.22",
+  "build": "1.6.22-1796446984886",
+  "buildTime": 1796446984886,
+  "date": "2026-12-05T05:03:04.886Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.21-1796446264194.zip",
-  "checksum": "69fe461983661a1f2da6e32c029ab53a54807fa9f65bc26e574abd3686ab4709",
+  "bundle": "update/bundle-1.6.22-1796446984886.zip",
+  "checksum": "f8061391bb4f3a3f15270c49f3bf4a42630f44bbb8c84e0ac54dcca825ab5876",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "מפה: כוכבים, דגלים ויהלומים בשורה אחת, והכרטיס נפתח רק בנגיעה באי | Map: one-row header, island card opens only when you tap an island"
+  "notes": "התחלה קלה יותר: איים 1–10 מתאימים למתחילים, ומשם הקושי עולה בהדרגה | Gentler start: islands 1–10 suit beginners, then difficulty rises gradually"
 }
