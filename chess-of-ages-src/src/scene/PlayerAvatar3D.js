@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
+import { HUMAN, buildHumanBody } from './HumanBody.js';
 import { mesh, G, glowTexture, flameTexture, drawnTexture, rand, TAU, addCharacterRim, contactShadow } from './kit.js';
 
 const std = (color, rough = 0.6, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
@@ -319,6 +320,7 @@ export class PlayerAvatar3D {
   }
 
   buildBody() {
+    if (HUMAN.on) { buildHumanBody(this, { glowTexture }); return; } // גוף אנושי — מאחורי דגל כבוי (הדמיה)
     const b = new THREE.Group();
     this.body = b;
     this.group.add(b);
@@ -388,6 +390,8 @@ export class PlayerAvatar3D {
     this.skinMat.color.setHex(look.skin ?? 0xd9a77a);
     this.hairMat.color.setHex(look.hair ?? 0x3a2418);
     this.clothMat.color.setHex(look.cloth ?? 0x3a3448);
+    // תסרוקת (בגוף האנושי): look.style, או לפי צבע השיער — כך לכל בוט תסרוקת קבועה משלו
+    if (this.hairStyles) { const st = look.style ?? (look.hair == null ? 0 : ((look.hair >> 3) + (look.skin ?? 0)) % 3); this.hairStyles.forEach((m, i) => { if (m) m.visible = i === st; }); }
   }
 
   /** loadout: {head, armor, weapon, aura}; instant = בלי אנימציה (לתמונות ממוזערות) */

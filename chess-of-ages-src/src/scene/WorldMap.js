@@ -66,15 +66,60 @@ function standOf(id) { const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPre
 function inDir(id) { const d = isPremium(id) ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
-function islandGeo() {
-  const base = new THREE.CylinderGeometry(1.25, 1.55, 0.6, 9, 1);
-  base.translate(0, -0.1, 0);
-  const p = base.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const n = Math.sin(x * 3.1) * 0.08 + Math.cos(z * 2.7) * 0.08; p.setX(i, x * (1 + n)); p.setZ(i, z * (1 - n)); }
-  base.computeVertexNormals();
-  const top = new THREE.SphereGeometry(1.08, 9, 5, 0, TAU, 0, Math.PI / 2.4);
-  top.scale(1, 0.32, 1);
-  top.translate(0, 0.18, 0);
+/**
+ * צורת האי במפה: קו חוף אורגני (רעש על הרדיוס), חוף משופע וגבעות עשב רכות עם כתמי גוון —
+ * במקום גליל ומשושה. לכל אי צורה משלו (לפי המספר שלו). כל האיים ממוזגים לשתי רשתות (חוף, עשב),
+ * כך שזה עולה 2 קריאות ציור בלבד. הצבעים: גוון האי × הצללה של הקודקוד (רטוב/יבש, כתמים).
+ */
+function islandGeo(id = 0) {
+  const seed = 1.7 + id * 2.39996;
+  const amp = [0.1 + ((id * 7) % 5) * 0.025, 0.05 + ((id * 11) % 4) * 0.02, 0.03 + ((id * 13) % 3) * 0.015]; // לכל אי קו חוף משלו
+  const lobes = [2 + (id % 3), 4 + ((id >> 1) % 3), 7 + (id % 4)];
+  const SEG = 56;
+  const coast = (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7));
+  // ---- בסיס: סלע תת-ימי → חוף רטוב → חוף יבש ----
+  const rings = [[1.16, -0.42, 0.42], [1.07, -0.2, 0.58], [1.0, -0.02, 0.8], [0.95, 0.08, 1.0], [0.88, 0.14, 1.04]]; // [קנה מידה, גובה, בהירות]
+  const pos = [], col = [], idx = [];
+  for (let r = 0; r < rings.length; r++) {
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * TAU, R = coast(a) * rings[r][0];
+      pos.push(Math.cos(a) * R, rings[r][1] - 0.04 * Math.sin(a * 4 + seed) * (r < 2 ? 1 : 0), Math.sin(a) * R);
+      const k = rings[r][2] * (0.94 + 0.06 * Math.sin(a * 7 + seed));
+      col.push(k, k, k);
+    }
+  }
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < SEG; i++) {
+    const a = r * SEG + i, b = r * SEG + ((i + 1) % SEG), c2 = a + SEG, d = b + SEG;
+    idx.push(a, c2, b, b, c2, d);
+  }
+  const base = new THREE.BufferGeometry();
+  base.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  base.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  base.setIndex(idx); base.computeVertexNormals();
+  // ---- עשב: דיסקה שעוקבת אחרי קו החוף, עם גבעות רכות וכתמים בהירים/כהים ----
+  const RR = 7, tp = [], tc = [], ti = [];
+  tp.push(0, 0.44, 0); tc.push(1, 1, 1);
+  for (let r = 1; r <= RR; r++) {
+    const f = r / RR;
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * TAU, R = coast(a) * 0.86 * f;
+      const x = Math.cos(a) * R, z = Math.sin(a) * R;
+      const hill = 0.07 * Math.sin(x * 2.3 + seed) * Math.cos(z * 1.9 - seed) + 0.05 * Math.sin(x * 4.1 - z * 3.3 + seed);
+      const y = 0.13 + (0.31 + hill) * (1 - f * f) + (f > 0.96 ? -0.02 : 0);
+      tp.push(x, y, z);
+      const k = 0.86 + 0.16 * Math.sin(x * 3.7 + z * 2.9 + seed) * Math.cos(z * 4.3 - seed) + hill * 0.8 - f * 0.06;
+      tc.push(k, k * 1.01, k * 0.96);
+    }
+  }
+  for (let i = 0; i < SEG; i++) ti.push(0, 1 + ((i + 1) % SEG), 1 + i);
+  for (let r = 1; r < RR; r++) for (let i = 0; i < SEG; i++) {
+    const a = 1 + (r - 1) * SEG + i, b = 1 + (r - 1) * SEG + ((i + 1) % SEG), c2 = a + SEG, d = b + SEG;
+    ti.push(a, b, c2, b, d, c2);
+  }
+  const top = new THREE.BufferGeometry();
+  top.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
+  top.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
+  top.setIndex(ti); top.computeVertexNormals();
   return { base, top };
 }
 
@@ -213,24 +258,48 @@ export class WorldMap {
     this.water.rotation.x = -Math.PI / 2; this.water.position.y = -0.25;
     scene.add(this.water);
 
-    const { base, top } = islandGeo();
+    // לכל אי צורה משלו; כל האיים ממוזגים לשתי רשתות (חוף ועשב) — 2 קריאות ציור
     const N = ISLAND_COUNT;
-    this.baseMesh = new THREE.InstancedMesh(base, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), N);
-    this.topMesh = new THREE.InstancedMesh(top, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), N);
     this.positions = [];
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), c = new THREE.Color();
+    this.islandRange = []; // id → { base: [from, count], top: [from, count] } בקודקודים — לצביעה מחדש
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
+    const geos = { base: [], top: [] }, offs = { base: 0, top: 0 };
     for (let id = 1; id <= N; id++) {
       const pos = islandPos(id);
       this.positions[id] = pos;
       const sc = islandScale(id);
+      const sx = 0.9 + ((id * 29) % 9) * 0.025, sz = 0.9 + ((id * 41) % 9) * 0.025; // מתיחה קלה שונה לכל אי
       q.setFromAxisAngle(new V3(0, 1, 0), id * 1.7);
-      m4.compose(pos, q, s.set(sc, sc * (id === HUB_ID ? 0.8 : 1), sc));
-      this.baseMesh.setMatrixAt(id - 1, m4);
-      this.topMesh.setMatrixAt(id - 1, m4);
-      const [sand, grass] = islandColors(id);
-      this.baseMesh.setColorAt(id - 1, c.setHex(sand));
-      this.topMesh.setColorAt(id - 1, c.setHex(grass));
+      m4.compose(pos, q, s.set(sc * sx, sc * (id === HUB_ID ? 0.8 : 1), sc * sz));
+      const g = islandGeo(id);
+      this.islandRange[id] = {};
+      for (const k of ['base', 'top']) {
+        const geo = g[k].applyMatrix4(m4);
+        geo.setAttribute('shade', geo.getAttribute('color').clone());
+        this.islandRange[id][k] = [offs[k], geo.attributes.position.count];
+        offs[k] += geo.attributes.position.count;
+        geos[k].push(geo);
+      }
     }
+    this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), new THREE.MeshStandardMaterial({ roughness: 0.92, vertexColors: true }));
+    this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), new THREE.MeshStandardMaterial({ roughness: 0.88, vertexColors: true }));
+    // מאיזה אי כל משולש (לבחירה בנגיעה)
+    for (const k of ['base', 'top']) {
+      const mesh = k === 'base' ? this.baseMesh : this.topMesh, idx = mesh.geometry.index, triId = new Uint16Array(idx.count / 3);
+      const vId = new Uint16Array(mesh.geometry.attributes.position.count);
+      for (let id = 1; id <= N; id++) { const [from, cnt] = this.islandRange[id][k]; vId.fill(id, from, from + cnt); }
+      for (let t = 0; t < triId.length; t++) triId[t] = vId[idx.getX(t * 3)];
+      mesh.userData.triId = triId;
+    }
+    this.paintIsland = (id, sand, grass) => {
+      for (const [k, hex] of [['base', sand], ['top', grass]]) {
+        const geo = (k === 'base' ? this.baseMesh : this.topMesh).geometry, col = geo.attributes.color, sh = geo.attributes.shade, [from, cnt] = this.islandRange[id][k];
+        for (let v = from; v < from + cnt; v++) col.setXYZ(v, sh.getX(v) * hex.r, sh.getY(v) * hex.g, sh.getZ(v) * hex.b);
+        col.needsUpdate = true;
+      }
+    };
+    const cs = new THREE.Color(), cg = new THREE.Color();
+    for (let id = 1; id <= N; id++) { const [sand, grass] = islandColors(id); this.paintIsland(id, cs.setHex(sand), cg.setHex(grass)); }
     scene.add(this.baseMesh, this.topMesh);
     this.buildFoam();
     this.buildProps();
@@ -737,7 +806,7 @@ export class WorldMap {
   /** מצב: צבעי איים, דגלי כיבוש, פיראטים, ערפל על איים נעולים, שביל זהב */
   refresh() {
     const pr = this.app.progression;
-    const c = new THREE.Color(), dim = new THREE.Color(0x2a3442);
+    const c = new THREE.Color(), c2 = new THREE.Color(), dim = new THREE.Color(0x2a3442);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), v = new V3();
     let f = 0, pf = 0, fog = 0;
     const goldFog = new THREE.Color(0xffd36a), whiteFog = new THREE.Color(0xffffff);
@@ -746,8 +815,7 @@ export class WorldMap {
     for (let id = 1; id <= ISLAND_COUNT; id++) {
       const [sand, grass] = islandColors(id);
       const locked = pr.needsFullGame(id) || (pr.isUnlocked ? !pr.isUnlocked(id) : false);
-      this.baseMesh.setColorAt(id - 1, c.setHex(sand).lerp(dim, locked ? 0.45 : 0));
-      this.topMesh.setColorAt(id - 1, c.setHex(grass).lerp(dim, locked ? 0.5 : 0));
+      this.paintIsland(id, c.setHex(sand).lerp(dim, locked ? 0.45 : 0), c2.setHex(grass).lerp(dim, locked ? 0.5 : 0));
       const p = this.positions[id];
       // אי שניצחת: דגל לבן תמיד (הבוט נכנע); אם פיראטי הזמן נחתו עליו — גם דגל שחור בצד השני
       if (id !== HUB_ID && pr.isConquered(id)) {
@@ -772,8 +840,6 @@ export class WorldMap {
     this.pirateFlags.count = pf; this.pirateFlags.instanceMatrix.needsUpdate = true;
     this.fogPuffs.count = fog; this.fogPuffs.instanceMatrix.needsUpdate = true;
     if (this.fogPuffs.instanceColor) this.fogPuffs.instanceColor.needsUpdate = true;
-    this.baseMesh.instanceColor.needsUpdate = true;
-    this.topMesh.instanceColor.needsUpdate = true;
     const gold = new THREE.Color(0xffd36a), grey = new THREE.Color(0x6a7486);
     this.updateRibbon();
     const nxL = pr.frontier() || 2;
@@ -1015,7 +1081,7 @@ export class WorldMap {
 
   pickIsland(cx, cy) {
     const hit = this.ray(cx, cy).intersectObjects([this.baseMesh, this.topMesh, ...this.labels], false)[0];
-    if (hit) return hit.object.isSprite ? hit.object.userData.id : hit.instanceId + 1;
+    if (hit) return hit.object.isSprite ? hit.object.userData.id : hit.object.userData.triId[hit.faceIndex];
     const g = this.groundAt(cx, cy);
     let best = null, bd = 2.8;
     for (let id = 1; id <= ISLAND_COUNT; id++) { const dd = this.positions[id].distanceTo(g); if (dd < bd) { bd = dd; best = id; } }
