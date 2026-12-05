@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.22",
-  "build": "1.6.22-1796446984886",
-  "buildTime": 1796446984886,
-  "date": "2026-12-05T05:03:04.886Z",
+  "version": "1.6.23",
+  "build": "1.6.23-1796447295311",
+  "buildTime": 1796447295311,
+  "date": "2026-12-05T05:08:15.311Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.22-1796446984886.zip",
-  "checksum": "f8061391bb4f3a3f15270c49f3bf4a42630f44bbb8c84e0ac54dcca825ab5876",
+  "bundle": "update/bundle-1.6.23-1796447295311.zip",
+  "checksum": "66ee4707073ca188cf03b60890ea5b57d3c850aa3456aee2aa5a1843fa5fa9d3",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "התחלה קלה יותר: איים 1–10 מתאימים למתחילים, ומשם הקושי עולה בהדרגה | Gentler start: islands 1–10 suit beginners, then difficulty rises gradually"
+  "notes": "איי הפרימיום מתחילים ברמה נוחה (כמו אי 15) ועולים בהדרגה | Premium islands start at a friendly level (like island 15) and rise gradually"
 }
