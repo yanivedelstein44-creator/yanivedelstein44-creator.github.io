@@ -45,6 +45,7 @@ export function buildMapUi(app, map) {
     if (id === HUB_ID) app.travelTo(id, { battle: false, overview: true });
     else app.travelTo(id);
   };
+  map.onDeselect = () => { card.hidden = true; };
   map.onSelect = (id) => {
     const d = islandDef(id);
     const b = d.bot;

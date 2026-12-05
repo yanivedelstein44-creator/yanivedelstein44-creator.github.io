@@ -1088,9 +1088,10 @@ export class WorldMap {
   pickIsland(cx, cy) {
     const hit = this.ray(cx, cy).intersectObjects([this.baseMesh, this.topMesh, ...this.labels], false)[0];
     if (hit) return hit.object.isSprite ? hit.object.userData.id : hit.object.userData.triId[hit.faceIndex];
+    // נגיעה במים ליד החוף עדיין בוחרת את האי, אבל נגיעה במים פתוחים לא בוחרת כלום
     const g = this.groundAt(cx, cy);
-    let best = null, bd = 2.8;
-    for (let id = 1; id <= ISLAND_COUNT; id++) { const dd = this.positions[id].distanceTo(g); if (dd < bd) { bd = dd; best = id; } }
+    let best = null, bd = Infinity;
+    for (let id = 1; id <= ISLAND_COUNT; id++) { const dd = this.positions[id].distanceTo(g); if (dd < 1.75 * islandScale(id) && dd < bd) { bd = dd; best = id; } }
     return best;
   }
 
@@ -1138,7 +1139,7 @@ export class WorldMap {
           if (lt && now - lt.t < 420 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 45) { this.lastTap = null; this.onEnter?.(lt.id); }
           else {
             const id = this.pickIsland(e.clientX, e.clientY);
-            if (id) { this.select(id); this.lastTap = { id, t: now, x: e.clientX, y: e.clientY }; } else this.lastTap = null;
+            if (id) { this.select(id); this.lastTap = { id, t: now, x: e.clientX, y: e.clientY }; } else { this.lastTap = null; this.deselect(); }
           }
         }
       }
@@ -1170,6 +1171,14 @@ export class WorldMap {
   }
 
   /** בחירת אי: המצלמה עפה אליו + כרטיס */
+  /** נגיעה במקום שאינו אי: הכרטיס הגדול נסגר (הוא נפתח רק בנגיעה באי) */
+  deselect() {
+    if (!this.selected) return;
+    this.selected = null;
+    this.selRing.visible = false;
+    this.onDeselect?.();
+  }
+
   select(id, { fly = true } = {}) {
     if (!id || this.flight) return;
     this.selected = id;
