@@ -53,8 +53,18 @@ export class Progression {
     for (let i = 1; i <= ISLAND_COUNT; i++) if (!set.has(i)) return i;
     return null;
   }
-  /** אין חסימות שלבים — כל אי פתוח */
-  isUnlocked() { return true; }
+  /**
+   * איים רגילים נפתחים לפי הסדר: פתוחים כל האיים עד האי שאחרי הגבוה ביותר שניצחת
+   * (אי אפשר לדלג מאי 1 לאי 80). אי שכבר ניצחת או ביקרת בו לא נסגר לעולם.
+   * איי הפרימיום (מ-PREMIUM_FIRST) והאי המרכזי תמיד פתוחים (בכפוף לקניית המשחק המלא).
+   */
+  isUnlocked(id) {
+    if (id === HUB_ID || id >= PREMIUM_FIRST) return true;
+    if (this.isConquered(id) || this.isVisited(id)) return true;
+    let top = HUB_ID;
+    for (const c of this.isl.conquered) if (c < PREMIUM_FIRST && c > top) top = c;
+    return id <= top + 1;
+  }
   needsFullGame(id) { return id > FREE_ISLANDS && !this.economy.ownsFullGame(); }
   canPlay(id) { return !this.needsFullGame(id); }
 

@@ -637,11 +637,18 @@ export class WorldMap {
     this.scene.add(this.selRing);
   }
 
+  /** תווית מספר האי. אי שניצחת: ירוקה עם וי — כדי שיהיה ברור מה כבר נכבש ומה עוד לא */
+  islandLabelTex(id, won) {
+    const boss = isBoss(id);
+    if (won && id !== HUB_ID) return labelTexture(String(id), { bg: 'rgba(22,112,64,0.92)', fg: '#ffffff', w: 112, ic: 'check' });
+    return labelTexture(String(id), { bg: boss ? 'rgba(90,40,10,0.85)' : 'rgba(12,8,24,0.78)', w: id === HUB_ID || boss ? 112 : 84, ic: id === HUB_ID ? 'home' : boss ? 'crown' : null });
+  }
+
   buildLabels() {
     this.labels = [];
     for (let id = 1; id <= ISLAND_COUNT; id++) {
       const boss = isBoss(id);
-      const tex = labelTexture(String(id), { bg: boss ? 'rgba(90,40,10,0.85)' : 'rgba(12,8,24,0.78)', w: id === HUB_ID || boss ? 112 : 84, ic: id === HUB_ID ? 'home' : boss ? 'crown' : null });
+      const tex = this.islandLabelTex(id, false);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
       const p = this.positions[id];
       const prem = isPremium(id);
@@ -817,6 +824,13 @@ export class WorldMap {
       const locked = pr.needsFullGame(id) || (pr.isUnlocked ? !pr.isUnlocked(id) : false);
       this.paintIsland(id, c.setHex(sand).lerp(dim, locked ? 0.45 : 0), c2.setHex(grass).lerp(dim, locked ? 0.5 : 0));
       const p = this.positions[id];
+      // תווית ירוקה עם וי לאי שניצחת (מתחלפת רק כשהמצב משתנה)
+      const won = id !== HUB_ID && pr.isConquered(id), sp = this.labels?.[id - 1];
+      if (sp && sp.userData.won !== won) {
+        sp.userData.won = won;
+        const old = sp.material.map; sp.material.map = this.islandLabelTex(id, won); sp.material.needsUpdate = true; old?.dispose();
+        if (!isPremium(id) && id !== HUB_ID) sp.scale.x = won || isBoss(id) ? 2.1 : 1.6;
+      }
       // אי שניצחת: דגל לבן תמיד (הבוט נכנע); אם פיראטי הזמן נחתו עליו — גם דגל שחור בצד השני
       if (id !== HUB_ID && pr.isConquered(id)) {
         this.flags.setMatrixAt(f++, m4.makeTranslation(p.x + 0.5, 0.2, p.z - 0.72));
@@ -848,15 +862,11 @@ export class WorldMap {
     const nx = pr.frontier();
     this.nextRing.visible = !!nx && nx !== cur;
     if (nx) this.nextRing.position.copy(this.positions[nx]).setY(0.12);
-    // הילת הבוט: איים שביקרת בהם ועוד לא כבשת (חוץ מהאי שאתה עליו, מהאי הבא ומיעד הטיסה)
+    // כתר זהב מרחף מעל כל אי בוס שעוד לא ניצחת (במקום ההילה האדומה של "הבוט עדיין שולט", שהוסרה)
     this.auraIds = [];
-    for (let id = 1; id <= ISLAND_COUNT; id++) if (pr.botRules?.(id) && id !== cur && id !== nx && id !== this.auraSkip) this.auraIds.push(id);
-    this.auraIds.forEach((id, i) => {
-      const sc = islandScale(id), p = this.positions[id];
-      this.auraWall.setMatrixAt(i, m4.compose(v.set(p.x, -0.2, p.z), q.identity(), s.set(1.68 * sc, 1.25 * sc, 1.68 * sc)));
-    });
-    for (const a of [this.auraWall, this.auraRing, this.auraCrown]) a.count = this.auraIds.length;
-    this.auraWall.instanceMatrix.needsUpdate = true;
+    for (let id = 1; id <= ISLAND_COUNT; id++) if (isBoss(id) && !pr.isConquered(id) && id !== this.auraSkip) this.auraIds.push(id);
+    this.auraWall.count = 0; this.auraRing.count = 0;
+    this.auraCrown.count = this.auraIds.length;
     this.updateAuras(0, this.time || 0);
     // בטיסה ובסרטי הקולנוע: בלי מספרי איים ובלי טבעת "האי הבא"
     if (this.flight || this.filmMode) { this.labels?.forEach((l) => { l.visible = false; }); this.nextRing.visible = false; }
@@ -884,7 +894,8 @@ export class WorldMap {
     this.auraWall = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ map: wallTex, color: 0xff2a5a, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), N);
     const parts = [new THREE.CylinderGeometry(0.3, 0.26, 0.2, 10, 1).translate(0, 0.1, 0)];
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; parts.push(new THREE.ConeGeometry(0.075, 0.24, 4).translate(Math.sin(a) * 0.27, 0.32, Math.cos(a) * 0.27)); }
-    this.auraCrown = new THREE.InstancedMesh(mergeGeometries(parts, false), new THREE.MeshStandardMaterial({ color: 0xd8283a, emissive: 0x8a0a1c, emissiveIntensity: 0.9, metalness: 0.35, roughness: 0.35, flatShading: true }), N);
+    parts.push(new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.1, 0.29)); // אבן חן קדמית
+    this.auraCrown = new THREE.InstancedMesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false), new THREE.MeshStandardMaterial({ color: 0xffcc4d, emissive: 0xb07a18, emissiveIntensity: 0.85, metalness: 0.45, roughness: 0.35, flatShading: true }), N);
     for (const m of [this.auraRing, this.auraWall, this.auraCrown]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
     this.auraIds = [];
   }
@@ -894,23 +905,18 @@ export class WorldMap {
     if (this.filmMode && this.auraCrown?.count) for (const a of [this.auraWall, this.auraRing, this.auraCrown]) a.count = 0; // הסרט: בלי הילות (כמו בלי ערפל)
     if (!this.auraIds?.length || this.filmMode) return;
     const pulse = 0.5 + 0.5 * Math.sin(tt * 2.4);
-    this.auraRing.material.opacity = 0.62 + 0.33 * pulse;
-    this.auraWall.material.opacity = 0.42 + 0.28 * pulse;
-    this.auraWall.material.map.offset.x = (tt * 0.05) % 1;
-    // גצים אדומים שעולים משפת האי
+    // נצנוצי זהב קטנים סביב כתר הבוס
     this.auraAcc = (this.auraAcc || 0) + dt;
-    while (this.auraAcc > 0.11) {
-      this.auraAcc -= 0.11;
+    while (this.auraAcc > 0.22) {
+      this.auraAcc -= 0.22;
       const id = this.auraIds[(this.auraTurn = ((this.auraTurn || 0) + 1) % this.auraIds.length)], p = this.positions[id], sc = islandScale(id);
-      this.fx.add.emit({ count: 1, pos: [p.x, 0.05, p.z], ring: [1.45 * sc, 1.7 * sc], vel: [0, 1.1, 0], velSpread: [0.12, 0.35, 0.12], color: [0xff3a6a, 0xff8ab0, 0xffc8d6], size: [0.07, 0.15], life: [0.9, 1.5] });
+      this.fx.add.emit({ count: 1, pos: [p.x, 1.3 * sc + 0.5, p.z], ring: [0.25, 0.45], vel: [0, 0.35, 0], velSpread: [0.15, 0.15, 0.15], color: [0xffe08a, 0xfff2c4, 0xf2c14a], size: [0.05, 0.1], life: [0.6, 1.1] });
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), v = new V3(), up = new V3(0, 1, 0);
     this.auraIds.forEach((id, i) => {
       const sc = islandScale(id), p = this.positions[id], k = 4.9 * sc * (1 + pulse * 0.07);
-      this.auraRing.setMatrixAt(i, m4.compose(v.set(p.x, -0.17, p.z), q.identity(), s.set(k, 1, k)));
       this.auraCrown.setMatrixAt(i, m4.compose(v.set(p.x, 1.3 * sc + 0.42 + Math.sin(tt * 1.7 + id) * 0.09, p.z), q.setFromAxisAngle(up, tt * 0.9 + id), s.setScalar(1.35 * Math.max(0.8, sc))));
     });
-    this.auraRing.instanceMatrix.needsUpdate = true;
     this.auraCrown.instanceMatrix.needsUpdate = true;
   }
 
