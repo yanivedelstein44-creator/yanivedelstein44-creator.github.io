@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.18",
-  "build": "1.6.18-1796424876836",
-  "buildTime": 1796424876836,
-  "date": "2026-12-04T22:54:36.836Z",
+  "version": "1.6.19",
+  "build": "1.6.19-1796440158155",
+  "buildTime": 1796440158155,
+  "date": "2026-12-05T03:09:18.155Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.18-1796424876836.zip",
-  "checksum": "2bf8dc3fe7816ccd90569cd2c4bd0479993686cb77cc8c256cea84408ada6e35",
+  "bundle": "update/bundle-1.6.19-1796440158155.zip",
+  "checksum": "6d1380b34d5f18d6e072276bd3725ab92e5ccc0a2cbc62ed6219d3fa7c6292d2",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "צביטה לזום חזרה בזמן קרב (הזזה וסיבוב נשארים נעולים) | Pinch zoom is back during matches (pan and rotate stay locked)"
+  "notes": "אווטארים אנושיים ואיים עם צורה משלהם במפה | Human-looking avatars and uniquely shaped islands on the map"
 }
