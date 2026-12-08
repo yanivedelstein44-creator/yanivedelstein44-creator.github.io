@@ -1,0 +1,13 @@
+/* DrawingPop testers page (test.html): steps, trailer and the call buttons, in the colors of legal.css (paper, ink, sun, pink). */
+ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 16px 0; display: grid; gap: 12px; }
+ol.steps > li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; padding-inline-start: 62px; }
+ol.steps > li::before { content: counter(step); position: absolute; inset-inline-start: 16px; top: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--sun); color: var(--ink); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+ol.steps .step-title { font-size: 18px; margin: 2px 0 4px; padding: 0; border: 0; }
+ol.steps p { margin: 0 0 10px; }
+a.step-btn { display: inline-block; min-height: 44px; padding: 10px 20px; border-radius: 999px; background: var(--pink); color: #fff; font-weight: 800; text-decoration: none; }
+a.step-btn:hover { background: #A0144B; }
+a.step-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+figure.trailer { margin: 18px 0 22px; }
+figure.trailer video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #2A1840; box-shadow: 0 6px 22px rgba(0,0,0,0.18); }
+figure.trailer figcaption { margin-top: 8px; font-size: 0.92em; opacity: 0.9; text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
