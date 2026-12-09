@@ -14,11 +14,16 @@
 <link rel="alternate" hreflang="he" href="../">
 <link rel="alternate" hreflang="en" href="./">
 <link rel="preload" href="../fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../css/site.css?v=20261209b">
-<script src="../js/site.js" defer></script>
+<link rel="stylesheet" href="../css/site.css?v=20261209c">
+<script src="../js/site.js?v=20261209c" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="iab" id="iab" role="alert" hidden>
+  <b>This page opened inside Facebook or Instagram</b>
+  <span>To join the test, open it in Chrome, which is signed in to your Google account: tap ⋮ at the top and choose "Open in browser".</span>
+  <a class="iab-btn" id="iab-open" href="#">Open in Chrome</a>
+</div>
 
 <header class="hero on-dark">
   <div class="wrap topbar">
@@ -31,14 +36,24 @@
       <img class="hero-logo" src="../assets/logo-en.png" width="600" height="180" alt="DrawingPop">
       <h1>Your child colors a page. Then the drawing gets up and plays.</h1>
       <p class="lead">DrawingPop is a coloring book for kids from age 2. Color a flat page, tap "Dream world", and the picture lifts off the paper as a 3D creature in exactly the colors your child chose. It hops, dances and explores a little world of its own.</p>
+      <section class="join" id="join" aria-labelledby="join-h">
+        <h2 id="join-h">Join the test on Google Play</h2>
+        <p class="join-lead">The game is on its way to Google Play, and we are looking for testers with an Android phone. Three steps, on the phone, with the same Google (Gmail) account that is signed in to it:</p>
+        <ol class="join-steps">
+          <li><a class="step-go" href="https://groups.google.com/g/drawingpop-testers"><b class="num">1</b><span>Join the testers group</span></a><small>Tap Join group. If it says you don't have permission to see the content, that's fine: go on to step 2.</small></li>
+          <li><a class="step-go" href="https://play.google.com/apps/testing/com.edestudio.drawingpop"><b class="num">2</b><span>Become a tester</span></a><small>Tap Become a tester. If it says you can't join yet, wait a minute and open it again.</small></li>
+          <li><a class="step-go" href="https://play.google.com/store/apps/details?id=com.edestudio.drawingpop"><b class="num">3</b><span>Install from Google Play</span></a><small>If it says "Item not found", wait a little and try again.</small></li>
+        </ol>
+        <p class="join-note"><b>One request:</b> keep the game installed for <b>14 days</b> and open it now and then. Google needs this before the game opens to everyone.</p>
+        <p class="join-more"><a href="../test.html">The full explanation of the test</a></p>
+        <p class="join-size">Free to download · Optional in-app purchases · Hebrew and English</p>
+      </section>
       <ul class="chips" aria-label="At a glance">
         <li>Ages 2 and up</li>
         <li>No reading needed</li>
         <li>Works offline</li>
         <li>No ads</li>
       </ul>
-      <p class="soon"><strong>Coming soon to Google Play</strong><span class="iap">Includes in-app purchases</span></p>
-      <p class="join-test"><a href="../test.html">Want to play before everyone else? Join the Google Play test</a></p>
     </div>
     <div class="hero-art">
       <img src="../assets/trailer-image-en.jpg" width="900" height="900" alt="What is in the game: a purple castle rising out of an open book with the DrawingPop title in the middle, and eight game screens around it: free drawing, coloring, the drawing comes alive, yard, kingdom, adventures, stage and friends">
@@ -134,9 +149,8 @@
 
   <section class="final" aria-labelledby="final-h">
     <div class="wrap">
-      <h2 id="final-h">DrawingPop is on its way</h2>
-      <p class="soon"><strong>Coming soon to Google Play</strong><span class="iap">Includes in-app purchases</span></p>
-      <p class="join-test"><a href="../test.html">Want to play before everyone else? Join the Google Play test</a></p>
+      <h2 id="final-h">Want to play before everyone else?</h2>
+      <p><a class="cta" href="#join">Join the test on Google Play</a></p>
     </div>
   </section>
 

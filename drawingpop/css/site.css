@@ -223,3 +223,26 @@ section { padding-block: 2.75rem; }
 .join-test { margin: 0.7rem 0 0; font-size: 1rem; }
 .join-test a { color: var(--plum); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 0.45rem 0; min-height: 44px; }
 .join-test a:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Testers: join the Google Play closed test (the page's first action, like the Chess / Orbit Defenders testers pages) ---------- */
+.join { margin: 0 0 1.4rem; padding: 1.2rem 1.2rem 1rem; border-radius: var(--radius); background: var(--paper); color: var(--plum); box-shadow: 0 0.35rem 0 rgba(0, 0, 0, 0.25), 0 1rem 2.4rem rgba(20, 8, 35, 0.35); }
+.join h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); margin-bottom: 0.35em; }
+.join-lead { font-size: 1rem; color: var(--ink-soft); margin-bottom: 0.9rem; }
+.join-steps { list-style: none; padding: 0; margin: 0 0 0.9rem; display: grid; gap: 0.75rem; }
+.join-steps li { display: grid; gap: 0.3rem; }
+.join-steps small { font-size: 0.92rem; color: var(--ink-soft); line-height: 1.45; padding-inline: 0.4rem; }
+a.step-go { display: flex; align-items: center; gap: 0.8rem; min-height: 3.4rem; padding: 0.55rem 1rem; border-radius: 999px; background: linear-gradient(180deg, var(--mauve), var(--plum-2)); color: #fff; font-weight: 700; font-size: 1.12rem; text-decoration: none; box-shadow: 0 0.25rem 0 var(--night); }
+a.step-go:hover { color: #fff; filter: brightness(1.08); }
+a.step-go .num { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--gold); color: var(--night); display: grid; place-items: center; font-size: 1.15rem; }
+.join-note { font-size: 0.97rem; padding: 0.7rem 0.9rem; border-radius: 0.9rem; background: #FFF0D2; border: 1px solid var(--gold-2); margin-bottom: 0.6rem; }
+.join-more { margin: 0 0 0.2rem; }
+.join-more a { color: var(--plum-2); font-weight: 600; display: inline-block; min-height: 44px; padding-block: 0.6rem; }
+.join-size { font-size: 0.88rem; color: var(--ink-soft); margin: 0; }
+a.cta { display: inline-block; min-height: 3.2rem; padding: 0.8rem 1.6rem; border-radius: 999px; background: var(--plum); color: #FFF4E0; font-weight: 700; font-size: 1.1rem; text-decoration: none; box-shadow: 0 0.25rem 0 rgba(0, 0, 0, 0.25); }
+a.cta:hover { color: #fff; background: var(--plum-2); }
+/* Facebook / Instagram in-app browsers are not signed in to Google: ask to open the page in Chrome */
+.iab { position: sticky; top: 0; z-index: 20; display: grid; gap: 0.5rem; padding: 0.8rem 1rem; background: linear-gradient(180deg, #4a2a00, #241300); color: #ffe9c4; border-bottom: 3px solid var(--gold); font-size: 0.97rem; }
+.iab[hidden], .iab [hidden] { display: none; }
+.iab b { color: #fff; font-size: 1.05rem; }
+.iab-btn { justify-self: start; padding: 0.5rem 1.2rem; min-height: 44px; border-radius: 999px; background: var(--gold); color: var(--night); font-weight: 700; text-decoration: none; }
+@media (forced-colors: active) { .join, a.step-go, a.cta { border: 1px solid CanvasText; } }

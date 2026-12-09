@@ -27,3 +27,15 @@ const TRAILER_IDS = { he: 'qzCCEO6fHtY', en: 'ucoP3SbVSw0' };
     frame.focus();
   });
 })();
+
+// Facebook's, Instagram's and Messenger's own browsers are not signed in to Google, so the testers' group can't be joined
+// there: the banner asks to open the page in Chrome (on Android its button does it, through an intent link)
+(function inAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (!/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|musical_ly|TikTok|Bytedance/i.test(ua)) return;
+  const b = document.getElementById('iab'), a = document.getElementById('iab-open');
+  if (!b || !a) return;
+  b.hidden = false;
+  if (/Android/i.test(ua)) a.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+  else a.hidden = true;
+})();
