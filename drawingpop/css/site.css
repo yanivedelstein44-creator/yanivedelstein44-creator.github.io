@@ -215,3 +215,7 @@ section { padding-block: 2.75rem; }
 @media (forced-colors: active) {
   .steps li, .cards li, .box, .soon { border: 1px solid CanvasText; }
 }
+
+.join-test { margin: 0.7rem 0 0; font-size: 1rem; }
+.join-test a { color: var(--plum); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 0.45rem 0; min-height: 44px; }
+.join-test a:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; border-radius: 6px; }
