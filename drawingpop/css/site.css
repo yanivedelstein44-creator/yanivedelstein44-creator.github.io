@@ -246,3 +246,5 @@ a.cta:hover { color: #fff; background: var(--plum-2); }
 .iab b { color: #fff; font-size: 1.05rem; }
 .iab-btn { justify-self: start; padding: 0.5rem 1.2rem; min-height: 44px; border-radius: 999px; background: var(--gold); color: var(--night); font-weight: 700; text-decoration: none; }
 @media (forced-colors: active) { .join, a.step-go, a.cta { border: 1px solid CanvasText; } }
+
+.join-new { font-size: 0.95rem; padding: 0.6rem 0.9rem; border-radius: 0.9rem; background: #EFE6FF; border: 1px solid #C9B4F0; margin-bottom: 0.6rem; }
