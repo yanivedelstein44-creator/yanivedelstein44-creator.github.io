@@ -98,7 +98,7 @@ a:hover { color: var(--mauve); }
 .soon strong { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem; }
 .soon .iap { font-size: 0.95rem; color: var(--ink-soft); }
 
-.hero-art { position: relative; justify-self: center; width: min(22rem, 86%); }
+.hero-art { position: relative; justify-self: center; width: min(30rem, 94%); }
 .hero-art img { border-radius: 2rem; box-shadow: 0 1.5rem 3rem rgba(20, 8, 35, 0.45), 0 0 0 6px rgba(255, 244, 224, 0.15); }
 @media (prefers-reduced-motion: no-preference) {
   .hero-art img { animation: float 6s ease-in-out infinite; }
