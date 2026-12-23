@@ -21,6 +21,7 @@ export function statusInfo(variant = "hero") {
   if (pc.phoneOffline) return { kind: "unknown", label: "אין חיבור לאינטרנט" };
   if (pc.kind === "unknown") return { kind: app.error ? "offline" : "unknown", label: app.error ? "אין קשר עם המחשב" : "בודק חיבור…" };
   if (pc.kind === "offline") return { kind: "offline", label: "המחשב לא מחובר" + (variant === "side" && st?.heartbeat_at ? ` · נראה ${timeAgo(st.heartbeat_at, clock.now())}` : "") };
+  if (pc.kind === "asleep") return { kind: "online", label: "התוכנה ישנה · תידלק כשתשלח בקשה" };
   if (pc.kind === "scanning") {
     const c = st.current;
     return { kind: "scanning", label: c ? `המחשב סורק · ${fmtInt(c.done)} מתוך ${fmtInt(c.total)}` : "המחשב סורק" };

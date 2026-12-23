@@ -14,6 +14,7 @@ export function baseAlerts() {
   const out = [];
   const pc = pcState(app.status, clock.now());
   if (pc.kind === "offline") out.push({ tone: "warn", title: "המחשב לא מחובר", text: app.status?.heartbeat_at ? `נראה לאחרונה ${timeAgo(app.status.heartbeat_at, clock.now())}. סריקה חדשה תתאפשר כשהוא יתחבר.` : "סריקה חדשה תתאפשר כשהוא יתחבר." });
+  else if (pc.kind === "asleep") out.push({ tone: "info", title: "התוכנה במחשב ישנה", text: "היא תידלק לבד כשתשלח בקשה, אם המחשב ו-EdeForge פועלים." });
   else if (pc.kind === "scanning") out.push({ tone: "info", title: "סריקה רצה עכשיו", text: pc.current?.category ? `סורק את ${catName(pc.current.category)}` : "" });
   else if (pc.kind === "error") out.push({ tone: "danger", title: "הסריקה האחרונה נכשלה", text: app.status?.last_error || "" });
   else if (pc.kind === "online") {

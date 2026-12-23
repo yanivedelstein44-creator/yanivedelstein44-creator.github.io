@@ -145,5 +145,5 @@ export function pcMeta() {
   if (app.mode.desktop) return null;
   const pc = pcState(app.status, clock.now());
   if (pc.kind === "unknown") return null;
-  return pc.kind === "offline" ? { on: false, text: "המחשב לא מחובר" } : pc.kind === "scanning" ? { on: true, text: "המחשב סורק" } : { on: true, text: "המחשב מחובר" };
+  return pc.kind === "offline" ? { on: false, text: "המחשב לא מחובר" } : pc.kind === "asleep" ? { on: true, text: "התוכנה ישנה" } : pc.kind === "scanning" ? { on: true, text: "המחשב סורק" } : { on: true, text: "המחשב מחובר" };
 }

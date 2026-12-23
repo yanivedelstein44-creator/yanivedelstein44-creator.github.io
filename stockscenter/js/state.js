@@ -39,6 +39,8 @@ export function onLive(el, events, fn) {
 }
 
 export const OFFLINE_AFTER_MS = 5 * 60 * 1000;
+/** An on-demand program not seen for this long: more likely the PC itself is off. */
+export const ASLEEP_MAX_MS = 90 * 24 * 3600 * 1000;
 const SETTINGS_KEY = "sc.settings";
 export const DEFAULT_SETTINGS = { portfolio: null, riskPct: 1, defaultSlider: 50 };
 
@@ -233,7 +235,9 @@ export function pcState(status, now = clock.now()) {
   // Inside the desktop window the desktop IS the PC: never "offline".
   if (app.mode.desktop) return status.state === "scanning" ? { kind: "scanning", current: status.current } : status.state === "error" ? { kind: "error", last_error: status.last_error } : { kind: "online" };
   const age = now - Date.parse(status.heartbeat_at || 0);
-  if (!Number.isFinite(age) || age > OFFLINE_AFTER_MS) return { kind: "offline", heartbeat_at: status.heartbeat_at };
+  if (!Number.isFinite(age) || age > OFFLINE_AFTER_MS)
+    // 1.0.19: the program closes when nobody needs it, and EdeForge opens it when a request arrives
+    return { kind: status.on_demand === true && Number.isFinite(age) && age <= ASLEEP_MAX_MS ? "asleep" : "offline", heartbeat_at: status.heartbeat_at };
   if (status.state === "scanning") return { kind: "scanning", current: status.current };
   if (status.state === "error") return { kind: "error", last_error: status.last_error };
   return { kind: "online" };
@@ -363,7 +367,7 @@ export async function refreshStatus() {
   if (p) {
     if (st.state === "scanning" || st.last_command_id === p.id || st.last_scan_at !== p.baseline) app.pendingScan = null;
     else if (st.restoring) p.at = Date.now(); // the desktop restores the remote history first: the scan waits for it
-    else if (Date.now() - p.at > 90000) {
+    else if (Date.now() - p.at > (p.asleep ? 180000 : 90000)) {
       app.pendingScan = null;
       app.toast("המחשב לא הגיב לבקשה. בדוק שהתוכנה פועלת.");
     }
@@ -417,8 +421,8 @@ export async function requestScan(ids) {
   if (isScanning()) return false;
   try {
     const r = await app.adapter.requestScan(ids);
-    app.pendingScan = { ids, id: r && r.id, at: Date.now(), baseline: app.status?.last_scan_at };
-    app.toast(app.status?.restoring ? "הבקשה נשלחה. הסריקה תתחיל כשהשחזור מ-GitHub יסתיים." : "הבקשה נשלחה למחשב");
+    app.pendingScan = { ids, id: r && r.id, at: Date.now(), baseline: app.status?.last_scan_at, asleep: pc.kind === "asleep" };
+    app.toast(app.status?.restoring ? "הבקשה נשלחה. הסריקה תתחיל כשהשחזור מ-GitHub יסתיים." : pc.kind === "asleep" ? "הבקשה נשלחה. התוכנה במחשב נדלקת, זה לוקח כדקה" : "הבקשה נשלחה למחשב");
     app.bus.emit("status", app.status);
     schedulePoll(1200);
     return true;
@@ -522,6 +526,8 @@ export async function requestFund() {
 
 const FUND_LIVE = new Set(["queued", "scanning", "choosing", "research", "red_team", "plan", "risk", "writing"]);
 const fundLive = () => !!app.pendingFund || FUND_LIVE.has(app.status?.fund?.state);
+/** 1.0.19: a research was just sent (screens/scripts.js): look often until the PC says it has it. */
+const researchSent = () => !!app.researchSentAt && Date.now() - app.researchSentAt < 180000 && !["queued", "running"].includes(app.status?.scripts?.state);
 
 /* ---------- polling: 3 s while scanning, otherwise 30 s while the page is visible ---------- */
 
@@ -531,7 +537,7 @@ export function schedulePoll(ms) {
   timer = setTimeout(async () => {
     if (!document.hidden) await refreshStatus();
     schedulePoll();
-  }, ms ?? (isScanning() || app.status?.restoring || app.pendingPortfolio ? 3000 : fundLive() ? (app.mode.demo ? 1500 : 10000) : 30000)); // the fund runs 10-20 min: every 10 s
+  }, ms ?? (isScanning() || app.status?.restoring || app.pendingPortfolio || researchSent() ? 3000 : fundLive() ? (app.mode.demo ? 1500 : 10000) : 30000)); // the fund runs 10-20 min: every 10 s
 }
 
 export function startPolling() {
