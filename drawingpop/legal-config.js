@@ -18,12 +18,12 @@ window.LEGAL = {
   developerHe: 'יניב אדלשטיין',
   studio: 'EDE Studio',
   country: { en: 'Israel', he: 'ישראל' },
-  email: 'yanivedelstein33@gmail.com',
-  // The "EDE Studio" developer page on Google Play (it shows the full address). Known only after the account page is live.
-  devPage: '[GOOGLE PLAY DEVELOPER PAGE URL]',
+  email: 'yanivedelstein44@gmail.com',
+  // The "EDE Studio" developer page on Google Play: the same address as the owl of the game (src/ui/edestudio.js DEV_URL).
+  devPage: 'https://play.google.com/store/apps/developer?id=EDE+Studio',
   // The app's own Google Play page (package com.edestudio.drawingpop).
   storePage: 'https://play.google.com/store/apps/details?id=com.edestudio.drawingpop',
-  updated: '2026-12-07',
+  updated: '2026-12-26',
 };
 
 (function () {
