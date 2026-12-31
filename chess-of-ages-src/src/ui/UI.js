@@ -198,7 +198,7 @@ export class UI {
   // ---------- עדכונים ----------
   /** שורת האי ב-HUD: מספר האי, שמו, פס כיבוש 99 האיים (10 אזורים) והיעד הבא */
   setIsland({ id, name, regionName, boss, region, conquered, total, frontier, next, lock }) {
-    this.eraBadge.replaceChildren(...[boss ? icon('crown', { size: 13 }) : null, document.createTextNode(`${t('island')} ${id}`)].filter(Boolean));
+    this.eraBadge.replaceChildren(...id < 0 ? [icon('compass', { size: 14 })] : [boss ? icon('crown', { size: 13 }) : null, document.createTextNode(`${t('island')} ${id}`)].filter(Boolean));
     this.eraBadge.classList.toggle('premium', region >= 11);
     this.eraTitleEl.replaceChildren(document.createTextNode(`${name} · `), h('span', { class: 'st' }, regionName));
     this.eraFill.style.width = `${(conquered / total) * 100}%`;

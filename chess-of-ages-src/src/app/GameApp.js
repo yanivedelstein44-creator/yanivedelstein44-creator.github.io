@@ -32,6 +32,10 @@ import { Weather, climatePalette } from '../scene/Climate.js';
 import { makeMonument } from '../scene/Monuments.js';
 import '../scene/School.js';
 import { School, askNewPlayer } from './School.js';
+import { Deep } from './Deep.js';
+import { VariantChess } from '../engine/variants.js';
+import { isDeep } from '../config/DeepIsles.js';
+import { SCHOOL_ID } from '../config/HomeIsles.js';
 import { beachColor } from '../scene/Sea.js';
 import { HUB_BASE_R, HubMuseum, chunkPreview } from '../scene/HubMuseum.js';
 import { WhiteFlag } from '../scene/WhiteFlag.js';
@@ -129,6 +133,7 @@ export class GameApp {
     this.tutorial = new Tutorial(this);
     this.online = new OnlineController(this);
     this.school = new School(this);
+    this.deep = new Deep(this);
     this.updater = new Updater({
       // מסך בדיקת הגיל (sticky) לא עוצר עדכון: עדכון יכול להגיע גם למי שממתין לאימות
       isSafe: () => this.isSafe() && !this.ui.modals.some((m) => !m.sticky) && !this.map.isOpen,
@@ -159,6 +164,7 @@ export class GameApp {
   /** האי שמוצג עכשיו: בזמן משחק בזירת העידנים — האי של החדר (בלי לשנות את ההתקדמות); אחרת — האי הנוכחי */
   /** homeIsle: אי בית (בית הספר). כמו הזירה, הוא לא משנה את האי שבו עצרת במסע */
   get islandId() { return this.arenaIsland || this.homeIsle || this.progression.currentIsland(); }
+  get inSchool() { return this.homeIsle === SCHOOL_ID; }
   get mapIsland() { return this.homeIsle || this.progression.currentIsland(); }
   get atHub() { return this.islandId === HUB_ID; }
 
@@ -362,6 +368,7 @@ export class GameApp {
     this.museum?.relabel?.();
     this.map?.relabel?.();
     this.school?.relabel();
+    this.deep?.relabel();
     this.ui.announce?.(t('lngSwitched'));
   }
 
@@ -469,6 +476,7 @@ export class GameApp {
       this.opponent = { name: tn('חידה', 'Puzzle'), title: this.special.daily ? tn('החידה היומית', 'Daily puzzle') : tn('אימון', 'Practice'), avatar: 'star', pet: 'royal_owl', loadout: getEra(2).opponent, look: {}, rating: `${tn('מט ב-', 'Mate in ')}${this.special.n}` };
       return;
     }
+    if (this.special?.kind === 'deep') { this.opponent = this.deep.opponent(); return; }
     if (this.special?.opponent) {
       const sd = islandDef(this.special.opponent), sb = sd.bot;
       this.opponent = { name: tn(sb.name.he, sb.name.en), title: tn(sb.title.he, sb.title.en), avatar: sb.emblem, islandId: sd.id, pet: sb.pet, petHue: sb.petHue, petScale: sb.petScale, loadout: sb.loadout, look: sb.look, rating: sb.rating, strength: sb.strength, isAI: true };
@@ -512,7 +520,7 @@ export class GameApp {
    * ביציאה (תוצאה) לא מזיזים מצלמה — מחוות הסיום שולטות בה; ההתאמה הבאה נעשית במשחק הבא.
    */
   updateFocus() {
-    const on = !!this.mode && !this.homeIsle && this.game.ply > 0 && !this.game.result;
+    const on = !!this.mode && !this.inSchool && this.game.ply > 0 && !this.game.result;
     if (!this.ui.setFocus(on)) return;
     this.sm.focusFit = on;
     this.sm.applyMatchLock();
@@ -534,6 +542,7 @@ export class GameApp {
     else if (id === HUB_ID) next = `${t('museumPieces')}: ${pr.conqueredCount()}`;
     else if (this.opponent?.pirates && !this.opponent.practice) next = t('piratesHere');
     else if (this.opponent?.pirates) next = t('piratesReturn').replace('{t}', fmtDur(pr.pirateReturnIn(id)));
+    else if (id < 0) next = tn(d.place.he, d.place.en);
     else next = t('beatToConquer');
     this.ui.setIsland({
       id, name: id === HUB_ID ? t('hubName') : islandLabel(id), regionName: tn(d.era.he, d.era.en), boss: d.boss, region: regionOf(id),
@@ -698,7 +707,7 @@ export class GameApp {
 
   onTap(x, y) {
     if (this.introPlaying) return;
-    if (this.homeIsle && !this.school.lesson) return; // בחצר בית הספר הלוח הוא תפאורה
+    if (this.inSchool && !this.school.lesson) return; // בחצר בית הספר הלוח הוא תפאורה
     // באי המרכזי: נגיעה בבית הקולנוע, בחנות הכללית או באחת מחנויות הלבוש שסביב הלוח
     let bld = this.atHub && !this.busy ? this.museum.pick(x, y) : null;
     // החיה המעופפת לא "גונבת" נגיעות מהלוח (למשל כשהיא צוללת מעליו)
@@ -724,7 +733,7 @@ export class GameApp {
 
   canAct() {
     if (this.busy || this.game.result || this.ui.modalOpen || this.map.isOpen) return false;
-    if (this.homeIsle && !this.special?.play) return this.school.canMove();
+    if (this.inSchool && !this.special?.play) return this.school.canMove();
     if (this.mode === 'local') return true;
     if (this.mode === 'watch') return false;
     if (this.mode === 'online' && !this.online.room?.hasGuest) return false;
@@ -752,7 +761,7 @@ export class GameApp {
 
   select(sq) {
     const moves = this.game.legalFrom(sq);
-    if (this.homeIsle && moves.length && !this.school.canSelect(sq)) { this.sound.illegal(); return; }
+    if (this.inSchool && moves.length && !this.school.canSelect(sq)) { this.sound.illegal(); return; }
     if (!moves.length) { this.sound.illegal(); return; }
     // בוחרים כלי אחרי טיול חופשי — חוזרים בעדינות לזווית המשחק הטובה
     if (this.sm.freeLook && !this.sm.panoramaOn && !this.sm.animatingCamera) this.sm.toGameplay(0.8, this.viewSide());
@@ -851,7 +860,7 @@ export class GameApp {
 
   // ======================= מהלכים =======================
   async playerMove(mv) {
-    if (this.homeIsle && !this.special?.play) { await this.school.onMove(mv); return; }
+    if (this.inSchool && !this.special?.play) { await this.school.onMove(mv); return; }
     if (this.special?.kind === 'puzzle' && !this.challenges.accepts(mv)) { this.challenges.wrong(mv); return; }
     let promotion;
     if (mv.flags.includes('p')) {
@@ -880,8 +889,9 @@ export class GameApp {
     this.avatars[mover].command();
     if (!local) this.sound.pickup(pan);
     await this.board.animateMove(mv, this.hopHooks(mover, pan, mv));
-    this.board.setLastMove(mv.from, mv.to);
-    this.moveFlourish(mv, pan);
+    const deep = this.special?.kind === 'deep', hidden = deep && this.deep.hides(mv);
+    if (deep) await this.deep.afterAnim(mv);
+    if (hidden) this.board.setLastMove(null); else { this.board.setLastMove(mv.from, mv.to); this.moveFlourish(mv, pan); }
     this.expansion.onMove(mv);
     if (mv.promotion) { this.sound.promotion(pan); this.sm.addShake(0.12); if (this.isLocalHuman(mover)) this.achievements.unlock('promote'); }
     if (this.game.inCheck()) {
@@ -895,7 +905,7 @@ export class GameApp {
       this.avatars[mover].check();
       if (this.mode === 'ai' && mover !== this.myColor && !this.game.result) setTimeout(() => this.botSay('check'), 400);
     } else this.board.setCheck(null);
-    this.ui.say?.(this.a11yMoveText(mv)); // [a11y] every move (yours, the bot's, your friend's), incl. check / mate
+    if (!hidden) this.ui.say?.(this.a11yMoveText(mv)); // [a11y] every move (yours, the bot's, your friend's), incl. check / mate
     this.queueReview(before, histBefore, mv);
     await this.afterMove();
     return mv;
@@ -921,6 +931,7 @@ export class GameApp {
     this.board.setPosition(this.game.board);
     const lm = this.game.lastMove();
     this.board.setLastMove(lm?.from, lm?.to);
+    if (this.special?.kind === 'deep') { this.deep.fog(); this.deep.paint(); } // כלים חדשים על הלוח: הערפל והמונה מחושבים שוב
   }
 
   async opponentMove() {
@@ -932,6 +943,7 @@ export class GameApp {
     let res;
     try {
       if (this.special?.kind === 'puzzle') res = { move: this.challenges.reply() };
+      else if (this.special?.kind === 'deep') res = await this.deep.think();
       else {
       const hist = this.game.history();
       res = await this.ai.think({ fen: this.game.fen, history: hist.map((x) => x.before), uci: this.game.startFen ? undefined : hist.map((x) => x.lan), strength: this.opponent?.strength ?? 0 });
@@ -950,7 +962,7 @@ export class GameApp {
 
   // ======================= ניתוח מהלכים =======================
   queueReview(beforeFen, histBefore, mv) {
-    if (this.homeIsle) return;
+    if (this.inSchool || this.special?.kind === 'deep') return;
     const ply = this.game.ply;
     const gameId = this.gameId;
     const game = this.game;
@@ -1018,7 +1030,7 @@ export class GameApp {
   }
 
   async finishGame(result) {
-    if (this.homeIsle) { await this.school.onGameEnd(result); return; }
+    if (this.inSchool) { await this.school.onGameEnd(result); return; }
     if (this.special?.kind === 'puzzle') { await this.challenges.finishPuzzle(result); return; }
     const special = this.special?.kind || null, practice = special === 'retry';
     this.ending = true;
@@ -1122,8 +1134,9 @@ export class GameApp {
       // דירוג
       const my = this.store.get('rating');
       const exp = 1 / (1 + Math.pow(10, ((this.opponent?.rating || 1200) - my) / 400));
-      this.store.set({ rating: Math.round(my + 24 * (1 - exp)) });
-      if (special === 'blitz') { gems = this.challenges.blitzReward(); if (gems) this.economy.addGems(gems, 'blitz'); else stageMsg = tn('הפרסים להיום נגמרו', 'No rewards left today'); }
+      if (special !== 'deep') this.store.set({ rating: Math.round(my + 24 * (1 - exp)) }); // מצב מיוחד לא משנה את הדירוג
+      if (special === 'deep') { const r = this.deep.reward(true); gems = r.gems; stageMsg = r.msg; }
+      else if (special === 'blitz') { gems = this.challenges.blitzReward(); if (gems) this.economy.addGems(gems, 'blitz'); else stageMsg = tn('הפרסים להיום נגמרו', 'No rewards left today'); }
       else if (this.opponent?.resident) stageMsg = t('residentPractice');
       else if (this.opponent?.pirates) {
         island.pirates = true;
@@ -1160,9 +1173,10 @@ export class GameApp {
         }
       }
     } else if (vsBot && iLost) {
+      if (special === 'deep') stageMsg = this.deep.reward(false).msg;
       const my = this.store.get('rating');
       const exp = 1 / (1 + Math.pow(10, ((this.opponent?.rating || 1200) - my) / 400));
-      this.store.set({ rating: Math.max(100, Math.round(my - 24 * exp)) });
+      if (special !== 'deep') this.store.set({ rating: Math.max(100, Math.round(my - 24 * exp)) });
     }
     await burst;
     // חלק קטן מהאי שנכבש מצטרף למוזיאון — מחווה לפני הסיכום
@@ -1276,6 +1290,7 @@ export class GameApp {
   rematch() {
     if (this.mode === 'online') { this.online.requestRematch(); return; }
     if (this.mode === 'watch') return;
+    if (this.mode === 'ai' && this.special?.kind === 'deep') { this.deep.begin(this.special.id, this.special.level); this.sm.toGameplay(0.8, 'w'); return; }
     if (this.mode === 'ai' && this.special?.kind === 'blitz') { this.challenges.startBlitz(); return; }
     if (this.mode === 'ai' && this.special?.kind === 'retry') { this.challenges.retry(this.special.tp); return; }
     if (this.mode === 'local') this.startFriendGame(this.store.get('timeControl'));
@@ -1289,13 +1304,15 @@ export class GameApp {
     const start = hist[hist.length - n];
     if (!start) return;
     this.busy = true;
-    const tmp = new Chess(start.before);
+    const mode = this.game.chess.verdict ? this.game.chess.mode : null, tmp = mode ? new VariantChess(mode, start.before) : new Chess(start.before);
+    this.deep.endFog(); // אחרי המשחק רואים הכול
     this.board.setPosition(tmp.board());
     this.board.setCheck(null);
     this.sm.cinematicOrbit({ target: [0, 0.5, 0], radius: this.sm.view.radius * 0.95, polar: 50, fromAz: this.sm.view.azimuth - 0.7, toAz: this.sm.view.azimuth + 0.7, duration: n * 1.1 + 1 });
     for (let i = hist.length - n; i < hist.length; i++) {
       const mv = tmp.move({ from: hist[i].from, to: hist[i].to, promotion: hist[i].promotion });
       await this.board.animateMove(mv, { onCapture: () => this.sound.capture(), onLand: (c) => { if (!c) this.sound.move(); } }, 0.75);
+      if (mv.boom) { await this.deep.explode(mv, tmp); }
       if (tmp.inCheck()) { this.board.setCheck(this.findKing(tmp)); this.sound.check(); }
       await sleep(350);
     }
@@ -1311,6 +1328,7 @@ export class GameApp {
   // ======================= איים: מפה, טיול, קרבות =======================
   openMap(focus) {
     if (this.busy) { this.ui.toast(t('waitMove')); return; }
+    if (isDeep(this.homeIsle) && !focus) { this.confirmLeave().then((ok) => { if (ok) this.deep.openMap(); }); return; } // מתחת לים המפה היא מפת המעמקים
     this.ui.closeAll();
     this.deselect();
     this.map.open({ focus });
@@ -1323,6 +1341,7 @@ export class GameApp {
    */
   async travelTo(id, { battle = true, overview = false, lesson = null } = {}) {
     if (this.busy || this.traveling) return;
+    if (isDeep(this.homeIsle)) { if (!(await this.confirmLeave())) return; await CloudWipe.cover(0.35); this.deep.closeMap(); this.deep.leaveIsle(); await CloudWipe.reveal(0.35); }
     const pr = this.progression;
     if (!pr.isUnlocked(id)) { this.ui.toast(t('lockedBeatPrev').replace('{n}', String(id - 1)), { kind: 'bad', icon: 'lock' }); return; }
     if (pr.needsFullGame(id)) { M.openFullGame(this, () => this.travelTo(id, { battle, overview })); return; }
@@ -1429,15 +1448,16 @@ export class GameApp {
     const prem = isPremium(id);
     // איי פרימיום: לוח ייחודי, בלי ערכת העולם הרגילה (רצפה/שלבים/דמויות) — במקומה תפאורה משלהם
     this.board.setIslandBoard(prem ? `i${id}` : '');
-    this.kingdom.show(kit, id === HUB_ID || prem || id < 0 ? 0 : 2, { palette: climatePalette(base, era.climate), floor: !prem && id > 0, life: !prem && id > 0 });
+    const home = id === SCHOOL_ID;
+    this.kingdom.show(kit, id === HUB_ID || prem || id < 0 ? 0 : 2, { palette: climatePalette(base, era.climate), floor: !prem && !home, life: !prem && !home });
     this.expansion.show(prem ? id : 0);
     this.sound.setEra(kit);
     this.applyStationMaterials();
     this.weather.set(era.climate, { quality: this.sm.quality?.level });
     if (this.islandMonument) { this.sm.world.remove(this.islandMonument); this.islandMonument = null; }
     if (era.monument) {
-      this.islandMonument = makeMonument(era.monument, id < 0 ? 2.35 : 2.6);
-      this.islandMonument.position.set(id < 0 ? -0.6 : 0, 0, id < 0 ? -16.2 : -18.5);
+      this.islandMonument = makeMonument(era.monument, home ? 2.35 : 2.6);
+      this.islandMonument.position.set(home ? -0.6 : 0, 0, home ? -16.2 : id < 0 ? -15 : -18.5);
       this.sm.world.add(this.islandMonument);
     }
     this.museum?.setActive(id === HUB_ID);
@@ -1485,6 +1505,7 @@ export class GameApp {
   async newBattle({ confirm = true } = {}) {
     if (this.busy) return;
     if (confirm && !(await this.confirmLeave())) return;
+    if (this.special?.kind === 'deep') { this.deep.begin(this.special.id, this.special.level); this.sm.toGameplay(0.8, 'w'); return; }
     await this.startIslandBattle();
     setTimeout(() => this.botSay('intro', true), 900);
   }
@@ -1551,7 +1572,7 @@ export class GameApp {
   async enterOnline(room) {
     this.ui.closeAll();
     const isl = room.island;
-    if (this.homeIsle) { this.school.leave(); this.homeIsle = null; if (!isl) this.showIsland(this.islandId); }
+    if (this.homeIsle) { this.deep.closeMap(); this.deep.leaveIsle(); this.school.leave(); this.homeIsle = null; if (!isl) this.showIsland(this.islandId); }
     if (isl) {
       if (isl !== this.arenaIsland) await this.showArenaIsland(isl);
     } else {
@@ -1644,7 +1665,7 @@ export class GameApp {
   }
 
   async confirmLeave() {
-    if (this.homeIsle && !this.special?.play) return true;
+    if (this.inSchool && !this.special?.play) return true;
     if (this.online.active) return this.online.leave();
     const inProgress = !this.game.result && this.game.ply > 0;
     if (!inProgress) return true;
@@ -1710,7 +1731,7 @@ export class GameApp {
     if (!(await this.challenges.pay({ cost: HINT_COST, title: t('hint'), ic: 'bulb' }))) return;
     if (!this.canAct()) return;
     this.ui.toast(`${t('hint')}…`, { icon: 'bulb' });
-    const res = await this.ai.analyze({ fen: this.game.fen, history: this.game.beforeFens(), timeMs: 900, maxDepth: 9 }, 'main');
+    const res = this.special?.kind === 'deep' ? await this.deep.hint() : await this.ai.analyze({ fen: this.game.fen, history: this.game.beforeFens(), timeMs: 900, maxDepth: 9 }, 'main');
     if (res?.move) { this.board.showHint(res.move.from, res.move.to); this.sound.notify(); }
   }
 

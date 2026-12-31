@@ -119,7 +119,7 @@ export class Progression {
 
   // ---------- תצוגה ----------
   /** ערכת התפאורה של אי (העולם שלו). האי המרכזי — מוזיאון הזמן על ערכת השיש */
-  displayEra(id = this.currentIsland()) { return id === HUB_ID ? 2 : id < 0 ? 3 : id >= PREMIUM_FIRST ? (PREMIUM_KIT[id - PREMIUM_FIRST] || 10) : regionOf(id); }
+  displayEra(id = this.currentIsland()) { return id === HUB_ID ? 2 : id < -1 ? 9 : id < 0 ? 3 : id >= PREMIUM_FIRST ? (PREMIUM_KIT[id - PREMIUM_FIRST] || 10) : regionOf(id); }
   /** העולם הגבוה שבו נכבש אי כלשהו (לפתיחת חיות הבסיס) */
   maxEraReached() { let m = 1; for (const id of this.isl.conquered) m = Math.max(m, regionOf(id)); return m; }
   /** 'fullGame' — כל האיים החינמיים נכבשו וצריך לפתוח את המשחק; 'complete' — הכול נכבש */

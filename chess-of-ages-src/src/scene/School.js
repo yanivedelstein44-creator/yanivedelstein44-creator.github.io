@@ -38,13 +38,13 @@ function windowAt(b, x, y, z, w, h, ry = 0, seg = 8) {
   b.box(0.035, h * 0.92, 0.04, COL.dark, at(0.12, h * 0.46), r).box(w * 0.8, 0.035, 0.04, COL.dark, at(0.12, h * 0.4), r);
 }
 /** פרש פשוט: בסיס מחורט וראש סוס חתוך */
-function knight(b, p, k, c, ry = 0, acc = COL.brass) {
+export function knight(b, p, k, c, ry = 0, acc = COL.brass) {
   const s = new THREE.Shape(); s.moveTo(-0.24, 0); s.lineTo(0.2, 0); s.bezierCurveTo(0.26, 0.2, 0.06, 0.34, 0.1, 0.48); s.lineTo(0.34, 0.4); s.lineTo(0.42, 0.52); s.lineTo(0.16, 0.86); s.lineTo(0.1, 1.0); s.lineTo(0.02, 0.88); s.bezierCurveTo(-0.3, 0.8, -0.36, 0.4, -0.24, 0);
   b.add(lathe([[0, 0], [0.36, 0], [0.36, 0.1], [0.25, 0.2], [0.27, 0.27], [0, 0.27]], 14), c, p, undefined, [k, k, k]);
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 6 }).translate(0, 0.27, -0.08);
   b.add(g, c, p, [0, ry, 0], [k, k, k]); b.tor(0.27 * k, 0.03 * k, acc, [p[0], p[1] + 0.27 * k, p[2]], [Math.PI / 2, 0, 0], TAU, false, 16);
 }
-function turned(b, p, k, c, top) {
+export function turned(b, p, k, c, top) {
   b.add(lathe([[0, 0], [0.34, 0], [0.34, 0.1], [0.2, 0.22], [0.14, 0.55], [0.22, 0.62], ...top], 14), c, p, undefined, [k, k, k]);
 }
 

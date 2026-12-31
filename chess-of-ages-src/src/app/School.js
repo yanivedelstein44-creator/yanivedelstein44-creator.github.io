@@ -42,13 +42,14 @@ export class School {
   }
   /** יוצאים מהאי: מחזירים הכול למצב רגיל (נקרא מתחת לעננים של המסע) */
   leave() {
-    if (!this.app.homeIsle) return;
+    if (this.app.homeIsle !== SCHOOL_ID) return;
     this.closeLesson(); this.el?.remove(); this.el = null; this.view = null;
     this.app.root.classList.remove('school'); this.app.special = null;
   }
   setPosition(fen) {
     const { app } = this; app.resetBoardState(); app.game.chess = load(fen); app.board.setPosition(app.game.board);
   }
+  ensureMarks() { return (this.marks ||= new LessonMarks(this.app.sm, squareToXZ, BOARD_TOP)); }
   safeArea() {
     if (!this.app.homeIsle || !this.el) return null;
     const land = matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
@@ -57,7 +58,7 @@ export class School {
     const b = (this.panel?.offsetHeight || 190) + 6; return { top: (this.head?.offsetHeight || 56) + 4, bottom: b, clear: b };
   }
   mount(view, el) { this.el?.remove(); this.view = view; this.el = el; this.app.root.appendChild(el); }
-  relabel() { if (!this.app.homeIsle) return; if (this.lesson) this.renderLesson(); else if (this.view) this.openList(); }
+  relabel() { if (this.app.homeIsle !== SCHOOL_ID) return; if (this.lesson) this.renderLesson(); else if (this.view) this.openList(); }
 
   // ---------- רשימת השיעורים ----------
   openList(cls = null) {
@@ -93,7 +94,7 @@ export class School {
   // ---------- הכיתה ----------
   classroom(on) {
     const { app } = this, sm = app.sm;
-    if (on) { this.room ||= new Classroom(sm); this.marks ||= new LessonMarks(sm, squareToXZ, BOARD_TOP); }
+    if (on) { this.room ||= new Classroom(sm); this.ensureMarks(); }
     this.room?.show(on);
     if (app.islandMonument) app.islandMonument.visible = !on;
     app.horizon.group.visible = !on; if (sm.rim) sm.rim.group.visible = !on;

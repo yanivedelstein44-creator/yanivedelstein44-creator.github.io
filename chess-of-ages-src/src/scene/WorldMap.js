@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { HOME_ISLES, HOME_ISLE, SCHOOL_ID } from '../config/HomeIsles.js';
 import { capGeometry } from './School.js';
+import { whirlMesh, bubbleMaterial } from './DeepMap.js';
 import { getEra } from '../config/Eras.js';
 import { drawIcon } from '../ui/icons.js';
 import { t, tn, islandLabel } from '../ui/i18n.js';
@@ -70,6 +71,8 @@ const islandScale = (id) => (id === HUB_ID ? 2.3 : id < 0 ? HOME_ISLE[id].scale 
 function standOf(id) { if (id < 0) return islandPos(id).add(new V3(0, 0.3, 1.45)); const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPremium(id) ? 0.22 : 0.3); p.z += id === HUB_ID ? 2.4 : isPremium(id) ? 0.25 : 0.38; return p; }
 /** כיוון הכניסה לאי (מהאי הקודם בספירלה) — לשערים, לטבעות ולגשרים */
 function inDir(id) { const d = isPremium(id) || id < 0 ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
+/** המערבולת: מקום ורדיוס */
+const WHIRL = { x: -5.9, z: 1.3, r: 2.2 };
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 /** הילה רכה על המים סביב אי נבחר: קו דק ובהיר שדועך החוצה ופנימה */
@@ -561,6 +564,10 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.selRing.visible = false;
     this.scene.add(this.selRing);
     this.buildPuzzleBubble();
+    // המערבולת אל העולם שמתחת לים, והבועה שיורדת בה
+    this.whirl = whirlMesh(); this.whirl.position.set(WHIRL.x, -0.2, WHIRL.z); this.whirl.scale.set(WHIRL.r, 2.6, WHIRL.r); this.scene.add(this.whirl);
+    this.whirlSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.whirlTex(), depthWrite: false, transparent: true })); this.whirlSign.position.set(WHIRL.x, 0.35, WHIRL.z + 2.35); this.whirlSign.scale.set(2.7, 0.72, 1); this.whirlSign.renderOrder = 4; this.scene.add(this.whirlSign);
+    this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), bubbleMaterial()); this.bubble.renderOrder = 12; this.bubble.visible = false; this.scene.add(this.bubble);
     // כובע בוגרים מרחף מעל בית הספר
     this.cap = new THREE.Mesh(capGeometry(), MONUMENT_SOLID); this.cap.scale.setScalar(0.62); this.scene.add(this.cap);
   }
@@ -582,7 +589,18 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const sp = this.puzzleBubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
     sp.center.set(0.5, 0); sp.renderOrder = 9; sp.visible = false; sp.userData.puzzle = true; this.scene.add(sp);
   }
+  whirlTex() { return labelTexture(tn('מתחת לים', 'Under the sea'), { bg: 'rgba(10,84,110,0.94)', w: 180 }); }
+  /** המטייל קופץ אל המערבולת, בועה נסגרת סביבו, והוא מסתחרר פנימה */
+  sinkIntoWhirl() {
+    if (this.app.sm.reducedMotion) return Promise.resolve();
+    const T = this.traveler, b = this.bubble, s0 = 0.42, st = { a: 0, r: 1.5, y: 0.75, k: 1 }; this.view.vx = this.view.vz = 0; this.sinking = true;
+    gsap.to(this.view, { x: WHIRL.x, z: WHIRL.z + 0.4, h: 7.5, duration: 1.1, ease: 'power2.inOut' });
+    const put = () => { const x = WHIRL.x + Math.cos(st.a) * st.r, z = WHIRL.z + Math.sin(st.a) * st.r; T.position.set(x, st.y, z); T.rotation.y = -st.a; T.scale.setScalar(s0 * st.k); b.position.set(x + 0.08, st.y + 0.36 * st.k, z); b.scale.setScalar(0.92 * st.k); };
+    return new Promise((done) => gsap.timeline({ onComplete: () => { T.scale.setScalar(s0); b.visible = false; this.sinking = false; done(); } }).add(() => { this.app.sound.pop?.(); put(); b.visible = true; }, 0.55).fromTo(st, { k: 0.2 }, { k: 1, duration: 0.45, ease: 'back.out(1.8)', onUpdate: put }, 0.55)
+      .add(() => this.app.sound.whoosh?.(1.6), 1.0).to(st, { a: Math.PI * 4.5, r: 0.04, duration: 1.7, ease: 'power2.in', onUpdate: put }, 1.0).to(st, { y: -0.35, k: 0.3, duration: 0.9, ease: 'power2.in' }, 1.8));
+  }
   updatePuzzleBubble(tt) {
+    this.whirl.material.uniforms.uT.value = tt; this.whirlSign.visible = !this.flight && !this.filmMode && !this.sinking;
     { const p = this.positions[SCHOOL_ID]; this.cap.position.set(p.x + 0.35, 2.75 + Math.sin(tt * 1.6) * 0.1, p.z - 0.7); this.cap.rotation.set(0.42, 0.5 + Math.sin(tt * 0.7) * 0.35, 0.06); }
     const sp = this.puzzleBubble; if (!sp.visible) return;
     const p = this.positions[HUB_ID], k = Math.min(1, Math.max(0, (tt - 0.5) / 0.45)), pop = k < 1 ? k * (1 + 0.5 * Math.sin(k * Math.PI)) : 1; // קופצת פנימה פעם אחת
@@ -621,6 +639,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const swap = (sp, tex) => { const old = sp.material.map; sp.material.map = tex; sp.material.needsUpdate = true; old?.dispose(); };
     this.worldSigns?.forEach((sp) => swap(sp, labelTexture(worldSignText(sp.userData.world), WORLD_SIGN_STYLE)));
     this.labels?.forEach((sp) => { if (sp.userData.id < 0) swap(sp, this.islandLabelTex(sp.userData.id)); });
+    if (this.whirlSign) swap(this.whirlSign, this.whirlTex());
     if (this.goldSign) swap(this.goldSign, labelTexture(t('lngGoldSign'), GOLD_SIGN_STYLE));
     if (this.isOpen && this.ui && !this.ui.classList.contains('flying')) {
       const sel = this.selected;
@@ -1065,7 +1084,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const down = (e) => {
       if (!this.isOpen) return;
       e.preventDefault(); e.stopPropagation();
-      if (this.filmMode) return;
+      if (this.filmMode || this.sinking) return;
       if (this.flight) { this.flight.speed = 3.2; this.flightHud?.classList.add('fast'); return; } // נגיעה בזמן מסע = מהר יותר
       el.setPointerCapture?.(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1102,6 +1121,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
           if (lt && now - lt.t < 420 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 45) { this.lastTap = null; this.onEnter?.(lt.id); }
           else {
             if (this.puzzleBubble.visible && this.ray(e.clientX, e.clientY).intersectObject(this.puzzleBubble, false).length) { this.lastTap = null; start = null; this.dragging = false; this.onPuzzle?.(); return; }
+            { const g = this.groundAt(e.clientX, e.clientY); if (Math.hypot(g.x - WHIRL.x, g.z - WHIRL.z) < WHIRL.r * 0.95 || this.ray(e.clientX, e.clientY).intersectObject(this.whirlSign, false).length) { this.lastTap = null; start = null; this.dragging = false; this.app.deep.dive(); return; } }
             const id = this.pickIsland(e.clientX, e.clientY);
             if (id) { this.select(id); this.lastTap = { id, t: now, x: e.clientX, y: e.clientY }; } else { this.lastTap = null; this.deselect(); }
           }

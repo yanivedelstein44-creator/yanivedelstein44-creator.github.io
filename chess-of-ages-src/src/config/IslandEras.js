@@ -4,6 +4,7 @@
  * עם אקלים (שמיים, תאורה ומזג אוויר) ומונומנט ייחודי — שהוא גם החלק שמצטרף לאי המרכזי אחרי הכיבוש.
  * [עברית, English, אקלים, מונומנט]
  */
+import { DEEP } from './DeepIsles.js';
 const HUB_ID = 1; // בלי ייבוא מ-Islands.js (כדי למנוע תלות מעגלית)
 
 const E = {
@@ -167,6 +168,7 @@ export const GROUND = {
 /** העידן של אי: { he, en, climate, monument }. האי המרכזי הוא מוזיאון הזמן */
 export function eraOf(id) {
   if (id === HUB_ID) return { id, he: 'מוזיאון הזמן', en: 'Time Museum', climate: 'day', monument: null };
+  if (DEEP[id]) return { id, he: DEEP[id].mHe, en: DEEP[id].mEn, climate: DEEP[id].climate, monument: DEEP[id].monument };
   if (id < 0) return { id, he: 'בית הספר לשחמט', en: 'Chess School', climate: 'day', monument: 'school' };
   const e = E[id];
   return e ? { id, he: e[0], en: e[1], climate: e[2], monument: e[3] } : { id, he: '', en: '', climate: 'day', monument: 'fireRing' };

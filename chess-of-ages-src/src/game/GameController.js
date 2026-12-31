@@ -14,6 +14,7 @@ export class GameController {
   }
 
   reset() {
+    if (this.chess.verdict) this.chess = new Chess(); // חוזרים ממצב מיוחד לשחמט רגיל
     this.chess.reset();
     this.startFen = null;
     this.result = null;
@@ -75,6 +76,7 @@ export class GameController {
 
   checkEnd() {
     const c = this.chess;
+    if (c.verdict) { this.result = c.verdict(); return this.result; }
     if (c.isCheckmate()) this.result = { winner: c.turn() === 'w' ? 'b' : 'w', reason: 'checkmate' };
     else if (c.isStalemate()) this.result = { winner: null, reason: 'stalemate' };
     else if (c.isThreefoldRepetition()) this.result = { winner: null, reason: 'repetition' };

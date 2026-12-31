@@ -3,6 +3,7 @@
  * יהלומים מרוויחים רק במשחק (אין חבילות יהלומים בכסף). בכסף אמיתי — רק דרך Google Play Billing (core/PlayBilling.js):
  * איי הפרימיום, בוסט יהלומים לשבוע (מתכלה), סקינים ללוח וחיות מעופפות אגדיות.
  */
+import { DEPTHS_PACK } from '../config/DeepIsles.js';
 import {
   ECONOMY, FULL_GAME, EXPANSION, GEM_BOOST, BOARD_SKINS, findSkin, ALL_WEARABLES, findWearable, DEFAULT_LOADOUT,
   DAILY_STREAK, ROYAL_CHEST, DUPLICATE_ITEM_GEMS, PET_GROWTH,
@@ -46,6 +47,7 @@ export class Economy {
       residents: [],
       petColors: [],
       eras: [],
+      depths: false, // חבילת אוצרות המעמקים: התהום פתוחה תמיד
       fullGame: false, // 30 איי הפרימיום (השם נשמר מהגרסאות הקודמות)
       skins: [],
       boostUntil: 0,
@@ -147,6 +149,7 @@ export class Economy {
   /** מוצר בכסף אמיתי שבבעלותך (לא מתכלה) */
   ownsStoreProduct(productId) {
     if (productId === FULL_GAME.id) return !!this.s.fullGame;
+    if (productId === DEPTHS_PACK.id) return !!this.s.depths;
     const sk = BOARD_SKINS.find((x) => x.product === productId);
     if (sk) return this.ownsSkin(sk.id);
     const sky = SKY_PET_IDS.find((id) => PETS[id].product === productId);
@@ -165,6 +168,9 @@ export class Economy {
       if (this.s.fullGame) return false;
       this.s.fullGame = true;
       this.grantExpansionPerks();
+    } else if (productId === DEPTHS_PACK.id) {
+      if (this.s.depths) return false;
+      this.s.depths = true;
     } else {
       const sk = BOARD_SKINS.find((x) => x.product === productId);
       const sky = SKY_PET_IDS.find((id) => PETS[id].product === productId);
@@ -187,6 +193,7 @@ export class Economy {
   revokeStoreProduct(productId) {
     if (!(this.s.storeGranted || {})[productId]) return false;
     let changed = false;
+    if (productId === DEPTHS_PACK.id && this.s.depths) { this.s.depths = false; changed = true; }
     if (productId === FULL_GAME.id && this.s.fullGame) {
       this.s.fullGame = false;
       this.s.expansionGranted = false;
@@ -470,6 +477,20 @@ export class Economy {
   /**
    * @param {(product)=>Promise<boolean>} confirmSandbox — מציג קופה מדומה ומחזיר אישור
    */
+  /** אוצרות המעמקים: התהום פתוחה תמיד */
+  async purchaseDepths(confirmSandbox) {
+    if (this.s.depths) return { ok: true, already: true };
+    const r = await this.realPurchase(DEPTHS_PACK, confirmSandbox);
+    if (!r.ok) return r;
+    this.s.depths = true;
+    if (r.finalize) this.markStoreGranted(DEPTHS_PACK.id, r.tx);
+    this.logPurchase(DEPTHS_PACK, r.tx);
+    this.save();
+    this.storeFinish(r);
+    this.emit({ type: 'buy', id: DEPTHS_PACK.id });
+    return { ok: true, tx: r.tx };
+  }
+
   async purchaseFullGame(confirmSandbox) {
     if (this.s.fullGame) return { ok: true, already: true };
     const r = await this.realPurchase(FULL_GAME, confirmSandbox);
@@ -486,6 +507,7 @@ export class Economy {
   /** hook כללי: רכישה לפי מזהה (משחק מלא / בוסט / סקין / חיה מעופפת / פריט / חיה) */
   async purchaseItem(itemId, confirmSandbox) {
     if (itemId === FULL_GAME.id) return this.purchaseFullGame(confirmSandbox);
+    if (itemId === DEPTHS_PACK.id) return this.purchaseDepths(confirmSandbox);
     if (itemId === GEM_BOOST.id) return this.purchaseBoost(confirmSandbox);
     const sk = BOARD_SKINS.find((x) => x.product === itemId);
     if (sk) return this.purchaseSkin(sk.id, confirmSandbox);

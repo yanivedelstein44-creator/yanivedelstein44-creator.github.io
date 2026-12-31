@@ -32,7 +32,7 @@ const HE = {
   white: 'לבן', black: 'שחור', vs: 'נגד',
   promoTitle: 'הכתרת רגלי', queen: 'מלכה', rook: 'צריח', bishop: 'רץ', knight: 'פרש',
   victory: 'ניצחון!', defeat: 'הפסד', draw: 'תיקו', newGame: 'משחק חדש', rematch: 'משחק חוזר', viewKingdom: 'צפה במוזיאון', close: 'סגור', cancel: 'ביטול', ok: 'אישור', back: 'חזרה',
-  reason_checkmate: 'מט', reason_stalemate: 'פט', reason_repetition: 'חזרה משולשת', reason_insufficient: 'חומר לא מספיק', reason_fifty: 'חוק 50 המהלכים', reason_resign: 'כניעה', reason_timeout: 'הזמן נגמר', reason_agreement: 'בהסכמה', reason_abandon: 'היריב עזב',
+  reason_checkmate: 'מט', reason_hill: 'המלך הגיע למרכז', reason_checks3: 'שלושה שחים', reason_exploded: 'המלך התפוצץ', reason_kingtaken: 'המלך נאכל', reason_stalemate: 'פט', reason_repetition: 'חזרה משולשת', reason_insufficient: 'חומר לא מספיק', reason_fifty: 'חוק 50 המהלכים', reason_resign: 'כניעה', reason_timeout: 'הזמן נגמר', reason_agreement: 'בהסכמה', reason_abandon: 'היריב עזב',
   stageBuilt: 'שלב חדש נבנה', newEra: 'עידן חדש', antiFarm: 'במשחק שני שחקנים בונים שלב רק אחרי 15 מהלכים לפחות',
   premiumLocked: 'השלמת את העידנים הבסיסיים! פתח עידן פרימיום בחנות כדי להמשיך לבנות', kingdomComplete: 'כל 20 השלבים נבנו — הממלכה הושלמה!',
   resetProgress: 'לאפס את הממלכה לשלב 0?', reset: 'איפוס',
@@ -162,7 +162,7 @@ const EN = {
   white: 'White', black: 'Black', vs: 'vs',
   promoTitle: 'Promote pawn', queen: 'Queen', rook: 'Rook', bishop: 'Bishop', knight: 'Knight',
   victory: 'Victory!', defeat: 'Defeat', draw: 'Draw', newGame: 'New game', rematch: 'Rematch', viewKingdom: 'View museum', close: 'Close', cancel: 'Cancel', ok: 'OK', back: 'Back',
-  reason_checkmate: 'Checkmate', reason_stalemate: 'Stalemate', reason_repetition: 'Threefold repetition', reason_insufficient: 'Insufficient material', reason_fifty: '50-move rule', reason_resign: 'Resignation', reason_timeout: 'Time out', reason_agreement: 'Agreement', reason_abandon: 'Opponent left',
+  reason_checkmate: 'Checkmate', reason_hill: 'King reached the centre', reason_checks3: 'Three checks', reason_exploded: 'The king blew up', reason_kingtaken: 'The king was taken', reason_stalemate: 'Stalemate', reason_repetition: 'Threefold repetition', reason_insufficient: 'Insufficient material', reason_fifty: '50-move rule', reason_resign: 'Resignation', reason_timeout: 'Time out', reason_agreement: 'Agreement', reason_abandon: 'Opponent left',
   stageBuilt: 'New stage built', newEra: 'New era', antiFarm: 'Two-player wins build a stage only after at least 15 moves',
   premiumLocked: 'Base eras complete! Unlock a premium era in the shop to keep building', kingdomComplete: 'All 20 stages built — your kingdom is complete!',
   resetProgress: 'Reset the kingdom to stage 0?', reset: 'Reset',
@@ -284,7 +284,7 @@ export const ITEM_SHORT = {
 /** שמות קצרים לאיים (עידנים) */
 export const ISLAND_SHORT = { 1: ['עידן האבן', 'Stone Age'], 2: ['האימפריה', 'Empire'], 3: ['ימי הביניים', 'Medieval'], 4: ['התעשייה', 'Industrial'], 5: ['סייבר', 'Cyber'], 6: ['סמוראים', 'Samurai'], 7: ['פרעונים', 'Pharaohs'], 8: ['ולהאלה', 'Valhalla'], 9: ['אטלנטיס', 'Atlantis'], 10: ['השמיים', 'Celestial'], 11: ['ממלכות הפלא', 'Wonder Realms'], 12: ['ממלכות החלום', 'Dream Realms'], 13: ['ממלכות הזניט', 'Zenith Realms'] };
 /** שם אי מלא: "אי הצור" / "Flint Isle" */
-export const islandLabel = (id) => { const d = islandDef(id); return d ? (lang === 'en' ? `${d.place.en} Isle` : `אי ${d.place.he}`) : ''; };
+export const islandLabel = (id) => { const d = islandDef(id); if (id < -1 && d) return lang === 'en' ? d.place.en : d.place.he; return d ? (lang === 'en' ? `${d.place.en} Isle` : `אי ${d.place.he}`) : ''; };
 export const shortName = (id) => { const v = ITEM_SHORT[id]; return v ? (lang === 'en' ? v[1] : v[0]) : id; };
 export const islandName = (id) => { const v = ISLAND_SHORT[id]; return v ? (lang === 'en' ? v[1] : v[0]) : String(id); };
 export const DIFF_PERSONA = { easy: { he: 'מנהיג השבט', en: 'Tribe Chief', icon: 'axe' }, medium: { he: 'אביר הממלכה', en: 'Kingdom Knight', icon: 'swords' }, hard: { he: 'האדריכל העליון', en: 'Supreme Architect', icon: 'setsquare' } };

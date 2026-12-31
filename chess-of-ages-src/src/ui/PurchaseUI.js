@@ -10,6 +10,7 @@ import { h } from './UI.js';
 import { t, tn, getLang, shortName, PET_EN } from './i18n.js';
 import { FULL_GAME, GEM_BOOST, BOARD_SKINS, formatPrice } from '../config/EconomyConfig.js';
 import { PaymentProvider } from '../core/Economy.js';
+import { DEPTHS_PACK } from '../config/DeepIsles.js';
 import { PETS, SKY_PET_IDS } from '../config/Pets.js';
 import { SELLER } from '../config/AppConfig.js';
 import { openLegalPage } from './LegalPages.js';
@@ -27,6 +28,7 @@ const ltr = (v) => h('bdi', { dir: 'ltr' }, v);
 export function productInfo(productId) {
   if (productId === FULL_GAME.id) return { product: FULL_GAME, title: t('fullTitle'), includes: `${t('rcIslandsIncl')} + ${tn(PETS.clockwork_dragon.name, PET_EN.clockwork_dragon)}` };
   if (productId === GEM_BOOST.id) return { product: GEM_BOOST, title: t('boostTitle'), includes: t('boostBody') };
+  if (productId === DEPTHS_PACK.id) return { product: DEPTHS_PACK, title: tn('אוצרות המעמקים', 'Treasures of the Deep'), includes: tn('התהום פתוחה תמיד: ערפל מלחמה בלי הגבלה', 'The Abyss, always open: unlimited fog of war') };
   const sk = BOARD_SKINS.find((x) => x.product && x.product === productId);
   if (sk) return { product: { id: sk.product, price: sk.price }, title: tn(sk.he, sk.en), includes: t('rcSkinIncl') };
   const sky = SKY_PET_IDS.find((id) => PETS[id].product && PETS[id].product === productId);

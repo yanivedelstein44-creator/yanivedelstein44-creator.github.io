@@ -5,6 +5,7 @@
  * הכול נוצר באופן דטרמיניסטי מתוך מספר האי — כך שכל שחקן רואה את אותם 99 בוטים.
  */
 import { SCHOOL_ID } from './HomeIsles.js';
+import { DEEP } from './DeepIsles.js';
 import { WEARABLES } from './EconomyConfig.js';
 import { BOT_PET_IDS } from './Pets.js';
 import { eraOf } from './IslandEras.js';
@@ -151,6 +152,11 @@ const HOME_DEFS = {
     bot: { name: { he: 'המורה ארז', en: 'Master Erez' }, gender: 'm', title: { he: 'המורה לשחמט', en: 'Chess teacher' }, rating: 400, strength: 0, emblem: 'rook', look: { skin: 0xe8b48a, hair: 0xb9b9b9 }, loadout: { head: 'crown_starter', armor: 'robe_celestial', weapon: 'staff_wood', aura: 'aura_none' }, pet: 'royal_owl', petHue: 0, petScale: 1 }, reward: 0,
   },
 };
+
+for (const [k, d] of Object.entries(DEEP)) {
+  const id = Number(k), b = d.bot;
+  HOME_DEFS[id] = { id, region: 0, eraId: 9, boss: false, home: true, deep: true, era: { he: d.mHe, en: d.mEn, climate: d.climate, monument: d.monument }, place: { he: d.he, en: d.en }, bot: { name: { he: b[0], en: b[1] }, gender: b[2], title: { he: b[3], en: b[4] }, rating: 1000, strength: 0, emblem: d.icon, look: {}, loadout: {}, pet: 'wolf_cub', petHue: 0, petScale: 1 }, reward: 0 };
+}
 
 const cache = new Map();
 let built = false;

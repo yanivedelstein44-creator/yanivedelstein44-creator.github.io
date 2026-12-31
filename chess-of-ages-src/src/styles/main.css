@@ -1049,3 +1049,16 @@ input, select, textarea { font-size: max(16px, 1em); }
   .les-panel { inset-inline: auto 0; width: 27%; top: 0; height: 100%; border-radius: 0; margin: 0; padding: 10px max(10px, env(safe-area-inset-right, 0px)) 10px max(10px, env(safe-area-inset-left, 0px)); }
   .les-say { flex-direction: column; } .les-acts { flex-direction: column; } .les-acts .btn { flex: none; }
 }
+
+/* ---------- מתחת לים ---------- */
+#deep-ui { position: absolute; inset: 0; z-index: 20; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--safe-top) + 6px) 8px calc(var(--safe-bottom) + 8px); }
+#deep-ui > * { pointer-events: auto; max-width: 560px; width: 100%; margin-inline: auto; }
+#deep-ui .map-head { justify-content: space-between; padding-inline-end: 8px; } #deep-ui .map-head .btn { min-height: 48px; }
+.deep-card { padding: 14px; }
+.deep-top { display: flex; align-items: center; gap: 12px; } .deep-top > div { flex: 1; min-width: 0; } .deep-top h3 { margin: 0; font-size: 19px; color: var(--gold-2); } .deep-mode { font-size: 14px; }
+.deep-rule { margin: 8px 0 10px; font-size: 14.5px; line-height: 1.45; } .deep-lock { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #ffd0c4; }
+.deep-lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .deep-lv .btn { min-height: 54px; flex-direction: column; gap: 2px; padding: 4px; }
+.deep-chip { position: absolute; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 160px); display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 14px; background: rgba(10, 60, 84, 0.92); font-size: 13px; font-weight: 700; pointer-events: none; white-space: nowrap; }
+#app.focus .deep-chip { top: calc(var(--safe-top) + 66px); } #app.map-open .deep-chip { display: none; }
+.pips { display: inline-flex; gap: 4px; direction: ltr; } .pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); } .pips i.on { background: #ffcf4a; }
+@media (orientation: landscape) and (max-height: 520px) { #deep-ui > .deep-card { margin-inline: 0 auto; width: 46%; } .deep-chip { top: 6px !important; } }

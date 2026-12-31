@@ -50,6 +50,7 @@ const BY_CLIMATE = {
 /** באקלים "יום" הסוג נקבע לפי העולם: אבן, ים תיכון, אירופה, תעשייה, …, יפן, מצרים, צפון, טרופי */
 const BY_WORLD = { 1: 'corsica', 2: 'santorini', 3: 'skye', 4: 'battery', 5: 'synth', 6: 'miyajima', 7: 'sinai', 8: 'staffa', 9: 'borabora', 10: 'santorini' };
 export function landOf(id) {
+  if (id < -1) return LANDS.borabora;
   if (id === HUB_ID || id < 0) return LANDS.corsica;
   const cl = islandDef(id)?.era?.climate || 'day';
   return LANDS[BY_CLIMATE[cl] || BY_WORLD[regionOf(id)] || 'corsica'];

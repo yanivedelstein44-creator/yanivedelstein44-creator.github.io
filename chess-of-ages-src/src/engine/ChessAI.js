@@ -3,6 +3,7 @@
  * (setTimeout קצר) אם Workers לא זמינים — כך שהממשק לעולם לא קופא.
  */
 import AIWorker from './ai.worker.js?worker&inline';
+import { thinkVariant } from './variants.js';
 import { think as thinkSync, analyze as analyzeSync } from './engine.js';
 
 class WorkerLane {
@@ -37,7 +38,7 @@ class WorkerLane {
   run(type, payload, expectedMs) {
     const sync = () => new Promise((res) => setTimeout(() => {
       const scaled = { ...payload, timeScale: Math.min(payload.timeScale || 1, 0.6), timeMs: payload.timeMs ? Math.min(payload.timeMs, 400) : undefined };
-      res(type === 'analyze' ? analyzeSync(scaled) : thinkSync(scaled));
+      res(type === 'variant' ? thinkVariant(payload) : type === 'analyze' ? analyzeSync(scaled) : thinkSync(scaled));
     }, 30));
     if (this.broken || !this.w) return sync();
     return new Promise((resolve, reject) => {
@@ -61,6 +62,9 @@ export class ChessAI {
     const ms = typeof strength === 'number' ? 300 + strength * 2300 : { easy: 400, medium: 1400, hard: 2600 }[level] || 1500;
     return this.main.run('think', { fen, history, uci, level, strength }, ms);
   }
+
+  /** מצב מיוחד (מתחת לים) */
+  variant(p) { return this.main.run('variant', p, 1300); }
 
   analyze({ fen, history, timeMs = 350, maxDepth = 7 }, lane = 'review') {
     return (lane === 'main' ? this.main : this.review).run('analyze', { fen, history, timeMs, maxDepth }, timeMs);
