@@ -127,15 +127,16 @@ export class Sea {
    * קו החוף: האי הבסיסי ברדיוס base, האריחים שנצמדו אליו (באי המרכזי: { a, span, rIn, rOut, ring }) והאיונים ({ x, z, r }).
    * אופה את מפת החוף (כמה אלפיות שנייה, רק כשהחוף משתנה) ומשאיר חור במים מתחת לאי.
    */
-  setCoast(base, tiles = [], islets = []) {
-    const key = JSON.stringify([base, tiles.map((s) => [s.ring, +s.a.toFixed(3)]), islets.map((i) => [Math.round(i.x * 10), Math.round(i.z * 10)])]);
+  setCoast(base, tiles = [], islets = [], isle = null) {
+    const key = JSON.stringify([base, isle?.id || 0, tiles.map((s) => [s.ring, +s.a.toFixed(3)]), islets.map((i) => [Math.round(i.x * 10), Math.round(i.z * 10)])]);
     if (key === this.coastKey) return;
     this.coastKey = key;
     const k = base / ISLE_R;
     const lift = Math.min(1, Math.max(0, (SEA_Y - SEA_Y / k) / 0.38)); // אי מוקטן נמוך יותר, וקו המים שלו רחוק יותר על החול
-    const arcs = mergeArcs(tiles), edge = Math.max(base * 1.1, ...arcs.map((s) => s.rOut));
+    const arcs = mergeArcs(tiles), edge = Math.max(isle ? isle.max + 1 : base * 1.1, ...arcs.map((s) => s.rOut));
     const reach = Math.max(edge + SHORE_REACH, ...islets.map((i) => Math.hypot(i.x, i.z) + i.r + SHORE_REACH / 2));
-    this.shore.begin(reach * 2).land(0, 0, base * 1.1 + SHORE_REACH, (x, z) => Math.hypot(x, z) - (coast(Math.atan2(z, x)) + lift) * k);
+    if (isle) this.shore.begin(reach * 2).land(0, 0, edge + SHORE_REACH, (x, z) => { const th = Math.atan2(z, x); return Math.hypot(x, z) - isle.radius(th) - 0.65; });
+    else this.shore.begin(reach * 2).land(0, 0, base * 1.1 + SHORE_REACH, (x, z) => Math.hypot(x, z) - (coast(Math.atan2(z, x)) + lift) * k);
     for (const s of arcs) this.shore.land(0, 0, s.rOut + SHORE_REACH, (x, z) => arcDistance(x, z, s));
     for (const i of islets) this.shore.land(i.x, i.z, i.r + SHORE_REACH / 2, (x, z) => (Math.hypot(x - i.x, z - i.z) - i.r) * 2); // איון: רצועה רדודה צרה פי שניים
     this.shore.end(edge + 4);

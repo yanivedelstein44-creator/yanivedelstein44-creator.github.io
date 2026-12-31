@@ -5,10 +5,11 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Builder, monumentGeometry, MONUMENT_GLOW } from './Monuments.js';
+import { monumentGeometry, MONUMENT_GLOW } from './Monuments.js';
 import { matte } from './Surfaces.js';
 import { eraOf, GROUND } from '../config/IslandEras.js';
 import { SEA_Y, beachColor } from './Sea.js';
+import { isleShape, isleStretch, islandGeometry, stoneOf, paintLand, plantIslands, landPatch } from './MapIsland.js';
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -36,6 +37,7 @@ export class HorizonIslands {
     sm.world.add(this.group);
     this.matTerrain = fogScaled(matte({ vertexColors: true, flatShading: true }), 0.6);
     this.matSolid = this.matTerrain;
+    this.matLand = fogScaled(matte({ vertexColors: true }, { key: 'horizon-land', patch: landPatch(0.17, SEA_Y * 0.17, true) }), 0.6);
     this.matGlow = fogScaled(MONUMENT_GLOW.clone(), 0.6);
     this.meshes = [];
     this.key = '';
@@ -58,7 +60,7 @@ export class HorizonIslands {
   build(ids, seed) {
     this.clear();
     const rand = rng(seed * 7919 + 13);
-    const terrain = new Builder();
+    const lands = [], plants = [];
     const solids = [], glows = [];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
     const n = ids.length;
@@ -67,27 +69,19 @@ export class HorizonIslands {
       // זווית: מתחילים מול המצלמה (‎-z) ומתפזרים סביב
       const az = -Math.PI / 2 + ((i + 0.5) / n) * TAU + (rand() - 0.5) * (TAU / n) * 0.5;
       const dist = 105 + rand() * 55;
-      // על הים: פני האי מעט מעל המים, וחוף רחב שנכנס אל המים
-      const y = SEA_Y + 0.8 + rand() * 0.9;
-      const R = 7 + rand() * 5;
-      const cx = Math.cos(az) * dist, cz = Math.sin(az) * dist;
-      const ground = GROUND[era.climate] ?? 0x5d8a3a;
-      terrain.cyl(R, R * 1.04, y - SEA_Y + 0.6, ground, [cx, (y + SEA_Y - 0.6) / 2, cz], 18);
-      terrain.cyl(R * 1.1, R * 1.32, 0.9, beachColor(era.climate), [cx, SEA_Y - 0.1, cz], 18);
-      // כמה עצים / סלעים על השפה
-      const trees = 2 + Math.floor(rand() * 3);
-      for (let k = 0; k < trees; k++) {
-        const a = rand() * TAU, rr = R * (0.55 + rand() * 0.35), hh = 1.4 + rand() * 1.4;
-        const tx = cx + Math.cos(a) * rr, tz = cz + Math.sin(a) * rr;
-        if (era.climate === 'desert' || era.climate === 'marsDust') terrain.dod(0.5 * hh, 0x9a7a52, [tx, y + 0.3 * hh, tz], [1, 0.7, 1]);
-        else {
-          terrain.cyl(0.1 * hh, 0.14 * hh, 0.6 * hh, 0x5a3c22, [tx, y + 0.3 * hh, tz], 6);
-          terrain.cone(0.55 * hh, 1.3 * hh, era.climate === 'snow' || era.climate === 'snowNight' ? 0xe8f0f4 : 0x3f6e2c, [tx, y + 1.2 * hh, tz], 7);
-        }
+      // אותו אי כמו במפה: אותו קו חוף, אותם צוקים ואותה צמחייה
+      const sc0 = 6.2 + rand() * 2.6, shape = { ...isleShape(id), small: true }, [sx, sz] = isleStretch(id), y = SEA_Y + 0.47 * sc0, R = sc0 * 1.25;
+      const cx = Math.cos(az) * dist, cz = Math.sin(az) * dist, ground = GROUND[era.climate] ?? 0x5d8a3a, g0 = islandGeometry(shape);
+      const im = new THREE.Matrix4().compose(new THREE.Vector3(cx, SEA_Y + 0.25 * sc0, cz), new THREE.Quaternion().setFromAxisAngle(UP, shape.turn), new THREE.Vector3(sc0 * sx, sc0, sc0 * sz));
+      for (const geo of [g0.base, g0.top]) {
+        geo.setAttribute('shade', geo.getAttribute('color').clone()); stoneOf(geo, shape);
+        paintLand(geo, [0, geo.attributes.position.count], new THREE.Color(ground), new THREE.Color(beachColor(era.climate)), false);
+        geo.deleteAttribute('shade'); lands.push(geo.applyMatrix4(im));
       }
+      plants.push({ shape, land: g0.land, matrix: im, climate: era.climate, ground, size: sc0, clear: (v) => Math.hypot(v.x - cx, v.z - cz) < R * 0.3 });
       if (era.monument) {
         const g = monumentGeometry(era.monument);
-        const sc = R * 0.3;
+        const sc = R * 0.28;
         m.compose(p.set(cx, y, cz), q.setFromAxisAngle(UP, Math.atan2(-cx, -cz)), s.set(sc, sc, sc));
         if (g.solid) solids.push(g.solid.clone().applyMatrix4(m));
         if (g.glow) glows.push(g.glow.clone().applyMatrix4(m));
@@ -101,7 +95,9 @@ export class HorizonIslands {
       this.group.add(mesh);
       this.meshes.push(mesh);
     };
-    add(terrain.build().solid, this.matTerrain);
+    add(lands.length ? mergeGeometries(lands, false) : null, this.matLand);
+    lands.forEach((g) => g.dispose());
+    for (const im of plantIslands(plants)) { this.group.add(im); this.meshes.push(im); }
     add(solids.length ? mergeGeometries(solids, false) : null, this.matSolid);
     add(glows.length ? mergeGeometries(glows, false) : null, this.matGlow);
     solids.forEach((g) => g.dispose());

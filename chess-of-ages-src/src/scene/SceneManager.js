@@ -2,6 +2,7 @@
  * מנהל הסצנה: רנדרר מותאם מובייל, מצלמה ופוקוס לפורטרט, OrbitControls למגע,
  * שמיים פרוצדורליים, האי המרחף, תאורה לפי עידן ולולאת רינדור.
  */
+import { IsleRim, islePlan } from './IsleRim.js';
 import * as THREE from 'three';
 import { ParticleSystem } from './Particles.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -271,7 +272,20 @@ export class SceneManager {
       const k = r / Math.hypot(g.position.x, g.position.z);
       g.position.x *= k; g.position.z *= k;
     }
-    this.sea.setCoast(base, tiles, this.islets.filter((g) => g.visible).map((g) => ({ x: g.position.x, z: g.position.z, r: g.userData.shoreR })));
+    this.sea.setCoast(base, tiles, this.islets.filter((g) => g.visible).map((g) => ({ x: g.position.x, z: g.position.z, r: g.userData.shoreR })), this.isle && base === 27 ? this.isle : null);
+  }
+
+  /**
+   * שפת האי מהמפה (IsleRim.js): קו חוף, צוקים, רכס וצמחייה של האי הזה. id = 0 — האי המרכזי, שיש לו חוף ואריחים משלו.
+   */
+  setIsle(id, ground) {
+    const P = this.islandParts;
+    this.rim ||= new IsleRim(this.world);
+    for (const k of ['rock', 'rim', 'beach']) P[k].visible = !id;
+    P.top.scale.setScalar(id ? 26.2 / 27 : 1);
+    this.rim.show(id, ground);
+    this.isle = id ? islePlan(id) : null;
+    if (id) this.setIslandRadius(this.isle.max, 27, this.isle.points);
   }
 
   // ---------- פלטת עידן ----------

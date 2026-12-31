@@ -127,6 +127,33 @@ function cinemaGeometry() {
   return b.build();
 }
 
+/**
+ * הטירה שרואים במפה, גם מבפנים: ארבעה מגדלים עגולים עם גגות יין וחישוקי זהב סביב הרחבה, וחומה משוננת מאחורי המוזיאון.
+ * TOWERS = מרכזי המגדלים (גם מכשולים לתושבים).
+ */
+const TOWERS = [[-10.7, -11.3], [10.7, -11.3], [-10.6, 11.6], [10.6, 11.6]];
+function castleGeometry() {
+  const b = new Builder(true), V = (x, y) => new THREE.Vector2(x, y), lathe = (pts, seg = 16) => new THREE.LatheGeometry(pts.map(([x, y]) => V(x, y)), seg);
+  const body = lathe([[0, 0], [1.42, 0], [1.42, 0.35], [1.16, 0.75], [1.04, 5.5], [1.3, 5.95], [1.3, 6.5], [0, 6.5]]), roof = lathe([[0, 0], [1.5, 0], [1.32, 0.4], [0.72, 1.75], [0.16, 3.0], [0, 3.1]]);
+  const S = 0xcfc6b4, D = 0xa89c88, R = 0x7a1a30, trim = 0xb8a888;
+  for (const [x, z] of TOWERS) {
+    b.add(body, S, [x, 0, z]);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; b.box(0.46, 0.5, 0.3, S, [x + Math.sin(a) * 1.2, 6.72, z + Math.cos(a) * 1.2], [0, a, 0]); }
+    b.add(roof, R, [x, 6.95, z]).tor(1.46, 0.08, C.gold, [x, 7.0, z], [Math.PI / 2, 0, 0], TAU, false, 24).tor(1.1, 0.07, trim, [x, 3.2, z], [Math.PI / 2, 0, 0], TAU, false, 20);
+    b.cyl(0.04, 0.05, 1.5, C.gold, [x, 10.6, z], 6).sph(0.13, C.gold, [x, 10.05, z]).box(0.9, 0.5, 0.04, x < 0 ? C.red : C.blue, [x + 0.48, 11.0, z]);
+    const f = Math.atan2(-x, -z); // הצד שפונה ללוח
+    for (const [da, y] of [[0, 2.3], [0, 4.4], [1.1, 3.8], [-1.1, 3.8]]) { const a = f + da; b.box(0.34, 0.86, 0.1, D, [x + Math.sin(a) * 1.08, y, z + Math.cos(a) * 1.08], [0, a, 0]).box(0.22, 0.7, 0.12, 0xffc860, [x + Math.sin(a) * 1.1, y, z + Math.cos(a) * 1.1], [0, a, 0], true); }
+  }
+  // החומה מאחור, בקשת בין שני המגדלים האחוריים
+  const [x0, z0] = TOWERS[0], N = 9, rad = 16.2, a0 = Math.atan2(z0, x0), a1 = Math.atan2(TOWERS[1][1], TOWERS[1][0]);
+  for (let i = 0; i < N; i++) {
+    const a = a0 + ((i + 0.5) / N) * (a1 - a0), x = Math.cos(a) * rad, z = Math.sin(a) * rad, w = (rad * Math.abs(a1 - a0)) / N + 0.12, yaw = Math.atan2(-x, -z);
+    b.box(w, 2.5, 0.7, D, [x, 1.25, z], [0, yaw, 0]).box(w, 0.16, 0.95, trim, [x, 2.52, z], [0, yaw, 0]);
+    for (const o of [-0.3, 0.2]) b.box(0.62, 0.55, 0.36, S, [x + Math.cos(yaw) * o * w, 2.85, z - Math.sin(yaw) * o * w], [0, yaw, 0]);
+  }
+  return b.build();
+}
+
 /** "מוזיאון הזמן": מקדש קלאסי עם עמודים, גמלון ושעון גדול — מאחורי הלוח */
 function museumGeometry() {
   const b = new Builder(true);
@@ -677,6 +704,10 @@ export class HubMuseum {
       this.buildings.push(g);
       return g;
     };
+    { // הטירה: לא נגיעה ולא שלט
+      const g = castleGeometry(), solid = new THREE.Mesh(g.solid, MONUMENT_SOLID); solid.castShadow = true; solid.receiveShadow = true;
+      this.group.add(solid, new THREE.Mesh(g.glow, MONUMENT_GLOW));
+    }
     this.cinema = mk(cinemaGeometry(), [-6.6, 0, -11.6], 'cinema', 'cinema', 'play', 'CINEMA', { labelY: 7.3 });
     // בית הלוחות — במקום החנות הכללית (שהתפצלה לחנויות לפי קטגוריה)
     this.boardHouse = mk(boardHouseGeometry(), [6.6, 0, -11.6], 'shop_boards', 'shopBoards', 'checker', 'BOARDS', {
@@ -693,6 +724,7 @@ export class HubMuseum {
     this.blockers = [
       { x: -6.6, z: -11.6, r: 2.8 }, { x: 6.6, z: -11.6, r: 2.6 },
       { x: -2.3, z: -13.4, r: 2.3 }, { x: 0, z: -13.6, r: 2.3 }, { x: 2.3, z: -13.4, r: 2.3 },
+      ...TOWERS.map(([x, z]) => ({ x, z, r: 1.5 })),
       ...SLOT_SHOPS.map((s) => ({ x: s.pos[0], z: s.pos[2], r: s.r * SHOP_SCALE })),
     ];
   }

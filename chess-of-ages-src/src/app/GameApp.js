@@ -1427,7 +1427,7 @@ export class GameApp {
     this.paintGround(id, era.climate);
     this.syncWhiteFlag(id);
     this.syncFlyingCompanion();
-    if (id !== HUB_ID) this.sm.setIslandRadius(27);
+    this.sm.setIsle(id === HUB_ID ? 0 : id, this.sm.groundMat.color.getHex());
     this.horizon?.setAround(id, { count: this.sm.quality?.level === 'low' ? 7 : 12 });
   }
 
@@ -1438,9 +1438,9 @@ export class GameApp {
     if (hub) for (const b of this.museum?.blockers || []) contacts.push({ x: b.x, z: b.z, w: b.r * 0.72, d: b.r * 0.72, k: 0.45 });
     else contacts.push({ x: 0, z: -18.5, w: 3, d: 3, k: 0.42 });
     if (!hub && !prem) contacts.push(...K.footprints);
-    const paths = hub ? [] : [{ x0: 0, z0: 9, x1: 0, z1: 27, w: 1.7 }, { x0: 0, z0: -9, x1: 0, z1: -20, w: 2.1 }];
+    const paths = hub ? [] : [{ x0: 0, z0: 9, x1: 0, z1: 30, w: 1.7 }, { x0: 0, z0: -9, x1: 0, z1: -20, w: 2.1 }];
     this.sm.ground.set({
-      floor: prem ? 0 : hub ? 'hub' : K.eraId, radius: hub ? HUB_BASE_R : 27, seed: id, ground: this.sm.groundMat.color.getHex(), sand: beachColor(climate),
+      floor: prem ? 0 : hub ? 'hub' : K.eraId, radius: hub ? HUB_BASE_R : 60, seed: id, ground: this.sm.groundMat.color.getHex(), sand: beachColor(climate),
       contacts, paths, glows: hub || prem ? [] : K.glows,
     });
   }

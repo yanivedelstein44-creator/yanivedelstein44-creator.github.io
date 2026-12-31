@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { cloudTexture } from './kit.js';
-import { landKind, islandGeometry, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
+import { isleCoast, isleTurn, isleStretch, isleShape, islandGeometry, stoneOf, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { getEra } from '../config/Eras.js';
@@ -20,16 +20,11 @@ import { isFlyer } from '../config/Pets.js';
 import { FX } from './Particles.js';
 import { monumentGeometry, MONUMENT_SOLID, MONUMENT_GLOW } from './Monuments.js';
 import { GROUND } from '../config/IslandEras.js';
+import { beachColor } from './Sea.js';
 import { ShoreMap, SEA_ORDER, SKY_ORDER, waterMaterial, waterUniforms, setWaterLow, flowWater, ringGrid, displayColor } from './Water.js';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
-const REGION_COLORS = {
-  1: [0xd8c08a, 0x6f9a3a], 2: [0xe8dcc0, 0x8fae5a], 3: [0xc8b88a, 0x4f8a3a], 4: [0xa89070, 0x6a6a4a], 5: [0x6a7a8a, 0x2a3a5a],
-  6: [0xe0c8b0, 0xd88aa8], 7: [0xe8cc8a, 0xd8b060], 8: [0xb8c4cc, 0xe8f0f6], 9: [0xd8e0c8, 0x3aa8a0], 10: [0xc8c0e8, 0x8a7ad8],
-  // איי הפרימיום: חוף זהוב
-  11: [0xf2d68a, 0x9a7ae0], 12: [0xf0d080, 0x5ac8c8], 13: [0xffe2a0, 0xf2c94c],
-};
 /** גובה פני המים במפה, והגוון שכל עולם נותן לים שלידו */
 const WATER_Y = -0.25;
 const WORLD_WATER = { 1: 0x3f9f9a, 2: 0x3f9fce, 3: 0x2f9a80, 4: 0x5a7f98, 5: 0x3f74c4, 6: 0x8c7ab8, 7: 0x62ac9c, 8: 0x86bdd6, 9: 0x25a596, 10: 0x5f63b4 };
@@ -63,36 +58,14 @@ export function islandPos(id) {
   const j = Math.sin(id * 12.9898) * 0.5;
   return new V3(Math.cos(th + 0.6) * (r + j), 0, Math.sin(th + 0.6) * (r + j));
 }
-/** צבעי האי במפה: בסיס לפי העולם, צמחייה/קרקע לפי האקלים של העידן */
-function islandColors(id) { const [sand, grass] = REGION_COLORS[regionOf(id)]; const cl = islandDef(id)?.era?.climate; return [sand, id === HUB_ID ? grass : (GROUND[cl] ?? grass)]; }
+/** צבעי האי במפה: אותו חול ואותה קרקע כמו באי עצמו */
+function islandColors(id) { const cl = islandDef(id)?.era?.climate || 'day'; return [beachColor(cl), GROUND[cl] ?? 0x6aa04a]; }
 const islandScale = (id) => (id === HUB_ID ? 2.3 : isPremium(id) ? (isBoss(id) ? 0.78 : 0.64) : isBoss(id) ? 1.3 : 0.95 + ((id * 37) % 7) * 0.025);
 /** נקודת העמידה על האי (באי המרכזי — מול הטירה) */
 function standOf(id) { const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPremium(id) ? 0.22 : 0.3); p.z += id === HUB_ID ? 2.4 : isPremium(id) ? 0.25 : 0.38; return p; }
 /** כיוון הכניסה לאי (מהאי הקודם בספירלה) — לשערים, לטבעות ולגשרים */
 function inDir(id) { const d = isPremium(id) ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
-
-/**
- * צורת האי במפה: קו חוף אורגני (רעש על הרדיוס), חוף משופע וגבעות עשב רכות עם כתמי גוון —
- * במקום גליל ומשושה. לכל אי צורה משלו (לפי המספר שלו). כל האיים ממוזגים לשתי רשתות (חוף, עשב),
- * כך שזה עולה 2 קריאות ציור בלבד. הצבעים: גוון האי × הצללה של הקודקוד (רטוב/יבש, כתמים).
- */
-const isleSeed = (id) => 1.7 + id * 2.39996;
-/** קו החוף של אי (לפני סיבוב ומתיחה): רדיוס לכל זווית. משמש גם את הרשת של האי וגם את מפת החוף של המים */
-function isleCoast(id) {
-  const seed = isleSeed(id);
-  const amp = [0.1 + ((id * 7) % 5) * 0.025, 0.05 + ((id * 11) % 4) * 0.02, 0.03 + ((id * 13) % 3) * 0.015]; // לכל אי קו חוף משלו
-  const lobes = [2 + (id % 3), 4 + ((id >> 1) % 3), 7 + (id % 4)];
-  return (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7) + 0.022 * Math.sin(a * (11 + (id % 5)) + seed * 3.1) + 0.014 * Math.sin(a * (19 + (id % 3)) + seed * 1.3));
-}
-/** הסיבוב והמתיחה של אי במפה */
-const isleTurn = (id) => id * 1.7;
-const isleStretch = (id) => [0.9 + ((id * 29) % 9) * 0.025, 0.9 + ((id * 41) % 9) * 0.025];
-
-/** תיאור האי למודול התבליט (MapIsland.js) */
-function isleShape(id) {
-  return { id, seed: isleSeed(id), coast: isleCoast(id), turn: isleTurn(id), hub: id === HUB_ID, small: isPremium(id), kind: landKind(islandDef(id)?.era?.climate) };
-}
 
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
@@ -206,6 +179,7 @@ export class WorldMap {
       q.setFromAxisAngle(new V3(0, 1, 0), isleTurn(id));
       m4.compose(pos, q, s.set(sc * sx, sc * (id === HUB_ID ? 0.8 : 1), sc * sz));
       const shape = isleShape(id), g = islandGeometry(shape);
+      stoneOf(g.base, shape); stoneOf(g.top, shape);
       plants.push({ shape, land: g.land, matrix: m4.clone(), climate: islandDef(id)?.era?.climate, ground: islandColors(id)[1], clear: this.clearSpot(id) });
       this.islandRange[id] = {};
       for (const k of ['base', 'top']) {
