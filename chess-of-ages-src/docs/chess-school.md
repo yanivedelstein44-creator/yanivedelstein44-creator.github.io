@@ -44,3 +44,8 @@
 
 ## מקורות
 journals.sagepub.com/doi/full/10.1177/09567976261452568 · nscfchess.org/teaching-chess-basics · lichess.org/@/NoelStuder/blog/the-chess-step-method-explained/QCCUDwgt · lichess.org/@/HanSchut (Steps) · database.lichess.org · blog.duolingo.com/chess-course · scribd Trainer-Manual-2 (תוכן שלב 2) · chess.com Calculation With Dvoretsky
+
+## החלטות של יניב (31.12.2026, 23:04-23:12)
+- אי בית ספר נפרד במפה. עברית ואנגלית, לפי שפת הטלפון.
+- בינתיים רק טקסט: בלי דיבור ובלי מלמול.
+- הטקסט לא יישמע כמו AI: עד שני משפטים בכל פעם, תגובה למהלך עצמו, מונחים של שחקנים, כל שפה נכתבת בנפרד. שיעור 1 נשלח לו לאישור הסגנון לפני כתיבת השאר.
