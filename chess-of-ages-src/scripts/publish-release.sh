@@ -25,6 +25,8 @@ VITE_APK_URL="$BASE/chess-of-ages-test/download/chess-of-ages-test.apk" npx vite
 # Google Play: אסור להציע APK
 VITE_STORE=play VITE_UPDATE_BASE="$BASE/chess-of-ages-play/" VITE_APK_URL="" npx vite build --outDir "$PLAY" --emptyOutDir
 [ -z "$(node -p "require('$PLAY/version.json').apk||''")" ] || { echo "✘ לגרסת Play אסור להציע APK"; exit 1; }
+# הטסט נבנה פתוח (VITE_OPEN_TEST). אם הערך נצרב בבנייה רשמית, עוצרים לפני שמשהו מוחלף
+! grep -rqE 'VITE_OPEN_TEST["`'"'"']?:' "$WEB/assets" "$PLAY/assets" || { echo "✘ הגרסה הרשמית נבנתה פתוחה (VITE_OPEN_TEST)"; exit 1; }
 
 find "$SITE/chess-of-ages" -mindepth 1 -maxdepth 1 ! -name download -exec rm -rf {} +
 cp -r "$WEB/." "$SITE/chess-of-ages/"
