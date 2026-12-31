@@ -7,7 +7,7 @@
  * בזמן משחק האי מכסה את כל המסך והים לא עולה כלום: יש בו חור מתחת לאי, והוא מצויר אחרי היבשה.
  */
 import * as THREE from 'three';
-import { ShoreMap, SHORE_REACH, SEA_ORDER, waterMaterial, waterUniforms, waterProgram, flowWater, ringGrid, displayColor, tonemapped } from './Water.js';
+import { ShoreMap, SHORE_REACH, SEA_ORDER, waterMaterial, waterUniforms, waterProgram, setWaterLow, flowWater, ringGrid, displayColor, tonemapped } from './Water.js';
 
 /** גובה פני הים (פני האי ב-0) */
 export const SEA_Y = -0.42;
@@ -28,13 +28,13 @@ const LOOK = {
   water: { deep: 0x1c5a86, mid: 0x2c86ab, shallow: 0x74d3c4, foam: 0xf6fcf8, sand: 0xe6d3a3, tint: 0.34, lit: 1, size: 15, speed: 1 },
   ice: { deep: 0x2a506c, mid: 0x4a809c, shallow: 0x9fd2e0, foam: 0xfafdff, sand: 0xf0f5fa, tint: 0.2, lit: 1, size: 27, speed: 0.3 },
   lava: { deep: 0x160a08, mid: 0x24100b, shallow: 0xe8480e, foam: 0xffc45a, sand: 0x2c2522, tint: 0, lit: 0, size: 24, speed: 0.14 },
-  night: { deep: 0x0b1038, mid: 0x1b2a63, shallow: 0x3f63a8, foam: 0xd4deff, sand: 0x4c4868, tint: 0.14, lit: 0.35, size: 15, speed: 0.8 },
-  bed: { deep: 0x6fa39b, mid: 0xb4c3a2, shallow: 0xe2dcb8, foam: 0xf2fff0, sand: 0xd8c898, tint: 0.1, lit: 0.2, size: 19, speed: 0.9 },
+  night: { deep: 0x090d30, mid: 0x182558, shallow: 0x3f63a8, foam: 0xd4deff, sand: 0x4c4868, tint: 0.14, lit: 0.35, size: 15, speed: 0.8 },
+  bed: { deep: 0x64a09c, mid: 0xc4c39c, shallow: 0xe8dcb0, foam: 0xf2fff0, sand: 0xd8c898, tint: 0.1, lit: 0.2, size: 19, speed: 0.9 },
 };
 // חוף בגוון של המקום, איפה שחול בהיר נראה זר
 const SAND = {
-  rainNight: 0x565f70, cyberLab: 0x46565a, night: 0xa89f8c, aurora: 0xc9d6dc, magnetic: 0x7c8796, vinyl: 0x77566a, cobweb: 0x7c7984, mushroom: 0x868f7c,
-  storm: 0xb3a78c, stormCloud: 0x98a0ab, smog: 0xb3a282, marsDust: 0xd39466, clockwork: 0xc9a066, library: 0xc4a274, hive: 0xefcf7e, candy: 0xffe6f0, ink: 0xe6dfd0, geyser: 0xe0b48e,
+  rainNight: 0x565f70, cyberLab: 0x46565a, night: 0x877f70, aurora: 0xc9d6dc, magnetic: 0x7c8796, vinyl: 0x77566a, cobweb: 0x7c7984, mushroom: 0x868f7c,
+  storm: 0xb3a78c, stormCloud: 0x98a0ab, smog: 0xb3a282, marsDust: 0xd39466, clockwork: 0xc9a066, library: 0xc4a274, hive: 0xefcf7e, candy: 0xffe6f0, ink: 0xe6dfd0, geyser: 0xe0b48e, cell: 0xe4bcb6,
 };
 export const seaKind = (climate) => KIND[climate] || 'water';
 /** צבע החוף של אי באקלים הזה (חול / שלג / בזלת…) */
@@ -93,11 +93,10 @@ export class Sea {
     return m;
   }
 
-  /** איכות נמוכה: שכבת גלים אחת במקום שתיים */
+  /** איכות נמוכה, לכל המים של הסצנה */
   setLow(low) {
-    if (low === this.low) return;
     this.low = low;
-    this.mats.forEach((m) => { if (low) m.defines.LOW = ''; else delete m.defines.LOW; m.needsUpdate = true; });
+    this.mats.forEach((m) => setWaterLow(m, low));
   }
 
   /** חוף שמשתפל מתחת למים סביב אי בגודל 27 (מתווסף לקבוצת האי, כך שהוא גדל ומתכווץ איתה): חול יבש למעלה, רטוב ליד המים */
@@ -141,7 +140,7 @@ export class Sea {
     if (base !== this.hole) {
       this.hole = base;
       this.mesh.geometry.dispose();
-      this.mesh.geometry = ringGrid(base * 0.93, 700, 72, 3.5, 1.16);
+      this.mesh.geometry = ringGrid(base * 0.93, 700, 72, 3.5, 1.16, 190);
     }
   }
 
@@ -155,27 +154,33 @@ export class Sea {
     light.setRGB(Math.min(1.12, light.r), Math.min(1.12, light.g), Math.min(1.12, light.b)).lerp(white, 1 - L.lit);
     const show = (c, k = light) => displayColor(c.multiply(k));
     const horizon = C(p.skyHorizon ?? 0xd2eaff), glow = C(p.sunGlow ?? 0xfff2c8);
-    const deep = show(C(L.deep).lerp(C(p.skyMid ?? L.deep), L.tint)), mid = show(C(L.mid).lerp(C(p.skyMid ?? L.mid), L.tint * 0.8));
-    const shallow = show(C(L.shallow).lerp(horizon, L.tint * 0.35)), foam = show(C(L.foam), light.clone().lerp(white, 0.25));
-    const haze = tonemapped(horizon, exposure);
+    const bed = kind === 'bed', base = C((bed && SAND[climate]) || L.mid); // הקרקעית היא החול של המקום
+    const deep = show(C(L.deep).lerp(C(p.skyMid ?? L.deep), L.tint)), mid = show(base.clone().lerp(C(p.skyMid ?? L.mid), L.tint * 0.8));
+    const shallow = show(C(L.shallow).lerp(bed ? base : horizon, bed ? 0.5 : L.tint * 0.35)), foam = show(C(L.foam), light.clone().lerp(white, 0.25));
+    // צבע השמיים בדיוק על קו האופק: הבסיס, ההילה הרחבה של השמש וזוהר הדיסקה (אותם מקדמים כמו בשיידר השמיים, SceneManager).
+    // השמיים עוברים עקומת גוונים, ולכן שני הזוהרים מחושבים כך שיהיו מדויקים מתחת לשמש עצמה
+    const sunDir = new THREE.Vector3(...(p.sunDir || [0.4, 0.55, -0.7])).normalize(), low = Math.hypot(sunDir.x, sunDir.z), halo = low ** 9, disc = low ** 90;
+    const at = (k) => tonemapped(horizon.clone().add(glow.clone().multiplyScalar(k)), exposure);
+    const haze = at(0), underHalo = at(0.32 * halo), underDisc = at(0.32 * halo + 1.4 * disc);
     const mirror = kind === 'lava' ? deep.clone() : tonemapped(horizon.clone().lerp(C(p.skyMid ?? 0x6aa8ec), 0.7), exposure);
     return {
       kind, deep, mid, shallow, foam, sky: mirror, haze,
-      hazeSun: tonemapped(horizon.clone().add(glow.clone().multiplyScalar(0.32)), exposure).sub(haze),
+      hazeSun: underHalo.clone().sub(haze).multiplyScalar(1 / Math.max(halo, 1e-3)),
+      hazeDisc: underDisc.sub(underHalo).multiplyScalar(1 / Math.max(disc, 1e-3)),
       // קו גל = טיפה מהשמיים על המים, ולא לבן: כך לא נראה "שלג" על הים
-      crest: kind === 'bed' ? foam.clone().multiplyScalar(0.13) : mirror.clone().lerp(foam, 0.3).sub(mid).multiplyScalar(0.5),
+      crest: bed ? foam.clone().multiplyScalar(0.13) : mirror.clone().lerp(foam, 0.3).sub(mid).multiplyScalar(0.5),
       glint: show(glow, light.clone().multiplyScalar(0.9)),
-      sand: C(beachColor(climate)), sunDir: new THREE.Vector3(...(p.sunDir || [0.4, 0.55, -0.7])).normalize(),
+      sand: C(beachColor(climate)), sunDir,
     };
   }
 
   /** מתחילים מעבר: מחזיר פונקציה (t: 0..1) שצובעת בין המצב הנוכחי למטרה */
   blend(to) {
-    const u = this.u, colors = { uDeep: 'deep', uMid: 'mid', uSky: 'sky', uHaze: 'haze', uHazeSun: 'hazeSun', uShallow: 'shallow', uFoam: 'foam', uCrest: 'crest', uGlint: 'glint' };
+    const u = this.u, colors = { uDeep: 'deep', uMid: 'mid', uSky: 'sky', uHaze: 'haze', uHazeSun: 'hazeSun', uHazeDisc: 'hazeDisc', uShallow: 'shallow', uFoam: 'foam', uCrest: 'crest', uGlint: 'glint' };
     const from = { sand: this.sandMat.color.clone(), sunDir: u.uSunDir.value.clone() };
     // סוג הים מתחלף מיד (לבה ↔ מים לא מתערבבים יפה)
     const swap = to.kind !== this.kind;
-    if (swap) { this.kind = to.kind; this.mesh.material = this.material(to.kind); u.uLayerA.value.x = 1 / LOOK[to.kind].size; u.uLayerB.value.w = to.kind === 'night' ? 0.4 : 0; from.sand = to.sand; }
+    if (swap) { this.kind = to.kind; this.mesh.material = this.material(to.kind); u.uLayerA.value.x = 1 / LOOK[to.kind].size; u.uLayerB.value.w = to.kind === 'night' ? 0.9 : 0; from.sand = to.sand; }
     for (const [name, key] of Object.entries(colors)) from[key] = swap ? to[key] : u[name].value.clone();
     return (t) => {
       for (const [name, key] of Object.entries(colors)) u[name].value.lerpColors(from[key], to[key], t);

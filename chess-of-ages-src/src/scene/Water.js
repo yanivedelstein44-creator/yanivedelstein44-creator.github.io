@@ -1,15 +1,14 @@
 /**
  * המים של המשחק, במקום אחד: הים שמסביב לאי (Sea.js), הלגונה (HubLagoon.js) והים של מפת האיים (WorldMap.js)
  * משתמשים באותו חומר. הים מכסה חלק גדול מהמסך, ולכן הכול כאן בנוי כדי שפיקסל אחד יעלה מעט:
- *  - גלים, סדקי לבה, ריצוד וגושי קרח אפויים פעם אחת לטקסטורה קטנה שחוזרת על עצמה (256×256) ונדגמים פעמיים —
- *    במקום חישוב רעש עם sin בכל פיקסל. המיפמאפ מעלים לבד פרטים רחוקים, ולכן אין "שלג" ואין הבהוב.
+ *  - משיכות גל, רשפי שמש, סדקי לבה, ריצוד וגושי קרח אפויים פעם אחת לטקסטורה קטנה שחוזרת על עצמה (256×256) ונדגמים
+ *    פעמיים — במקום חישוב רעש עם sin בכל פיקסל. המיפמאפ מעלים לבד פרטים רחוקים, ולכן אין "שלג" ואין הבהוב.
  *  - מים רדודים וקצף נקראים ממפת מרחק קטנה (ShoreMap) שנאפית כשהחוף משתנה, ולכן הם עוקבים אחרי החוף האמיתי.
  *  - צבע, השתקפות שמיים, אובך ורצועת השמש מחושבים בקודקודים.
  *  - הצבעים מגיעים מוכנים לתצוגה (displayColor), והפיקסל לא מחשב מיפוי גוונים ו-sRGB.
  *  - אטום, ומצויר אחרי כל מה שעומד עליו ולפני השמיים (SEA_ORDER / SKY_ORDER): ים שמוסתר מאחורי יבשה לא מחושב.
  */
 import * as THREE from 'three';
-import { fbm } from './kit.js';
 
 /** סדר הציור בתוך האטומים: קודם האיים והמבנים, אחריהם המים, ובסוף השמיים */
 export const SEA_ORDER = 90;
@@ -40,23 +39,30 @@ function flowField(px, py, seed) {
 }
 
 const tiles = {};
-/** R — כתמי גוון רחבים, A — רעש עדין (קצה קרוע לקצף); G ו-B לפי הסוג: pixel(u, v, x, y) → [G, B] */
+let common = null; // R ו-A זהים בשתי הטקסטורות: נאפים פעם אחת
+function commonNoise() {
+  if (common) return common;
+  common = new Uint8Array(TILE * TILE * 2);
+  const bend = flowField(2, 3, 71), broad = flowField(3, 5, 73), mid = flowField(7, 11, 79), fine = flowField(15, 19, 23), finer = flowField(37, 41, 61);
+  for (let y = 0, k = 0; y < TILE; y++) for (let x = 0; x < TILE; x++, k += 2) {
+    const u = x / TILE, v = y / TILE, w = bend(u * 2, v * 3) * 0.12;
+    common[k] = 255 * clamp01(0.48 + broad((u + w) * 3, (v + w) * 5) * 0.9 + mid((u - w) * 7, v * 11) * 0.4);
+    common[k + 1] = 255 * clamp01(0.5 + fine(u * 15, v * 19) * 0.88 + finer(u * 37, v * 41) * 0.42);
+  }
+  return common;
+}
+
+/** R — כתמי גוון רחבים, A — רעש עדין (קצה קרוע לקצף); G ו-B לפי הסוג: pixel(u, v, k) ממלאת את out */
+const out = [0, 0];
 function tile(key, pixel) {
   if (tiles[key]) return tiles[key];
-  const data = new Uint8Array(TILE * TILE * 4), base = (tiles.base ??= new Uint8Array(TILE * TILE * 2)), fresh = !tiles.baked;
-  tiles.baked = true;
-  for (let y = 0, k = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++, k++) {
-      const u = x / TILE, v = y / TILE, o = pixel(u, v, x, y);
-      if (fresh) {
-        base[k * 2] = 255 * clamp01((fbm(u, v, 3, 3, 71) - 0.5) * 1.7 + 0.5);
-        base[k * 2 + 1] = 255 * clamp01((fbm(u, v, 14, 3, 23) - 0.5) * 1.6 + 0.5);
-      }
-      data[k * 4] = base[k * 2];
-      data[k * 4 + 1] = 255 * clamp01(o[0]);
-      data[k * 4 + 2] = 255 * clamp01(o[1]);
-      data[k * 4 + 3] = base[k * 2 + 1];
-    }
+  const data = new Uint8Array(TILE * TILE * 4), base = commonNoise();
+  for (let y = 0, k = 0; y < TILE; y++) for (let x = 0; x < TILE; x++, k++) {
+    pixel(x / TILE, y / TILE, k);
+    data[k * 4] = base[k * 2];
+    data[k * 4 + 1] = 255 * clamp01(out[0]);
+    data[k * 4 + 2] = 255 * clamp01(out[1]);
+    data[k * 4 + 3] = base[k * 2 + 1];
   }
   const t = new THREE.DataTexture(data, TILE, TILE, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -67,25 +73,45 @@ function tile(key, pixel) {
   return (tiles[key] = t);
 }
 
-const out = [0, 0];
-/** גלים: G — קווי גל קצרים (חזית חדה וגב רך, כמו משיכת מכחול), B — רשפים קטנים לרצועת השמש */
+/** מטביע צורה קטנה במאגר שחוזר על עצמו: shape(dx, dy) → עוצמה, סביב (cx, cy) */
+function stamp(buf, cx, cy, rx, ry, shape) {
+  const x0 = Math.round(cx), y0 = Math.round(cy);
+  for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) {
+    const v = shape(x0 + i - cx, y0 + j - cy), k = wrap(y0 + j, TILE) * TILE + wrap(x0 + i, TILE);
+    if (v > buf[k]) buf[k] = v;
+  }
+}
+
+/** משיכת מכחול אחת של גל: קשת שטוחה שמתחדדת בקצוות, חזית חדה בצד הרחוק וגב שנמוג לכיוון המצלמה */
+function stroke(buf, cx, cy, half, bend, tilt, power) {
+  const c = Math.cos(tilt), s = Math.sin(tilt), rx = Math.ceil(half) + 1;
+  stamp(buf, cx, cy, rx, Math.ceil(bend + half * Math.abs(s)) + 6, (dx, dy) => {
+    const u = (dx * c + dy * s) / half, taper = 1 - u * u;
+    if (taper <= 0) return 0;
+    const v = dy * c - dx * s - bend * u * u, k = v < 0 ? 1 + v / 0.9 : 1 - v / (0.9 + 3.6 * taper);
+    return k <= 0 ? 0 : power * Math.sqrt(taper) * (v < 0 ? k : k * k);
+  });
+}
+
+/** גלים: G — משיכות גל, B — רשפים קטנים לרצועת השמש, בקבוצות */
 function wavesTile() {
-  const glint = new Float32Array(TILE * TILE);
-  for (let i = 0; i < 170; i++) {
-    const cx = rnd(i, 1, 5) * TILE, cy = rnd(i, 2, 5) * TILE, w = 1.8 + rnd(i, 3, 5) * 2.4, h = 0.8 + rnd(i, 4, 5) * 0.4, p = 0.55 + rnd(i, 5, 5) * 0.45;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -7; dx <= 7; dx++) {
-      const px = Math.round(cx) + dx, py = Math.round(cy) + dy, q = ((px - cx) / w) ** 2 + ((py - cy) / h) ** 2;
-      const k = wrap(py, TILE) * TILE + wrap(px, TILE);
-      if (q < 1) glint[k] = Math.max(glint[k], p * (1 - q));
+  const lines = new Float32Array(TILE * TILE), glint = new Float32Array(TILE * TILE), COLS = 4, ROWS = 8;
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const r = (n) => rnd(i, n, 17), row = Math.floor(i / COLS);
+    if (r(1) < 0.16) continue;
+    const cx = ((i % COLS) + (row % 2) * 0.5 + 0.2 + 0.6 * r(2)) * (TILE / COLS), cy = (row + 0.2 + 0.6 * r(3)) * (TILE / ROWS);
+    const half = 9 + 15 * r(4) * r(4), bend = half * (0.1 + 0.14 * r(5)), tilt = (r(6) - 0.5) * 0.4, power = 0.5 + 0.5 * r(7);
+    stroke(lines, cx, cy, half, bend, tilt, power);
+    if (r(8) < 0.55) stroke(lines, cx + (r(9) - 0.5) * half, cy + 6 + 3 * r(10), half * 0.5, bend * 0.5, tilt * 0.5, power * 0.55); // גל קטן שהולך אחריו
+  }
+  for (let i = 0; i < 20; i++) {
+    const gx = ((i % 4) + rnd(i, 1, 5)) * (TILE / 4), gy = (Math.floor(i / 4) + rnd(i, 2, 5)) * (TILE / 5), n = 4 + Math.floor(rnd(i, 3, 5) * 9);
+    for (let k = 0; k < n; k++) {
+      const r = (m) => rnd(i * 16 + k, m, 7), w = 1.6 + 2.8 * r(1) * r(1), h = 0.8 + 0.5 * r(2), p = 0.5 + 0.5 * r(3);
+      stamp(glint, gx + (r(4) + r(5) - 1) * 32, gy + (r(6) + r(7) - 1) * 16, 5, 2, (dx, dy) => p * (1 - (dx / w) ** 2 - (dy / h) ** 2));
     }
   }
-  const bends = flowField(3, 3, 11), lines = flowField(5, 13, 17), breaks = flowField(6, 9, 29);
-  return tile('waves', (u, v, x, y) => {
-    const bend = bends(u * 3, v * 3) * 0.09, s = lines(u * 5 + bend * 5, v * 13 + bend * 9);
-    out[0] = (s > 0 ? Math.exp(-s * 15) : Math.exp(s * 60)) * sstep(-0.02, 0.24, breaks(u * 6, v * 9));
-    out[1] = glint[y * TILE + x];
-    return out;
-  });
+  return tile('waves', (u, v, k) => { out[0] = lines[k]; out[1] = glint[k]; });
 }
 
 /** תאים: G — מרחק מהקצה (סדקי לבה / רשת אור על החול / רווח בין גושי קרח), B — מספר אקראי לכל תא */
@@ -101,7 +127,6 @@ function cellsTile() {
     }
     out[0] = (f2 - f1) * 1.25;
     out[1] = id;
-    return out;
   });
 }
 
@@ -161,14 +186,13 @@ export const displayColor = (color) => new THREE.Color(clamp01(color.r), clamp01
 // ---------- החומר ----------
 const VERT = /* glsl */`
 uniform vec4 uLayerA, uLayerB, uShoreRect;
-uniform vec3 uDeep, uMid, uSky, uHaze, uHazeSun, uSunDir;
+uniform vec3 uDeep, uMid, uSky, uHaze, uHazeSun, uHazeDisc, uSunDir;
 uniform float fogNear, fogFar;
 #ifdef TINT
 attribute vec4 tint;
 #endif
 varying vec4 vUv, vCol;
-varying vec2 vShore;
-varying float vSun;
+varying vec2 vShore, vSun;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec2 p = w.xz;
@@ -185,11 +209,12 @@ void main() {
   c *= 1.0 + 0.07 * sin(p.x * uLayerB.x * 1.3 + 2.0 * sin(p.y * uLayerB.x)) * sin(p.y * uLayerB.x * 1.1 + 1.3);
   float flatness = 1.0 - clamp(v.y, 0.0, 1.0);
   c = mix(c, uSky, uLayerA.w * flatness * flatness * flatness);
-  // באופק הים נמס אל צבע השמיים, כולל הזוהר שמתחת לשמש
+  // באופק הים נמס אל צבע השמיים, כולל הזוהר שמתחת לשמש: אותו חישוב של השמיים, על קו האופק (שמש גבוהה כמעט לא מאירה אותו)
   float haze = smoothstep(fogNear, fogFar, dist);
-  float toSun = max(dot(normalize(vec2(-v.x, -v.z)), normalize(uSunDir.xz)), 0.0);
-  vCol = vec4(mix(c, uHaze + uHazeSun * pow(toSun, 9.0), haze), 1.0 - haze);
-  vSun = max(pow(max(normalize(v + uSunDir).y, 0.0), 40.0), uLayerB.w); // רצועת השמש; בלילה גם רשפי כוכבים על כל המים
+  float toSun = max(dot(normalize(-v.xz), uSunDir.xz), 0.0);
+  vCol = vec4(mix(c, uHaze + uHazeSun * pow(toSun, 9.0) + uHazeDisc * pow(toSun, 90.0), haze), 1.0 - haze);
+  vSun.x = pow(max(normalize(v + uSunDir).y, 0.0), 40.0); // רצועת השמש (או הירח)
+  vSun.y = max(vSun.x, uLayerB.w);                        // הרשפים: ברצועה, ובים של לילה — כוכבים על כל המים
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -198,14 +223,17 @@ uniform sampler2D uTile, uShore;
 uniform vec3 uShallow, uFoam, uCrest, uGlint;
 uniform vec4 uWave;
 varying vec4 vUv, vCol;
-varying vec2 vShore;
-varying float vSun;
+varying vec2 vShore, vSun;
 void main() {
-  vec4 a = texture2D(uTile, vUv.xy);
 #ifdef LOW
-  vec4 b = a;
+  vec4 a = texture2D(uTile, vUv.xy), b = a;
 #else
   vec4 b = texture2D(uTile, vUv.zw);
+  #if KIND == 2
+  vec4 a = texture2D(uTile, vUv.xy + (b.ra - 0.5) * 0.06); // הרעש מעקם את קווי האור: רשת גלית ולא מצולעים
+  #else
+  vec4 a = texture2D(uTile, vUv.xy);
+  #endif
 #endif
   float d = texture2D(uShore, vShore).r * ${RANGE.toFixed(1)} - ${UNDER.toFixed(1)};
   float n = a.r + b.r - 1.0;
@@ -221,15 +249,17 @@ void main() {
 #else
   vec3 c = mix(vCol.rgb * (1.0 + n * 0.12), uShallow, shelf);
   #if KIND == 2
-  // קרקעית: רשת אור רכה שזזה על החול. אין כאן פני מים, ולכן גם לא קצף
-  float la = clamp(1.0 - a.g * 2.2, 0.0, 1.0), lb = clamp(1.0 - b.g * 2.2, 0.0, 1.0);
-  c += uCrest * (la * lb * 1.6 + la * la * la * 0.3);
+  // קרקעית: רשת אור רכה שזזה על החול ומתחזקת איפה שהשכבה השנייה מתכנסת. אין כאן פני מים, ולכן גם לא קצף
+  float net = clamp(1.0 - a.g * 2.6, 0.0, 1.0);
+  c += uCrest * (net * net * (0.35 + 1.5 * clamp(1.0 - b.g * 1.6, 0.0, 1.0)));
   #else
-  c += uCrest * (a.g * clamp(b.r * 3.4 - 1.3, 0.0, 1.0)) + uGlint * (vSun * (0.09 + a.b * clamp(b.a * 5.0 - 2.2, 0.0, 0.8)));
-    #if KIND == 3
+    #if KIND == 0
+  // קווי גל בקבוצות, ורצועת שמש: ברק מפוספס רך שנשאר גם רחוק, ומעליו רשפים קטנים
+  c += uCrest * (a.g * clamp(b.r * 3.4 - 1.3, 0.0, 1.0)) + uGlint * (vSun.x * (0.13 + n * 0.2) + vSun.y * a.b * clamp(b.a * 5.0 - 2.0, 0.0, 0.9));
+    #else
   // קרח: גושים בודדים. באזור דליל הגוש קטן יותר עד שהוא נעלם, ומתחת לשפה שלו רואים תכלת
   float ice = (a.g - max(0.09, 1.2 - a.b * 0.62 - b.r * 0.9)) * 9.0;
-  c = mix(c, uShallow, clamp(ice + 0.9, 0.0, 1.0) * 0.55);
+  c = mix(c + uGlint * (vSun.x * 0.13), uShallow, clamp(ice + 0.9, 0.0, 1.0) * 0.55);
   c = mix(c, uFoam * (0.88 + 0.16 * b.a), clamp(ice, 0.0, 1.0));
     #endif
   // קצף: קו דק שנצמד לחוף ונושם, וגל אחד שמתגלגל אליו מהים ודועך. הקצה קרוע לפי הרעש העדין
@@ -252,7 +282,7 @@ export function waterUniforms({ shore, scale = [15, 47], reflect = 0.75 }) {
     uShore: { value: shore.texture }, uShoreRect: { value: shore.rect },
     uLayerA: { value: new THREE.Vector4(1 / scale[0], 0, 0, reflect) }, uLayerB: { value: new THREE.Vector4(1 / scale[1], 0, 0, 0) },
     uWave: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunDir: { value: new THREE.Vector3(0.4, 0.55, -0.7).normalize() },
-    uDeep: C(), uMid: C(), uSky: C(), uHaze: C(), uHazeSun: C(), uShallow: C(), uFoam: C(), uCrest: C(), uGlint: C(),
+    uDeep: C(), uMid: C(), uSky: C(), uHaze: C(), uHazeSun: C(), uHazeDisc: C(), uShallow: C(), uFoam: C(), uCrest: C(), uGlint: C(),
     fogColor: C(), fogNear: { value: 1 }, fogFar: { value: 2000 }, // three ממלא אותם מהערפל של הסצנה
   };
 }
@@ -266,6 +296,13 @@ export function waterMaterial(uniforms, { kind = 'water', tint = false, low = fa
   });
 }
 
+/** איכות נמוכה: שכבת גלים אחת במקום שתיים */
+export function setWaterLow(material, low) {
+  if (low === 'LOW' in material.defines) return;
+  if (low) material.defines.LOW = ''; else delete material.defines.LOW;
+  material.needsUpdate = true;
+}
+
 const frac = (x) => x - Math.floor(x);
 /** תנועת המים. ההיסטים נשארים בין 0 ל-1 כדי שהדיוק לא יישחק אחרי שעה של משחק */
 export function flowWater(u, time, speed = 1) {
@@ -275,10 +312,10 @@ export function flowWater(u, time, speed = 1) {
   u.uWave.value.set(0.35 + 0.25 * Math.sin(time * 0.9), 0.4 + 3.4 * (1 - k), Math.sin(k * Math.PI), 0.86 + 0.14 * Math.sin(time * 1.3));
 }
 
-/** רשת טבעות אופקית: צפופה ליד החוף ודלילה לכיוון האופק. r0 > 0 משאיר חור מתחת לאי */
-export function ringGrid(r0, r1, segments, step, growth) {
+/** רשת טבעות אופקית: צפופה עד הרדיוס dense ודלילה ממנו עד האופק (שם הכול כבר אובך). r0 > 0 משאיר חור מתחת לאי */
+export function ringGrid(r0, r1, segments, step, growth, dense) {
   const radii = [r0];
-  for (let r = r0, s = step; r < r1; s *= growth) { r = Math.min(r1, r + s); radii.push(r); }
+  for (let r = r0, s = step; r < r1; s *= r < dense ? growth : 1.6) { r = Math.min(r1, r + s); radii.push(r); }
   const pos = [], idx = [];
   radii.forEach((r) => { for (let i = 0; i < segments; i++) { const a = (i / segments) * TAU; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } });
   for (let k = 0; k < radii.length - 1; k++) for (let i = 0; i < segments; i++) {

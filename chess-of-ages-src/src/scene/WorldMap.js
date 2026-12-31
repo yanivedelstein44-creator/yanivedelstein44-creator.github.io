@@ -18,7 +18,7 @@ import { isFlyer } from '../config/Pets.js';
 import { FX } from './Particles.js';
 import { monumentGeometry, MONUMENT_SOLID, MONUMENT_GLOW } from './Monuments.js';
 import { GROUND } from '../config/IslandEras.js';
-import { ShoreMap, SEA_ORDER, SKY_ORDER, waterMaterial, waterUniforms, flowWater, ringGrid, displayColor } from './Water.js';
+import { ShoreMap, SEA_ORDER, SKY_ORDER, waterMaterial, waterUniforms, setWaterLow, flowWater, ringGrid, displayColor } from './Water.js';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
@@ -322,7 +322,7 @@ export class WorldMap {
     set('uDeep', 0x1f5f92); set('uMid', 0x2f8dbb); set('uSky', 0xa8d8ff); set('uShallow', 0x86dfd2); set('uFoam', 0xf4fcfa); set('uGlint', 0xfff2d0);
     set('uHaze', 0xc4e4ff); set('uHazeSun', 0x2a2722); set('uCrest', 0x33454a);
     u.uSunDir.value.set(0.5, 0.35, -0.8).normalize();
-    const geo = ringGrid(0.01, 170, 110, 2, 1.02);
+    const geo = ringGrid(0.01, 170, 110, 2, 1, 40); // הספירלה נגמרת ברדיוס 31, ומעבר לה אין גוון עולמות
     const pos = geo.attributes.position, tint = new Float32Array(pos.count * 4), c = new THREE.Color(), sum = new THREE.Color();
     const hues = Object.fromEntries(Object.entries(WORLD_WATER).map(([r, hex]) => [r, displayColor(new THREE.Color(hex))]));
     for (let i = 0; i < pos.count; i++) {
@@ -336,7 +336,7 @@ export class WorldMap {
       if (w > 1e-4) tint.set([sum.r / w, sum.g / w, sum.b / w, Math.min(0.62, w * 0.8)], i * 4);
     }
     geo.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
-    this.water = new THREE.Mesh(geo, waterMaterial(u, { tint: true, low: this.app.sm.quality?.level === 'low' }));
+    this.water = new THREE.Mesh(geo, waterMaterial(u, { tint: true }));
     this.water.position.y = WATER_Y;
     this.water.renderOrder = SEA_ORDER;
     this.scene.add(this.water);
@@ -936,6 +936,7 @@ export class WorldMap {
     this.placeTraveler(cur);
     this.isOpen = true;
     const sm = this.app.sm;
+    setWaterLow(this.water.material, sm.quality?.level === 'low'); // האיכות יכלה להשתנות מאז הפתיחה הקודמת
     sm.paused = true;
     this.prevControls = sm.controls.enabled;
     sm.controls.enabled = false;
