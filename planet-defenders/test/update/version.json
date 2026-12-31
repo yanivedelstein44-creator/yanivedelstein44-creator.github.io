@@ -1,0 +1,18 @@
+{
+ "channel": "test",
+ "n": 2,
+ "build": 102110002,
+ "version": "1.2.11-t2",
+ "versionCode": 102110002,
+ "file": "game.html",
+ "sha256": "428ffe88bd0661f6f385aee990219311fee4f785e446d5197a3fe0244b08e96e",
+ "size": 8279260,
+ "notes": "גרסת טסט 1.2.11-t2",
+ "date": "2026-12-31T13:42:32.876Z",
+ "main": "4043d98114f71bb839dc87d8ce25f5b66747c805",
+ "shell": "49666e03fd65f6e2",
+ "cert_sha256": "5676b64c3af9427a1aef3b5b49e6982de6f089ee791de17fe5870ca7f5368f04",
+ "apk": "orbit-defenders-test.apk",
+ "apk_size": 3364693,
+ "apk_sha256": "766265d4bc3fce08d1784df427de7d103e32abf0f7483fe6ceadf2b1f65627fc"
+}
