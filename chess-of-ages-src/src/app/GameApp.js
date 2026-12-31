@@ -10,6 +10,8 @@ import { wipeEverything } from '../core/DataWipe.js';
 import { withPresetName } from '../core/PlayerName.js';
 import { Economy } from '../core/Economy.js';
 import { initPlayBilling, ensurePlayBilling } from '../core/PlayBilling.js';
+import { Challenges } from './Challenges.js';
+import { ruleOf, RULE_BONUS } from '../config/Rules.js';
 import { RewardedAds } from '../core/RewardedAds.js';
 import { AgeGate } from '../core/AgeGate.js';
 import { Achievements } from '../core/Achievements.js';
@@ -171,6 +173,8 @@ export class GameApp {
       onAmb: () => { const v = !this.store.get('settings').ambience; this.store.setSetting('ambience', v); this.sound.setAmbience(v); this.ui.setAudio(this.store.get('settings').sfx, v); },
       onPanorama: () => { const on = !this.sm.panoramaOn; this.ui.setPanorama(on); this.sm.setPanorama(on); },
       onHint: () => this.hint(),
+      onUndo: () => this.challenges.undo(),
+      onChallenges: () => { this.sound.ui(); this.challenges.open(); },
       onDraw: () => this.offerDraw(),
       onResign: () => this.resign(),
       onShare: () => this.shareKingdom(),
@@ -217,6 +221,7 @@ export class GameApp {
     initPlayBilling(this.economy, { notify: (msg) => this.afterIntro(() => this.ui.toast(msg, { kind: 'good', icon: 'check', duration: 4200 }), 300) })
       .catch(() => false);
     // פרסומות מתגמלות אצל הדולפין: רק בגרסת Play עם התוסף של AdMob (עטיפה 1003 ומעלה); בשאר — הדולפין רק קישוט
+    this.challenges = new Challenges(this);
     this.rewardAds = new RewardedAds(this);
     // בדיקת גיל לפי חוק (Texas SB 2420 ודומיו) דרך Google Play: רק בגרסת Play עם התוסף (עטיפה 1004 ומעלה),
     // ורק כש-Google Play אומרת שהחוק חל על המשתמש. בשאר העולם לא קורה כלום (core/AgeGate.js)
@@ -241,7 +246,11 @@ export class GameApp {
     if (resumable && (saved.mode === 'local' ? this.atHub : true)) {
       this.mode = saved.mode;
       this.myColor = 'w';
-      this.game.loadUci(saved.uci);
+      this.game.reset();
+      if (saved.fen) this.game.setStart(saved.fen);
+      this.game.loadUci(saved.uci, saved.fen || null);
+      this.undos = saved.undos || 0;
+      if (Array.isArray(saved.clk)) { const [i, inc, w, b] = saved.clk; this.game.startClock(i, inc); this.game.syncClock(w, b); this.game.clock.running = this.game.turn; }
       if (saved.tc) { const tc = TIME_CONTROLS.find((x) => x.id === saved.tc); if (tc) this.game.startClock(tc.ms, tc.inc); }
       resumed = this.game.ply > 0 && !this.game.result;
     } else {
@@ -449,6 +458,15 @@ export class GameApp {
       this.opponent = { name: tn('שחקן 2', 'Player 2'), avatar: 'knight', pet: ep.pet, loadout: ep, look: {} };
       return;
     }
+    if (this.special?.kind === 'puzzle') {
+      this.opponent = { name: tn('חידה', 'Puzzle'), title: this.special.daily ? tn('החידה היומית', 'Daily puzzle') : tn('אימון', 'Practice'), avatar: 'star', pet: 'royal_owl', loadout: getEra(2).opponent, look: {}, rating: `${tn('מט ב-', 'Mate in ')}${this.special.n}` };
+      return;
+    }
+    if (this.special?.opponent) {
+      const sd = islandDef(this.special.opponent), sb = sd.bot;
+      this.opponent = { name: tn(sb.name.he, sb.name.en), title: tn(sb.title.he, sb.title.en), avatar: sb.emblem, islandId: sd.id, pet: sb.pet, petHue: sb.petHue, petScale: sb.petScale, loadout: sb.loadout, look: sb.look, rating: sb.rating, strength: sb.strength, isAI: true };
+      return;
+    }
     if (this.residentOpp && this.atHub) {
       // בוט שגר באי המרכזי והוזמן למשחק ליד השולחן (משחק אימון)
       const rd = islandDef(this.residentOpp), rb = rd.bot;
@@ -566,7 +584,7 @@ export class GameApp {
     this.updateFocus();
   }
 
-  refreshBadges() { this.ui?.setShopBadge(this.economy.hasDailyBadge()); }
+  refreshBadges() { this.ui?.setShopBadge(this.economy.hasDailyBadge()); this.ui?.setChallengeBadge(this.challenges.hasBadge()); }
 
   startClockLoop() {
     setInterval(() => {
@@ -594,7 +612,7 @@ export class GameApp {
 
   // ======================= בועות דיבור של הבוט =======================
   botSay(event, force = false) {
-    if (this.mode !== 'ai' || !this.opponent?.islandId) return;
+    if (this.mode !== 'ai' || !this.opponent?.islandId || this.special?.kind === 'puzzle') return;
     const now = performance.now();
     if (!force && now - this.lastSay < 3800) return;
     const line = this.opponent.pirates ? pirateLine(event) : botLine(this.opponent.islandId, event);
@@ -823,6 +841,7 @@ export class GameApp {
 
   // ======================= מהלכים =======================
   async playerMove(mv) {
+    if (this.special?.kind === 'puzzle' && !this.challenges.accepts(mv)) { this.challenges.wrong(mv); return; }
     let promotion;
     if (mv.flags.includes('p')) {
       this.busy = true;
@@ -901,8 +920,11 @@ export class GameApp {
     const gameId = this.gameId;
     let res;
     try {
+      if (this.special?.kind === 'puzzle') res = { move: this.challenges.reply() };
+      else {
       const hist = this.game.history();
-      res = await this.ai.think({ fen: this.game.fen, history: hist.map((x) => x.before), uci: hist.map((x) => x.lan), strength: this.opponent?.strength ?? 0 });
+      res = await this.ai.think({ fen: this.game.fen, history: hist.map((x) => x.before), uci: this.game.startFen ? undefined : hist.map((x) => x.lan), strength: this.opponent?.strength ?? 0 });
+      }
     } catch { res = null; }
     const wait = Math.max(0, 450 - (performance.now() - t0));
     await sleep(wait);
@@ -935,7 +957,8 @@ export class GameApp {
         }
         const cls = classifyMove(loss, { isBest, sacrifice });
         const acc = moveAccuracy(bestCp, playedCp);
-        game.reviews[ply] = { ply, color: mv.color, san: mv.san, loss, cls, acc, bestCp, playedCp };
+        if (game.ply < ply && !game.result) return; // המהלך בוטל בינתיים
+        game.reviews[ply] = { fen: beforeFen, best: best.move, uci: mv.lan, ply, color: mv.color, san: mv.san, loss, cls, acc, bestCp, playedCp };
         if (this.isLocalHuman(mv.color) && !game.result) this.showMoveBadge(cls, mv.to, ply);
         if (cls === 'brilliant' && this.isLocalHuman(mv.color)) this.achievements.unlock('brilliant');
       } catch { /* ניתוח הוא בונוס */ }
@@ -983,6 +1006,8 @@ export class GameApp {
   }
 
   async finishGame(result) {
+    if (this.special?.kind === 'puzzle') { await this.challenges.finishPuzzle(result); return; }
+    const special = this.special?.kind || null, practice = special === 'retry';
     this.ending = true;
     this.busy = true;
     this.thinking = false;
@@ -1053,12 +1078,14 @@ export class GameApp {
 
     // פרסים
     let gems = 0, stageMsg = '';
-    const island = vsBot ? { id: islandId, first: false, stars: 0, prevStars: this.progression.starsOf(islandId) } : null;
+    const island = vsBot && !special ? { id: islandId, first: false, stars: 0, prevStars: this.progression.starsOf(islandId) } : null;
     const stats = { wins: this.store.get('wins'), losses: this.store.get('losses'), draws: this.store.get('draws') };
     if (online) {
       // משחק ידידותי אונליין: בלי יהלומים ובלי דירוג (שלא יהיה "חוות ניצחונות" עם חבר)
       if (this.mode === 'online' && plies >= 2) this.achievements.unlock('online1');
       stageMsg = this.mode === 'online' ? t('friendlyMatch') : '';
+    } else if (practice) {
+      stageMsg = iWon ? tn('יפה! מאותה עמדה הפעם ניצחת.', 'Nice! From the same position, this time you won.') : tn('אימון: לא משפיע על הדירוג. אפשר לנסות שוב.', 'Practice: no effect on your rating. You can try again.');
     } else if (iWon) {
       stats.wins++;
       this.achievements.unlock('first_win');
@@ -1078,12 +1105,13 @@ export class GameApp {
     await sleep((result.reason === 'resign' ? 500 : 1400) + (evolved ? 2200 : 0));
     // בוסט יהלומים כפולים (קנייה שבועית) — חל על ניצחונות נגד בוטים ופיראטים
     const gemMult = this.economy.gemMultiplier();
-    if (vsBot && iWon) {
+    if (vsBot && practice) { /* אימון מאותה עמדה: בלי דירוג ובלי פרס */ } else if (vsBot && iWon) {
       // דירוג
       const my = this.store.get('rating');
       const exp = 1 / (1 + Math.pow(10, ((this.opponent?.rating || 1200) - my) / 400));
       this.store.set({ rating: Math.round(my + 24 * (1 - exp)) });
-      if (this.opponent?.resident) stageMsg = t('residentPractice');
+      if (special === 'blitz') { gems = this.challenges.blitzReward(); if (gems) this.economy.addGems(gems, 'blitz'); else stageMsg = tn('הפרסים להיום נגמרו', 'No rewards left today'); }
+      else if (this.opponent?.resident) stageMsg = t('residentPractice');
       else if (this.opponent?.pirates) {
         island.pirates = true;
         if (this.opponent.practice) stageMsg = t('practiceNoGems');
@@ -1099,7 +1127,7 @@ export class GameApp {
       } else {
         const res = this.progression.conquer(islandId);
         island.first = res.first;
-        gems = (res.first ? conquestGems(islandId) : repeatGems(islandId)) * gemMult;
+        gems = (res.first ? conquestGems(islandId) + (ruleOf(islandId) ? RULE_BONUS : 0) : repeatGems(islandId)) * gemMult;
         this.economy.addGems(gems, res.first ? 'conquest' : 'win');
         island.stars = this.starsFor(acc.me, plies);
         const gained = this.progression.setStars(islandId, island.stars);
@@ -1133,7 +1161,7 @@ export class GameApp {
     const front = this.progression.frontier();
     M.openSummary(this, {
       ...rt, reason: rt.reason, gems, stageMsg, acc, keyMoments, canReplay: plies >= 4, vsBot, won: !!iWon && vsBot,
-      island, nextId: front && front !== islandId ? front : null, online: online ? this.mode : null, boosted: gemMult > 1 && vsBot && iWon, petGain,
+      island, nextId: !special && front && front !== islandId ? front : null, turning: vsBot ? this.challenges.turningPoint(rv, myColor, !!iWon) : null, online: online ? this.mode : null, boosted: gemMult > 1 && vsBot && iWon, petGain,
     });
     this.refreshHud();
   }
@@ -1235,6 +1263,8 @@ export class GameApp {
   rematch() {
     if (this.mode === 'online') { this.online.requestRematch(); return; }
     if (this.mode === 'watch') return;
+    if (this.mode === 'ai' && this.special?.kind === 'blitz') { this.challenges.startBlitz(); return; }
+    if (this.mode === 'ai' && this.special?.kind === 'retry') { this.challenges.retry(this.special.tp); return; }
     if (this.mode === 'local') this.startFriendGame(this.store.get('timeControl'));
     else this.newBattle({ confirm: false });
   }
@@ -1442,21 +1472,27 @@ export class GameApp {
     setTimeout(() => this.botSay('intro', true), 900);
   }
 
-  async startIslandBattle({ quiet = false, keepResident = false } = {}) {
+  async startIslandBattle({ quiet = false, keepResident = false, special = null } = {}) {
     if (this.online.active) await this.online.detach();
     if (this.arenaIsland) await this.showArenaIsland(null); // הבוט של האי — לא באי של הזירה
     if (!keepResident) this.residentOpp = null;
     this.mode = 'ai';
     this.myColor = 'w';
-    this.game.stopClock();
-    this.resetBoardState();
+    this.special = special;
+    this.undos = 0;
+    // אי עם חוק מיוחד: עמדת פתיחה אחרת או שעון. קרב מיוחד (חידה / 3 דקות / "שוב מכאן") מביא את שלו
+    const rule = special || this.residentOpp ? null : ruleOf(this.islandId);
+    const clock = special?.clock || rule?.clock, fen = special?.fen || rule?.fen;
+    if (clock) this.game.startClock(clock[0], clock[1]); else this.game.stopClock();
+    this.resetBoardState(fen);
     this.setupOpponentForMode();
     this.applyLoadout();
     this.ui.setActions('ai');
     this.saveGame();
     if (!quiet) this.sm.toGameplay(1.0, 'w');
     this.refreshHud();
-    if (!quiet) this.ui.toast(`${t('battleVs')} ${this.opponent.name} · ${this.opponent.rating}`, { icon: 'swords' });
+    if (rule) setTimeout(() => this.ui.toast(`${tn(rule.he, rule.en)}: ${tn(rule.dHe, rule.dEn)}`, { kind: 'gold', icon: rule.icon, duration: 5200 }), quiet ? 2600 : 900);
+    if (!quiet && special?.kind !== 'puzzle') this.ui.toast(`${t('battleVs')} ${this.opponent.name} · ${this.opponent.rating}`, { icon: 'swords' });
   }
 
   /** משחק ליד השולחן נגד בוט שקנית (גר באי המרכזי) */
@@ -1475,6 +1511,7 @@ export class GameApp {
     if (!this.atHub) { await this.travelTo(HUB_ID, { battle: false }); }
     this.residentOpp = null;
     this.mode = 'local';
+    this.special = null;
     this.myColor = 'w';
     this.store.set({ timeControl: tcId ?? 0 });
     const tc = TIME_CONTROLS.find((x) => x.id === tcId);
@@ -1509,6 +1546,7 @@ export class GameApp {
     }
     this.residentOpp = null;
     this.mode = room.isPlayer ? 'online' : 'watch';
+    this.special = null;
     this.myColor = room.myColor || 'w';
     this.game.stopClock();
     this.resetBoardState();
@@ -1594,12 +1632,13 @@ export class GameApp {
     return this.ui.confirm(t('confirmNew'), t('newGame'));
   }
 
-  resetBoardState() {
+  resetBoardState(fen = null) {
     this.gameId = (this.gameId || 0) + 1;
     this.ending = false;
     this.thinking = false;
     this.selected = null;
     this.game.reset();
+    if (fen) this.game.setStart(fen);
     this.board.clearSelection();
     this.board.clearHint();
     this.board.setPosition(this.game.board);
@@ -1611,8 +1650,9 @@ export class GameApp {
 
   saveGame() {
     if (this.mode !== 'ai' && this.mode !== 'local') return;
-    if (this.game.result) { this.store.set({ savedGame: null }); return; }
-    this.store.set({ savedGame: { mode: this.mode, island: this.islandId, uci: this.game.uci(), tc: this.mode === 'local' && this.game.clock ? (TIME_CONTROLS.find((x) => x.ms === this.game.clock.initial) || {}).id : null } });
+    if (this.game.result || this.special) { this.store.set({ savedGame: null }); return; }
+    const c = this.game.clock;
+    this.store.set({ savedGame: { mode: this.mode, island: this.islandId, uci: this.game.uci(), fen: this.game.startFen || null, undos: this.undos || 0, clk: this.mode === 'ai' && c ? [c.initial, c.inc, Math.round(this.game.clockLeft('w')), Math.round(this.game.clockLeft('b'))] : null, tc: this.mode === 'local' && this.game.clock ? (TIME_CONTROLS.find((x) => x.ms === this.game.clock.initial) || {}).id : null } });
   }
 
   /** תיקו בהסכמה — במשחק נגד חבר */
@@ -1648,7 +1688,8 @@ export class GameApp {
   async hint() {
     if (this.mode === 'online' || this.mode === 'watch') { this.ui.toast(t('noHintsOnline'), { icon: 'bulb' }); return; }
     if (!this.canAct()) return;
-    if (!this.economy.spend(HINT_COST)) { this.ui.toast(t('notEnoughGems'), { kind: 'bad', icon: 'gem' }); return; }
+    if (!(await this.challenges.pay({ cost: HINT_COST, title: t('hint'), ic: 'bulb' }))) return;
+    if (!this.canAct()) return;
     this.ui.toast(`${t('hint')}…`, { icon: 'bulb' });
     const res = await this.ai.analyze({ fen: this.game.fen, history: this.game.beforeFens(), timeMs: 900, maxDepth: 9 }, 'main');
     if (res?.move) { this.board.showHint(res.move.from, res.move.to); this.sound.notify(); }

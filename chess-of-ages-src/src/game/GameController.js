@@ -15,14 +15,25 @@ export class GameController {
 
   reset() {
     this.chess.reset();
+    this.startFen = null;
     this.result = null;
     this.reviews = [];
     if (this.clock) this.startClock(this.clock.initial, this.clock.inc);
   }
 
+  /** מתחיל מעמדה אחרת (חידה, אי עם חוק מיוחד, "שחק שוב מכאן") */
+  setStart(fen) { this.chess.load(fen); this.startFen = fen; }
+
+  /** ביטול n חצאי מהלכים (מהלך שלך + תשובת הבוט) */
+  undo(n = 2) {
+    for (let i = 0; i < n && this.ply; i++) this.chess.undo();
+    this.result = null;
+    this.reviews.length = Math.min(this.reviews.length, this.ply + 1);
+  }
+
   /** שחזור משחק שמור מרשימת מהלכי UCI */
-  loadUci(list) {
-    this.chess.reset();
+  loadUci(list, fen = null) {
+    if (fen) this.chess.load(fen); else this.chess.reset();
     this.result = null;
     for (const u of list) {
       try { this.chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { break; }

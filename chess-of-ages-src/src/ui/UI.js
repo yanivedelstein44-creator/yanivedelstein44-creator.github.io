@@ -3,7 +3,7 @@
  * כל טקסט דינמי נכנס דרך textContent (שמות לעולם לא כ-HTML). אייקונים: SVG וקטוריים (icons.js) — בלי אימוג'ים.
  */
 import gsap from 'gsap';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 import { formatGems } from '../config/EconomyConfig.js';
 import { compactLogoSVG } from './logo.js';
 import { icon, emblemIcon, decorate, stripEmoji } from './icons.js';
@@ -72,6 +72,8 @@ export class UI {
       // בזמן משחק הסרגל התחתון מוסתר — המפה והבית זמינים מכאן
       (() => { const b = menuItem('compass', t('map'), () => H.onMap()); b.classList.add('focus-only'); return b; })(),
       (() => { const b = menuItem('home', t('home'), () => H.onHome()); b.classList.add('focus-only'); return b; })(),
+      menuItem('puzzle', tn('אתגרים', 'Challenges'), () => H.onChallenges?.()),
+      menuItem('camera', t('share'), () => H.onShare()),
       menuItem('trophy', t('achievements'), () => H.onAchievements?.()),
       menuItem('play', t('a11yCinema'), () => H.onCinema?.()),
       menuItem('cap', t('tutorial'), () => H.onTutorial?.()),
@@ -120,6 +122,8 @@ export class UI {
     const act = (ic, label, fn) => h('button', { class: 'icon-btn round tap', 'aria-label': label, title: label, onclick: fn }, icon(ic, { size: 24 }));
     this.actBtns = {
       center: act('target', t('center'), () => H.onCenter()),
+      challenges: (() => { const b = act('puzzle', tn('אתגרים', 'Challenges'), () => H.onChallenges?.()); b.appendChild(this.chBadge = h('span', { class: 'badge-dot', hidden: true }, h('span', { 'aria-hidden': 'true' }, '!'))); return b; })(),
+      undo: (() => { const b = act('undo', tn('ביטול מהלך · 20 יהלומים', 'Take back · 20 gems'), () => H.onUndo?.()); b.appendChild(h('span', { class: 'cost-tag', 'aria-hidden': 'true' }, icon('gem', { size: 10 }), h('b', {}, '20'))); return b; })(),
       share: act('camera', t('share'), () => H.onShare()),
       // תג המחיר על הנורה — שלא יופתעו כשיורדים יהלומים (המחיר: HINT_COST ב-GameApp, 30)
       hint: (() => { const b = act('bulb', t('hintCost'), () => H.onHint()); b.appendChild(h('span', { class: 'cost-tag', 'aria-hidden': 'true' }, icon('gem', { size: 10 }), h('b', {}, '30'))); return b; })(),
@@ -128,6 +132,7 @@ export class UI {
       emote: act('smile', t('emotes'), () => H.onEmote?.()),
       leave: act('close', t('leaveRoom'), () => H.onLeave?.()),
     };
+    Object.entries(this.actBtns).forEach(([k, b]) => b.classList.add(`act-${k}`));
     this.actions = h('div', { id: 'actions' }, ...Object.values(this.actBtns));
     // בוסט יהלומים כפולים: שעון קטן מתחת לסרגל העליון (מופיע רק כשהבוסט פעיל)
     this.boostPill = h('div', { class: 'boost-pill', role: 'status', hidden: true }, icon('gem', { size: 16 }), h('b', {}, 'x2'), this.boostLeftEl = h('span', {}));
@@ -277,6 +282,7 @@ export class UI {
   }
 
   setPanorama(on) { this.panoBtn.setAttribute('aria-checked', String(on)); }
+  setChallengeBadge(on) { if (this.chBadge) this.chBadge.hidden = !on; }
   setShopBadge(on) { this.shopBadge.hidden = !on; }
 
   /** תפריט ההגדרות הנפתח בסרגל העליון */
@@ -321,7 +327,7 @@ export class UI {
   /** mode: 'ai' | 'local' | null */
   setActions(mode) {
     const net = mode === 'online' || mode === 'watch';
-    const show = { center: true, share: !net, hint: mode === 'ai' || mode === 'local', draw: mode === 'local' || mode === 'online', resign: mode === 'ai' || mode === 'online', emote: net, leave: net };
+    const show = { center: true, challenges: mode === 'ai', undo: mode === 'ai', share: mode === 'local', hint: mode === 'ai' || mode === 'local', draw: mode === 'local' || mode === 'online', resign: mode === 'ai' || mode === 'online', emote: net, leave: net };
     Object.entries(this.actBtns).forEach(([k, b]) => { b.hidden = !show[k]; });
     this.actions.hidden = !Object.values(show).some(Boolean);
   }

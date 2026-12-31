@@ -3,6 +3,7 @@
  * (דיוקן תלת-ממדי של הבוט או של קפטן הפיראטים, העידן של האי, דירוג, חיית המחמד, כוכבים, פרס וכפתור "טוס והילחם").
  * אין סדר חובה — כל אי פתוח (איים 6–99 עם המשחק המלא).
  */
+import { ruleOf, RULE_BONUS } from '../config/Rules.js';
 import { h, withIcon } from './UI.js';
 import { langButton } from './LangButton.js';
 import { t, tn, islandLabel, shortName } from './i18n.js';
@@ -48,6 +49,7 @@ export function buildMapUi(app, map) {
   map.onDeselect = () => { card.hidden = true; };
   map.onSelect = (id) => {
     const d = islandDef(id);
+    const rule = ruleOf(id);
     const b = d.bot;
     const r = regionOf(id);
     const era = PREMIUM_WORLDS[r] ? { name: PREMIUM_WORLDS[r].he, en: PREMIUM_WORLDS[r].en } : getEra(r);
@@ -69,7 +71,7 @@ export function buildMapUi(app, map) {
     else if (conquered) status = h('span', { class: 'tag done' }, ...withIcon('check', t('conqueredMark'), 14));
     else if (paywall) status = h('span', { class: 'tag lock' }, ...withIcon('crown', t('locked5'), 14));
     else if (pr.botRules?.(id)) status = h('span', { class: 'tag ruled' }, ...withIcon('crown', t('botRules'), 14));
-    const reward = piratesNow ? pirateGems(id) : pirates ? 0 : conquered ? repeatGems(id) : conquestGems(id);
+    const reward = piratesNow ? pirateGems(id) : pirates ? 0 : conquered ? repeatGems(id) : conquestGems(id) + (rule ? RULE_BONUS : 0);
     const actions = h('div', { class: 'card-actions' });
     if (paywall) actions.append(h('button', { class: 'btn primary tap', onclick: () => app.travelTo(id) }, ...withIcon('crown', t('fullTitle'), 18)));
     else {
@@ -86,7 +88,7 @@ export function buildMapUi(app, map) {
       h('div', { class: 'card-top' },
         portrait,
         h('div', { class: 'card-info' },
-          h('div', { class: 'card-chips' }, h('span', { class: 'chip isl' }, `${t('island')} ${id}`), d.boss ? h('span', { class: 'chip boss' }, icon('crown', { size: 13 }), t('boss')) : null, status),
+          h('div', { class: 'card-chips' }, h('span', { class: 'chip isl' }, `${t('island')} ${id}`), d.boss ? h('span', { class: 'chip boss' }, icon('crown', { size: 13 }), t('boss')) : null, rule ? h('span', { class: 'chip rule', title: tn(rule.dHe, rule.dEn) }, icon(rule.icon, { size: 14 }), tn(rule.he, rule.en)) : null, status),
           h('h3', {}, id === HUB_ID ? t('hubName') : islandLabel(id)),
           h('div', { class: 'era-line' }, h('b', {}, tn(d.era.he, d.era.en)), h('span', { class: 'muted' }, ` · ${tn(era.name, era.en)}`)),
           h('div', { class: 'bot-line' }, h('b', {}, tn(who.name.he, who.name.en)), h('span', {}, ` · ${tn(who.title.he, who.title.en)}`)),

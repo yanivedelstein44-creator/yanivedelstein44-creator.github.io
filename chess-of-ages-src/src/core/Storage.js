@@ -97,7 +97,7 @@ const DEFAULT_PROGRESS = () => ({
 });
 
 /** [qa] Types of saved keys that have no entry in DEFAULT_PROGRESS ('object?' = an object or null). */
-const PROGRESS_HINTS = { islands: 'object', myRooms: 'array', pendingDocks: 'array', onlineRoom: 'object?', savedGame: 'object?', mapFogLifted: 'number' };
+const PROGRESS_HINTS = { islands: 'object', myRooms: 'array', pendingDocks: 'array', onlineRoom: 'object?', savedGame: 'object?', mapFogLifted: 'number', challenges: 'object' };
 
 /** מצב התקדמות + הגדרות. שומר אוטומטית בכל שינוי. */
 export class ProgressStore {

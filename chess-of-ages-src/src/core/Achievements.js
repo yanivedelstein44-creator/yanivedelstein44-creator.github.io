@@ -7,6 +7,7 @@ export const ACHIEVEMENTS = [
   { id: 'promote', icon: 'crown', he: 'הכתרה', en: 'Coronation', desc: 'הכתר רגלי', descEn: 'Promote a pawn', gems: 30 },
   { id: 'beat_hard', icon: 'setsquare', he: 'מנצח רבי-האמנים', en: 'Master Slayer', desc: 'נצח בוט ברמת רב-אמן', descEn: 'Defeat a Master-tier bot', gems: 250 },
   { id: 'streak3', icon: 'fire', he: 'רצף מלכותי', en: 'Royal Streak', desc: '3 ניצחונות ברצף', descEn: '3 wins in a row', gems: 120 },
+  { id: 'puzzle7', icon: 'puzzle', he: 'שבוע של חידות', en: 'Puzzle Week', desc: 'פתור את החידה היומית 7 ימים ברצף', descEn: 'Solve the daily puzzle 7 days in a row', gems: 150 },
   { id: 'captures100', icon: 'swords', he: 'מצביא', en: 'Warlord', desc: 'אכול 100 כלים', descEn: 'Capture 100 pieces', gems: 150 },
   { id: 'era2', icon: 'temple', he: 'בונה האימפריה', en: 'Empire Builder', desc: 'כבוש אי בעולם הקלאסי', descEn: 'Conquer an island in the Classical world', gems: 60 },
   { id: 'era3', icon: 'castle', he: 'אדון הטירה', en: 'Castle Lord', desc: 'כבוש אי בעולם ימי הביניים', descEn: 'Conquer an island in the Medieval world', gems: 80 },

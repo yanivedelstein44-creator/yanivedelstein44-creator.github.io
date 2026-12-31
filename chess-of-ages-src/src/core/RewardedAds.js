@@ -251,6 +251,13 @@ export class RewardedAds {
     });
   }
 
+  /** צפייה תמורת עזרה במשחק (רמז / ביטול מהלך) במקום יהלומים. נקראת רק אחרי "צפה בפרסומת" מפורש. true = הושלמה */
+  async watchFor() {
+    if (this.busy) return false;
+    this.busy = true; this.forHelp = true;
+    try { return (await this.watch()) === 'ok'; } finally { this.busy = false; this.forHelp = false; this.syncBadge(); }
+  }
+
   /** הענקת הפרס — נקראת רק מאירוע הפרס של AdMob */
   grant() {
     const s = this.st, today = dayKey();
@@ -258,11 +265,12 @@ export class RewardedAds {
     s.count = (s.count || 0) + 1;
     s.lastAt = Date.now();
     s.tryAt = 0;
-    this.app.economy.addGems(ADS.rewardGems, 'ad'); // שומר גם את מצב הפרסומות (חלק מהכלכלה)
+    if (this.forHelp) this.app.economy.save(); else this.app.economy.addGems(ADS.rewardGems, 'ad'); // שומר גם את מצב הפרסומות (חלק מהכלכלה)
     this.syncBadge();
   }
 
   thanks() {
+    if (this.forHelp) return;
     const { app } = this;
     const d = app.museum?.dolphin;
     d?.celebrate();
