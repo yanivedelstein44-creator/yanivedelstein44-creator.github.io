@@ -2,13 +2,26 @@
  * חיות מחמד תלת-ממדיות על כן מעוטר: 9 יצורים פרוצדורליים + 12 החיות המעופפות של קן השמיים, עם שלד פשוט,
  * אנימציית מנוחה (נשימה, ריחוף, מבט לכלי הפעיל, זנב/כנפיים) ותגובות למשחק.
  */
+import { RigBatch } from './RigBatch.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { mesh, G, glowTexture, drawnTexture, addRim, rand, TAU, addCharacterRim, contactShadow } from './kit.js';
+import { mesh, G, glowTexture, drawnTexture, addRim, rand, TAU, addCharacterRim, contactShadow, loft } from './kit.js';
 import { isFlyer } from '../config/Pets.js';
 
 const std = (color, rough = 0.6, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 const eyeMat = (color = 0xffc040) => std(color, 0.2, 0, { emissive: color, emissiveIntensity: 0.6 });
+
+// ---------- צורות מפוסלות (loft במישור XY, מסובב כך ש-X הופך ל-Z: אף קדימה) ----------
+const shapes = new Map();
+const sculpt = (key, sections, rings = 16, segs = 14) => { if (!shapes.has(key)) { const g = loft(sections, rings, segs).rotateY(-Math.PI / 2); g.userData.cached = true; shapes.set(key, g); } return shapes.get(key); };
+/** גוף: ירך אחורית, מותן צרה, חזה עמוק וכתף — במקום קפסולה */
+const torsoGeo = (r, l) => sculpt(`body${r},${l}`, [[-l / 2 - r * 0.98, r * 0.14, 0.004, 0.004], [-l / 2 - r * 0.72, r * 0.12, r * 0.62, r * 0.6], [-l * 0.34, r * 0.04, r * 0.97, r * 0.95], [-l * 0.04, r * 0.1, r * 0.82, r * 0.8], [l * 0.26, -r * 0.02, r * 1.04, r * 0.96], [l / 2 + r * 0.2, r * 0.12, r * 0.88, r * 0.76], [l / 2 + r * 0.66, r * 0.34, r * 0.56, r * 0.5], [l / 2 + r * 0.92, r * 0.44, 0.004, 0.004]], 30, 26);
+/** ראש: מצח ולחיים שנמוגים אל הלוע, במקום כדור */
+const headGeo = (r) => sculpt(`head${r}`, [[-0.98, 0.02, 0, 0], [-0.75, 0.03, 0.62, 0.64], [-0.3, 0.04, 0.97, 0.98], [0.15, 0.02, 1, 1], [0.52, -0.02, 0.84, 0.86], [0.82, -0.07, 0.6, 0.6], [1.02, -0.14, 0.36, 0.4], [1.12, -0.16, 0, 0]].map((a) => a.map((v) => v * r)), 24, 22);
+/** רגל: ירך מלאה שמצטמצמת לקרסול דק, בלי טבעות */
+const legGeo = (r, h) => { const k = `leg${r},${h}`; if (!shapes.has(k)) { const g = new THREE.LatheGeometry([[0, 0.05], [r * 1.35, 0.03], [r * 1.72, -h * 0.12], [r * 1.38, -h * 0.36], [r * 0.92, -h * 0.6], [r * 0.86, -h * 0.84], [r * 1.0, -h], [0, -h]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 12); g.userData.cached = true; shapes.set(k, g); } return shapes.get(k); };
+/** לוע מתחדד עם קצה מעוגל */
+const snoutGeo = (w, h, l) => sculpt(`snout${w},${h},${l}`, [[-l * 0.62, h * 0.1, h * 0.78, w * 0.8], [-l * 0.2, h * 0.03, h * 0.64, w * 0.62], [l * 0.22, -h * 0.02, h * 0.5, w * 0.47], [l * 0.46, -h * 0.02, h * 0.38, w * 0.38], [l * 0.58, 0, 0.004, 0.004]], 14, 12);
 
 function newRig() {
   return { root: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), tails: [], wings: [], legs: [], eyes: [], mouth: new THREE.Object3D(), hover: false, flap: 0, wag: 1 };
@@ -21,7 +34,7 @@ function tailChain(parent, mat, segs, r0, len, { up = 0.5, taper = 0.75, fluff =
   for (let i = 0; i < segs; i++) {
     const g = new THREE.Group();
     g.rotation.x = i === 0 ? -up : -0.12;
-    const m = fluff ? mesh(G.sph(r * 1.6, 10, 8), mat, { pos: [0, 0, -len / 2], scale: [1, 1, 1.6], cast: true }) : mesh(G.cyl(r * taper, r, len, 8), mat, { pos: [0, 0, -len / 2], rot: [Math.PI / 2, 0, 0], cast: true });
+    const m = fluff ? mesh(G.sph(r * 1.55, 12, 9), mat, { pos: [0, 0, -len / 2], scale: [1, 1, 2.05], cast: true }) : mesh(G.cyl(r * taper, r, len, 8), mat, { pos: [0, 0, -len / 2], rot: [Math.PI / 2, 0, 0], cast: true });
     g.add(m);
     p.add(g);
     if (i > 0) g.position.z = -len;
@@ -83,14 +96,14 @@ function quadruped(rig, o) {
   const legLen = o.legLen ?? 0.3, bodyR = o.bodyR ?? 0.2, bodyLen = o.bodyLen ?? 0.45;
   const by = legLen + bodyR;
   rig.body.position.y = by;
-  rig.body.add(mesh(G.capsule(bodyR, bodyLen, 6, 14), o.bodyMat, { rot: [Math.PI / 2, 0, 0], cast: true, receive: true }));
-  if (o.bellyMat) rig.body.add(mesh(G.capsule(bodyR * 0.82, bodyLen * 0.8, 6, 12), o.bellyMat, { pos: [0, -bodyR * 0.25, 0], rot: [Math.PI / 2, 0, 0] }));
+  rig.body.add(mesh(torsoGeo(bodyR, bodyLen), o.bodyMat, { cast: true, receive: true }));
+  if (o.bellyMat) rig.body.add(mesh(torsoGeo(bodyR, bodyLen), o.bellyMat, { pos: [0, -bodyR * 0.2, bodyLen * 0.05], scale: [0.86, 0.88, 0.94] }));
   for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
     const leg = new THREE.Group();
     leg.position.set(x * bodyR * 0.6, -bodyR * 0.3, z * bodyLen * 0.42);
-    leg.add(mesh(G.cyl(o.legR ?? 0.05, (o.legR ?? 0.05) * 1.2, legLen + 0.06, 8), o.legMat || o.bodyMat, { pos: [0, -(legLen + 0.06) / 2, 0], cast: true }));
+    leg.add(mesh(legGeo(o.legR ?? 0.05, legLen + 0.04), o.legMat || o.bodyMat, { cast: true }));
     if (o.hoofMat) leg.add(mesh(G.cyl((o.legR ?? 0.05) * 1.3, (o.legR ?? 0.05) * 1.4, 0.07, 8), o.hoofMat, { pos: [0, -legLen + 0.02, 0] }));
-    else leg.add(mesh(G.sph((o.legR ?? 0.05) * 1.5, 8, 6), o.legMat || o.bodyMat, { pos: [0, -legLen + 0.03, 0.02], scale: [1, 0.6, 1.3] }));
+    else leg.add(mesh(G.sph((o.legR ?? 0.05) * 1.45, 12, 8), o.legMat || o.bodyMat, { pos: [0, -legLen + 0.022, 0.026], scale: [0.95, 0.56, 1.35] }));
     rig.body.add(leg);
     rig.legs.push(leg);
   }
@@ -99,20 +112,22 @@ function quadruped(rig, o) {
     const neck = new THREE.Group();
     neck.position.set(0, bodyR * 0.5, bodyLen * 0.45);
     neck.rotation.x = -0.75;
-    neck.add(mesh(G.cyl(0.09, 0.13, 0.42, 10), o.bodyMat, { pos: [0, 0.2, 0], cast: true }));
+    neck.add(mesh(G.lathe('petNeck', [[0, -0.1], [0.16, -0.08], [0.15, 0.04], [0.115, 0.18], [0.098, 0.32], [0.1, 0.42], [0, 0.46]], 16), o.bodyMat, { scale: [0.82, 1, 1.12], cast: true }));
     rig.body.add(neck);
     rig.head.position.set(0, 0.42, 0);
     rig.head.rotation.x = 0.75;
     neck.add(rig.head);
   } else {
+    // צוואר קצר שמחבר את הראש לכתפיים
+    rig.body.add(mesh(G.sph(bodyR * 0.74, 14, 10), o.bodyMat, { pos: [0, bodyR * 0.44, bodyLen / 2 + 0.03], scale: [0.92, 1.02, 1.05], cast: true }));
     rig.head.position.set(0, bodyR * 0.85, bodyLen / 2 + 0.12);
     rig.body.add(rig.head);
   }
   const hr = o.headR ?? 0.17;
-  rig.head.add(mesh(G.sph(hr, 16, 12), o.headMat || o.bodyMat, { scale: o.headScale || [1, 0.95, 1.05], cast: true }));
+  rig.head.add(mesh(headGeo(hr), o.headMat || o.bodyMat, { scale: o.headScale || [1, 0.95, 1.05], cast: true }));
   if (o.snout) {
     const [sw, sh, sl] = o.snout;
-    rig.head.add(mesh(G.box(sw, sh, sl), o.snoutMat || o.headMat || o.bodyMat, { pos: [0, -hr * 0.25, hr * 0.75 + sl * 0.35], cast: true }));
+    rig.head.add(mesh(snoutGeo(sw, sh, sl), o.snoutMat || o.headMat || o.bodyMat, { pos: [0, -hr * 0.25, hr * 0.75 + sl * 0.35], cast: true }));
     rig.head.add(mesh(G.sph(sw * 0.32, 8, 6), std(0x111111, 0.4), { pos: [0, -hr * 0.12, hr * 0.75 + sl * 0.85] }));
     rig.mouth.position.set(0, -hr * 0.3, hr * 0.75 + sl);
   } else {
@@ -120,7 +135,7 @@ function quadruped(rig, o) {
   }
   rig.head.add(rig.mouth);
   if (o.ears) {
-    for (const s of [-1, 1]) rig.head.add(mesh(G.cone(o.ears[0], o.ears[1], 6), o.earMat || o.bodyMat, { pos: [s * hr * 0.55, hr * 0.85, -hr * 0.1], rot: [-0.2, 0, -s * 0.25], cast: true }));
+    for (const s of [-1, 1]) rig.head.add(mesh(G.cone(o.ears[0] * 1.12, o.ears[1], 10), o.earMat || o.bodyMat, { pos: [s * hr * 0.55, hr * 0.85, -hr * 0.1], rot: [-0.2, 0, -s * 0.25], scale: [1, 1, 0.55], cast: true }));
   }
   for (const s of [-1, 1]) {
     const e = mesh(G.sph(hr * 0.16, 10, 8), o.eyeMat, { pos: [s * hr * 0.45, hr * 0.2, hr * 0.82] });
@@ -141,11 +156,11 @@ function quadruped(rig, o) {
 
 function bird(rig, o) {
   rig.body.position.y = 0.42;
-  rig.body.add(mesh(G.sph(0.3, 18, 14), o.bodyMat, { scale: [1, 1.25, 0.95], cast: true }));
-  if (o.bellyMat) rig.body.add(mesh(G.sph(0.24, 14, 10), o.bellyMat, { pos: [0, -0.05, 0.12], scale: [1, 1.2, 0.8] }));
+  rig.body.add(mesh(G.sph(0.3, 32, 24), o.bodyMat, { scale: [1, 1.25, 0.95], cast: true }));
+  if (o.bellyMat) rig.body.add(mesh(G.sph(0.24, 32, 24), o.bellyMat, { pos: [0, -0.05, 0.12], scale: [1, 1.2, 0.8] }));
   rig.head.position.set(0, 0.42, 0.04);
   rig.body.add(rig.head);
-  rig.head.add(mesh(G.sph(0.24, 18, 14), o.headMat || o.bodyMat, { cast: true }));
+  rig.head.add(mesh(G.sph(0.24, 24, 18), o.headMat || o.bodyMat, { cast: true }));
   if (o.faceDisc) for (const s of [-1, 1]) rig.head.add(mesh(new THREE.CircleGeometry(0.1, 20), o.faceDisc, { pos: [s * 0.09, 0.02, 0.215], rot: [0, s * 0.3, 0] }));
   for (const s of [-1, 1]) {
     const e = mesh(G.sph(o.eyeR ?? 0.055, 12, 10), o.eyeMat, { pos: [s * 0.09, 0.03, 0.22] });
@@ -230,12 +245,12 @@ const BUILDERS = {
     rig.voice = 'owl'; rig.fxColor = [0xffd36a, 0xffffff, 0xc8a060];
   },
   armor_steed(rig) {
-    const coat = std(0x6a4630, 0.75), steel = std(0xc8ced8, 0.3, 1), red = std(0xa01a20, 0.6);
+    const coat = std(0x6a4630, 0.75), steel = std(0xc8ced8, 0.3, 1);
     quadruped(rig, { bodyMat: coat, headMat: coat, eyeMat: eyeMat(0x88ccff), neck: true, headR: 0.13, headScale: [0.85, 0.9, 1.4], snout: [0.12, 0.12, 0.14], ears: [0.04, 0.12], legLen: 0.4, legR: 0.045, hoofMat: std(0x1a1410, 0.5), bodyR: 0.19, bodyLen: 0.55, tailMat: std(0x2a1a10, 0.8), tailR: 0.04, tailLen: 0.14, tailSegs: 4, tailUp: 0.2 });
-    rig.body.add(mesh(G.box(0.36, 0.22, 0.12), steel, { pos: [0, 0.02, 0.4], cast: true }));
-    rig.body.add(mesh(G.box(0.42, 0.06, 0.42), red, { pos: [0, 0.2, -0.02] }));
-    rig.body.add(mesh(G.box(0.3, 0.08, 0.28), std(0x3a2414, 0.6), { pos: [0, 0.25, -0.02] }));
-    rig.head.add(mesh(G.box(0.2, 0.1, 0.3), steel, { pos: [0, 0.07, 0.1], cast: true }));
+    rig.body.add(mesh(G.sph(0.2, 24, 16), steel, { pos: [0, 0, 0.28], scale: [1.02, 0.98, 0.98], cast: true })); // מגן חזה צמוד לגוף
+    rig.body.add(mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.4, 24, 1, true, -1.75, 3.5).rotateX(-Math.PI / 2), std(0xa01a20, 0.75, 0, { side: THREE.DoubleSide }), { pos: [0, 0.01, -0.02], cast: true })); // שמיכה שנופלת על הגב
+    rig.body.add(mesh(G.sph(0.15, 18, 12), std(0x3a2414, 0.6), { pos: [0, 0.2, -0.02], scale: [0.8, 0.42, 1.05] }));
+    rig.head.add(mesh(G.sph(0.13, 18, 12), steel, { pos: [0, 0.035, 0.07], scale: [0.82, 0.78, 1.36], cast: true })); // מסכת ראש
     rig.head.add(mesh(G.cone(0.03, 0.14, 6), steel, { pos: [0, 0.16, 0.12], rot: [0.5, 0, 0] }));
     for (let i = 0; i < 5; i++) rig.head.parent.add(mesh(G.box(0.03, 0.12, 0.06), std(0x1a120a, 0.8), { pos: [0, 0.08 + i * 0.07, -0.06] }));
     rig.voice = 'horse'; rig.fxColor = [0xffffff, 0xc8ced8, 0xffd36a];
@@ -288,10 +303,10 @@ const BUILDERS = {
     rig.voice = 'phoenix'; rig.fxColor = [0xffd060, 0xffffff, 0xff8a20];
   },
   cyber_fox(rig) {
-    const holo = addRim(std(0x0a4a5a, 0.2, 0.2, { transparent: true, opacity: 0.62, emissive: 0x00d8ff, emissiveIntensity: 0.7 }), 0x9ffcff, 1.8, 1.8);
+    const holo = std(0x1c8aa6, 0.42, 0.1, { emissive: 0x00a8d8, emissiveIntensity: 0.12 }); // גוף מט; הניאון רק באוזניים, בעיניים ובקווים
     const neon = std(0x33f0ff, 0.2, 0, { emissive: 0x33f0ff, emissiveIntensity: 2 });
     quadruped(rig, { bodyMat: holo, headMat: holo, snoutMat: holo, eyeMat: eyeMat(0xff3ad8), snout: [0.09, 0.08, 0.2], ears: [0.07, 0.22], earMat: neon, bodyR: 0.16, bodyLen: 0.48, legLen: 0.28, legR: 0.04, tailMat: holo, fluffyTail: true, twinTails: true, tailR: 0.045, tailLen: 0.1, tailSegs: 5, tailUp: 0.7 });
-    const wire = new THREE.LineBasicMaterial({ color: 0x66f8ff, transparent: true, opacity: 0.5 });
+    const wire = new THREE.LineBasicMaterial({ color: 0x66f8ff, transparent: true, opacity: 0.28 });
     rig.body.add(new THREE.LineSegments(new THREE.EdgesGeometry(G.capsule(0.165, 0.48, 3, 8)), wire).rotateX(Math.PI / 2));
     rig.wag = 3; rig.voice = 'fox'; rig.fxColor = [0x33f0ff, 0xff3ad8, 0xffffff]; rig.ringFx = true;
   },
@@ -925,5 +940,6 @@ export function buildPetRig(id, { hue = 0, stage = 2 } = {}) {
   applyStage(rig, stage);
   addCharacterRim(rig.root, stage === 3 ? { color: 0xffd36a, strength: 0.8 } : undefined);
   rig.root.scale.setScalar(1.15);
+  rig.batch = new RigBatch(rig.root); // כל החיה בציור אחד או שניים
   return rig;
 }

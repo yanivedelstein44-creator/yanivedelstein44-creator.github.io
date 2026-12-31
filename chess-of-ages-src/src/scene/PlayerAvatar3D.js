@@ -2,10 +2,11 @@
  * אווטאר "מפקד מלכותי" תלת-ממדי על כס מלכות בסגנון העידן.
  * חריצי הצמדה: headSlot, bodyArmorSlot (גו + ירכיים), weaponHandSlot, auraSlot — החלפת פריט מחליפה רשתות בזמן אמת.
  */
+import { RigBatch } from './RigBatch.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
-import { HUMAN, buildHumanBody } from './HumanBody.js';
+import { HUMAN, buildHumanBody, garmentTorso } from './HumanBody.js';
 import { mesh, G, glowTexture, flameTexture, drawnTexture, rand, TAU, addCharacterRim, contactShadow } from './kit.js';
 
 const std = (color, rough = 0.6, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
@@ -91,14 +92,14 @@ export function buildWearable(id, ctx) {
     // ---- גלימות ושריונות ----
     case 'tunic_starter': {
       const cloth = std(0xb8a07a, 0.95);
-      out.torso = mesh(G.capsule(0.17, 0.3, 4, 12), cloth, { pos: [0, 0.22, 0], cast: true });
+      out.torso = mesh(garment(1.0), cloth, { cast: true });
       out.hips = mesh(new THREE.CylinderGeometry(0.18, 0.3, 0.42, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xa88e68, roughness: 0.95, side: THREE.DoubleSide }), { pos: [0, -0.16, 0], cast: true });
       break;
     }
     case 'cape_royal_velvet': {
       const velvet = new THREE.MeshPhysicalMaterial({ color: 0x8e0f1e, roughness: 0.85, side: THREE.DoubleSide, sheen: 1, sheenColor: 0xff6070 });
       const t = new THREE.Group();
-      t.add(mesh(G.capsule(0.17, 0.3, 4, 12), std(0x5a0a14, 0.8), { pos: [0, 0.22, 0], cast: true }));
+      t.add(mesh(garment(1.0), std(0x5a0a14, 0.8), { cast: true }));
       const cape = mesh(new THREE.CylinderGeometry(0.24, 0.5, 1.15, 16, 4, true, Math.PI * 0.62, Math.PI * 0.76), velvet, { pos: [0, -0.08, -0.02], cast: true });
       t.add(cape);
       const ermine = new THREE.MeshStandardMaterial({ map: drawnTexture('ermine', 128, (c, s) => { c.fillStyle = '#f6f2ea'; c.fillRect(0, 0, s, s); c.fillStyle = '#111'; for (let i = 0; i < 18; i++) { c.beginPath(); c.ellipse(Math.random() * s, Math.random() * s, 3, 6, 0, 0, TAU); c.fill(); } }), roughness: 1 });
@@ -110,7 +111,7 @@ export function buildWearable(id, ctx) {
     case 'armor_paladin': {
       const silver = std(0xd4dae4, 0.25, 1), gold = std(0xe8b84a, 0.25, 1), blue = std(0x1a3a8a, 0.7);
       const t = new THREE.Group();
-      t.add(mesh(G.capsule(0.185, 0.3, 4, 14), silver, { pos: [0, 0.22, 0], cast: true }));
+      t.add(mesh(garment(1.088), silver, { cast: true }));
       t.add(mesh(G.box(0.2, 0.36, 0.02), blue, { pos: [0, 0.18, 0.18] }));
       t.add(mesh(G.box(0.05, 0.22, 0.025), gold, { pos: [0, 0.2, 0.195] }));
       t.add(mesh(G.box(0.15, 0.05, 0.025), gold, { pos: [0, 0.25, 0.196] }));
@@ -137,7 +138,7 @@ export function buildWearable(id, ctx) {
       const starTex = drawnTexture('starRobe', 256, (c, s) => { c.fillStyle = '#0e0a36'; c.fillRect(0, 0, s, s); for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(255,${220 + Math.random() * 35},${180 + Math.random() * 75},${0.4 + Math.random() * 0.6})`; c.beginPath(); c.arc(Math.random() * s, Math.random() * s, Math.random() * 1.8 + 0.4, 0, TAU); c.fill(); } });
       const robe = new THREE.MeshStandardMaterial({ map: starTex, emissive: 0xffffff, emissiveMap: starTex, emissiveIntensity: 0.7, roughness: 0.6, side: THREE.DoubleSide });
       const t = new THREE.Group();
-      t.add(mesh(G.capsule(0.18, 0.3, 4, 12), robe, { pos: [0, 0.22, 0], cast: true }));
+      t.add(mesh(garment(1.059), robe, { cast: true }));
       t.add(mesh(G.torus(0.18, 0.03, 6, 20), std(0xf2c14e, 0.2, 1), { pos: [0, 0.47, 0], rot: [Math.PI / 2, 0, 0] }));
       out.torso = t;
       out.hips = mesh(new THREE.CylinderGeometry(0.18, 0.4, 0.8, 18, 1, true), robe, { pos: [0, -0.34, 0], cast: true });
@@ -250,7 +251,7 @@ export function buildWearable(id, ctx) {
     case 'coat_pirate': {
       const coat = new THREE.MeshStandardMaterial({ color: 0x5a1a2a, roughness: 0.8, side: THREE.DoubleSide });
       const t = new THREE.Group();
-      t.add(mesh(G.capsule(0.175, 0.3, 4, 12), std(0x5a1a2a, 0.8), { pos: [0, 0.22, 0], cast: true }));
+      t.add(mesh(garment(1.029), std(0x5a1a2a, 0.8), { cast: true }));
       for (let i = 0; i < 3; i++) t.add(mesh(G.sph(0.018, 6, 4), std(0xf2c14e, 0.25, 1), { pos: [0.05, 0.12 + i * 0.1, 0.17] }));
       t.add(mesh(G.box(0.36, 0.05, 0.36), std(0x2a1a14, 0.7), { pos: [0, 0.02, 0] }));
       out.torso = t;
@@ -272,6 +273,11 @@ export function buildWearable(id, ctx) {
   return out;
 }
 
+const SLEEVE = { tunic_starter: 0x9c835c, cape_royal_velvet: 0x6a0e1a, armor_paladin: 0x8b929e, armor_shogun: 0x3a1c1e, robe_celestial: 0x1a1550, coat_pirate: 0x5a1a2a };
+/** כתף אחת, מותן אחת: כל הבגדים יושבים על אותה צללית */
+const garments = new Map();
+function garment(k) { if (!garments.has(k)) garments.set(k, garmentTorso(k)); return garments.get(k); }
+
 export class PlayerAvatar3D {
   constructor(sceneMgr, fx) {
     this.sm = sceneMgr;
@@ -290,6 +296,7 @@ export class PlayerAvatar3D {
     this.state = 'idle';
     this.time = rand(0, 10);
     this.applyPose();
+    this.batch = new RigBatch(this.body); // הגוף והפריטים בציור אחד
     sceneMgr.onUpdate((dt, t) => this.update(dt, t));
   }
 
@@ -299,11 +306,24 @@ export class PlayerAvatar3D {
     this.thMats = { base: std(0x3a3040, 0.6), body: std(0x5a1a24, 0.7), trim: std(0xe8b84a, 0.25, 1) };
     const M = new THREE.Matrix4();
     const at = (geo, x, y, z) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); return g.applyMatrix4(M.makeTranslation(x, y, z)); };
-    const parts = { base: [at(G.box(1.5, 0.18, 1.4), 0, 0.09, 0)], body: [at(G.box(0.95, 0.36, 0.8), 0, 0.36, -0.05), at(G.box(0.95, 1.5, 0.14), 0, 1.0, -0.45)], trim: [] };
+    // כס מגולף: שתי מדרגות עם פינות שבורות, כרית, גב מקושת עם שדרה, עמודים חרוטים, ידיות עם שבלול ורגליים
+    const slab = (w, h, d, r, bev, y, z = 0) => { const s = new THREE.Shape(), a = w / 2 - bev, b = d / 2 - bev; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 4 }); g.rotateX(-Math.PI / 2); return at(g, 0, y + bev, z); };
+    const back = (w, y0, y1, arch, d, z) => { const s = new THREE.Shape(), a = w / 2; s.moveTo(-a, y0); s.lineTo(a, y0); s.lineTo(a, y1); s.bezierCurveTo(a, y1 + arch * 0.6, a * 0.45, y1 + arch, 0, y1 + arch); s.bezierCurveTo(-a * 0.45, y1 + arch, -a, y1 + arch * 0.6, -a, y1); s.lineTo(-a, y0); return at(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 10 }), 0, 0, z); };
+    const post = [[0.075, 0], [0.075, 0.08], [0.045, 0.12], [0.055, 0.3], [0.045, 0.72], [0.062, 0.78], [0.062, 0.84], [0.042, 0.88], [0.04, 1.32], [0.066, 1.38], [0.05, 1.42], [0.086, 1.5], [0.08, 1.56], [0.03, 1.62], [0, 1.68]].map(([x, y]) => new THREE.Vector2(x, y));
+    const parts = {
+      base: [slab(1.5, 0.1, 1.4, 0.16, 0.025, 0), slab(1.26, 0.1, 1.16, 0.12, 0.025, 0.09)],
+      body: [slab(0.94, 0.26, 0.82, 0.06, 0.03, 0.19, -0.05), slab(0.8, 0.1, 0.7, 0.14, 0.045, 0.44, 0), back(0.86, 0.4, 1.42, 0.3, 0.08, -0.52)],
+      trim: [back(0.12, 0.62, 1.3, 0.06, 0.03, -0.415), at(new THREE.TorusGeometry(0.13, 0.026, 8, 24), 0, 1.42, -0.4), at(new THREE.SphereGeometry(0.07, 14, 10), 0, 1.42, -0.4)],
+    };
     for (const s of [-1, 1]) {
-      parts.trim.push(at(G.box(0.12, 0.3, 0.75), s * 0.52, 0.66, -0.05), at(G.cyl(0.05, 0.05, 1.7, 8), s * 0.5, 0.95, -0.47), at(G.sph(0.08, 10, 8), s * 0.5, 1.85, -0.47));
+      parts.trim.push(at(new THREE.LatheGeometry(post, 14), s * 0.49, 0.19, -0.47));
+      // ידית: קורה מעוגלת, שבלול בקצה ועמוד קדמי
+      parts.trim.push(at(new THREE.CapsuleGeometry(0.055, 0.62, 4, 12).rotateX(Math.PI / 2), s * 0.5, 0.79, -0.08), at(new THREE.CylinderGeometry(0.085, 0.085, 0.115, 18).rotateZ(Math.PI / 2), s * 0.5, 0.765, 0.27), at(new THREE.SphereGeometry(0.036, 10, 8), s * 0.565, 0.765, 0.27));
+      parts.trim.push(at(new THREE.LatheGeometry([[0.06, 0], [0.06, 0.05], [0.035, 0.09], [0.05, 0.26], [0.036, 0.4], [0.055, 0.46], [0, 0.48]].map(([x, y]) => new THREE.Vector2(x, y)), 12), s * 0.5, 0.29, 0.27));
+      parts.trim.push(at(new THREE.SphereGeometry(0.06, 10, 8), s * 0.42, 0.2, 0.33));
     }
-    parts.trim.push(at(G.cone(0.16, 0.3, 4), 0, 1.9, -0.45), at(G.torus(0.16, 0.03, 8, 20), 0, 1.45, -0.37));
+    // כתר בראש הגב: חמש קרניים
+    for (let i = -2; i <= 2; i++) parts.trim.push(at(new THREE.ConeGeometry(0.045, 0.26 - Math.abs(i) * 0.045, 8).rotateZ(-i * 0.3), i * 0.115, 1.83 - Math.abs(i) * 0.045 - i * i * 0.012, -0.48));
     this.thMeshes = {};
     for (const role of ['base', 'body', 'trim']) {
       const m = mesh(mergeGeometries(parts[role]), this.thMats[role], { cast: true, receive: role === 'base' });
@@ -389,10 +409,14 @@ export class PlayerAvatar3D {
   setLook(look = {}) {
     this.skinMat.color.setHex(look.skin ?? 0xd9a77a);
     this.hairMat.color.setHex(look.hair ?? 0x3a2418);
-    this.clothMat.color.setHex(look.cloth ?? 0x3a3448);
+    this.lookCloth = look.cloth ?? 0x3a3448;
+    this.dyeSleeves();
     // תסרוקת (בגוף האנושי): look.style, או לפי צבע השיער — כך לכל בוט תסרוקת קבועה משלו
     if (this.hairStyles) { const st = look.style ?? (look.hair == null ? 0 : ((look.hair >> 3) + (look.skin ?? 0)) % 3); this.hairStyles.forEach((m, i) => { if (m) m.visible = i === st; }); }
   }
+
+  /** השרוולים בצבע הבגד שלובשים, כדי שהזרוע תיראה חלק ממנו ולא חלק אחר */
+  dyeSleeves() { this.clothMat.color.setHex(SLEEVE[this.items.armor?.id] ?? this.lookCloth ?? 0x3a3448); }
 
   /** loadout: {head, armor, weapon, aura}; instant = בלי אנימציה (לתמונות ממוזערות) */
   setLoadout(loadout, { instant = false } = {}) {
@@ -414,6 +438,7 @@ export class PlayerAvatar3D {
     if (slot === 'weapon') attach(w.hand, this.weaponHandSlot);
     if (slot === 'aura') attach(w.aura, this.auraSlot);
     this.items[slot] = { id, objects, w };
+    if (slot === 'armor') this.dyeSleeves();
     if (instant) return;
     const p = this.group.getWorldPosition(new THREE.Vector3());
     this.fx?.sparkle([p.x, p.y + 1.2, p.z], 16);
@@ -495,7 +520,7 @@ export class PlayerAvatar3D {
       const knob = mesh(G.sph(0.03, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.3, metalness: 0.9 }), { pos: [0, 0.72, 0] });
       const geo = new THREE.PlaneGeometry(0.42, 0.28, 10, 5); geo.translate(0.21, 0, 0);
       const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.85, side: THREE.DoubleSide }));
-      cloth.position.set(0.012, 0.56, 0); cloth.castShadow = true;
+      cloth.position.set(0.012, 0.56, 0); cloth.castShadow = true; cloth.userData.live = true;
       g.add(pole, knob, cloth);
       g.rotation.x = Math.PI; // היד מורמת: העמוד פונה למעלה
       this.flag = { g, geo, base: geo.attributes.position.array.slice() };

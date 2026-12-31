@@ -3,6 +3,7 @@
  * כל רשת מסומנת role='body'|'accent' כדי שאפשר יהיה להחליף חומרים בין עידנים.
  */
 import * as THREE from 'three';
+import { loft } from './kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V2 = (x, y) => new THREE.Vector2(x, y);
@@ -19,27 +20,6 @@ const PROFILES = {
 const COLLAR = { p: [0.155, 0.5], r: [0.245, 0.64], n: [0.27, 0.24], b: [0.165, 0.55], q: [0.185, 0.71], k: [0.195, 0.76] };
 
 let geos = null;
-
-/** מתיחה של חתכים אליפטיים לאורך עקומה במישור XY: [x, y, חצי עובי במישור, חצי רוחב ב-Z]. כך לראש יש נפח מכל זווית */
-function loft(sections, rings, segs) {
-  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
-  const at = (u, k) => { const n = sections.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), g = (j) => sections[Math.max(0, Math.min(n, j))][k]; return cr(g(i - 1), g(i), g(i + 1), g(i + 2), f - i); };
-  const pos = [], uv = [], idx = [];
-  for (let r = 0; r <= rings; r++) {
-    const u = r / rings, x = at(u, 0), y = at(u, 1), e = 0.01, tx = at(Math.min(1, u + e), 0) - at(Math.max(0, u - e), 0), ty = at(Math.min(1, u + e), 1) - at(Math.max(0, u - e), 1), l = Math.hypot(tx, ty) || 1;
-    const nx = -ty / l, ny = tx / l, h = Math.max(0.004, at(u, 2)), w = Math.max(0.004, at(u, 3));
-    for (let s = 0; s <= segs; s++) { const a = (s / segs) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); pos.push(x + nx * h * c, y + ny * h * c, w * q); uv.push(s / segs, u); }
-  }
-  const row = segs + 1;
-  for (let r = 0; r < rings; r++) for (let s = 0; s < segs; s++) { const p = r * row + s; idx.push(p, p + 1, p + row, p + 1, p + row + 1, p + row); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  g.computeVertexNormals();
-  // התפר (עמודה ראשונה ואחרונה) באותו נורמל
-  const n = g.attributes.normal;
-  for (let r = 0; r <= rings; r++) { const p = r * row, q = p + segs, x = n.getX(p) + n.getX(q), y = n.getY(p) + n.getY(q), z = n.getZ(p) + n.getZ(q), l = Math.hypot(x, y, z) || 1; n.setXYZ(p, x / l, y / l, z / l); n.setXYZ(q, x / l, y / l, z / l); }
-  return g;
-}
 
 /** ראש סוס מפוסל: צוואר מקושת, לחי עגולה, לוע שיורד קדימה ואוזניים. נקרא כסוס גם מלמעלה */
 function knightHead() {

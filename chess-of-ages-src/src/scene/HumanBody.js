@@ -35,6 +35,14 @@ function limb(group, parts, cast = true) {
   return group;
 }
 
+/** גו מפוסל לבגדים מהחנות: אותה צללית של הטוניקה (מותניים, חזה וכתפיים), מעט רחבה יותר, עם כתפיים שסוגרות על השרוול */
+export function garmentTorso(k = 1, depth = 0.76) {
+  return mergeGeometries([
+    bake(lathe([[0.15, -0.06], [0.156, 0.02], [0.14, 0.12], [0.156, 0.24], [0.178, 0.33], [0.19, 0.385], [0.166, 0.44], [0.1, 0.485], [0.066, 0.505], [0, 0.505]], 26), [0, 0, 0], [k, 1, depth * k]),
+    ...[-1, 1].map((s) => bake(sph(0.072, 16, 12), [s * 0.166 * k, 0.4, 0], [1.25, 0.82, 1.02])),
+  ]);
+}
+
 export function buildHumanBody(av, { glowTexture }) {
   const b = new THREE.Group();
   av.body = b;
@@ -55,7 +63,7 @@ export function buildHumanBody(av, { glowTexture }) {
   // ---- רגליים: ירך עם ברך, שוק עם שריר, מגף עם סוליה ----
   av.legs = [-1, 1].map((s) => {
     const thigh = new THREE.Group(); thigh.position.set(s * 0.085, -0.02, 0);
-    limb(thigh, [[pants, bake(lathe([[0, 0.02], [0.074, 0], [0.077, -0.08], [0.066, -0.3], [0.054, -0.43], [0.05, -0.45], [0, -0.46]]))]]);
+    limb(thigh, [[pants, bake(sph(0.078, 12, 8), [0, 0, 0])], [pants, bake(sph(0.054, 12, 8), [0, -0.45, 0])], [pants, bake(lathe([[0, 0.02], [0.074, 0], [0.077, -0.08], [0.066, -0.3], [0.054, -0.43], [0.05, -0.45], [0, -0.46]]))]]);
     const knee = new THREE.Group(); knee.position.y = -0.45; thigh.add(knee);
     limb(knee, [
       [pants, bake(lathe([[0, 0.02], [0.052, 0], [0.056, -0.1], [0.05, -0.2], [0.044, -0.28], [0, -0.29]]))],
@@ -72,7 +80,7 @@ export function buildHumanBody(av, { glowTexture }) {
   av.torso = new THREE.Group(); av.torso.position.y = 0.05; av.hips.add(av.torso);
   const tb = new THREE.Group();
   limb(tb, [
-    [cloth, bake(lathe([[0.135, -0.04], [0.142, 0.03], [0.126, 0.12], [0.142, 0.24], [0.162, 0.33], [0.168, 0.39], [0.142, 0.44], [0.08, 0.48], [0.052, 0.5], [0, 0.5]], 24), [0, 0, 0], [1, 1, 0.7])],
+    [cloth, bake(lathe([[0.135, -0.04], [0.142, 0.03], [0.126, 0.12], [0.142, 0.24], [0.168, 0.33], [0.182, 0.39], [0.152, 0.445], [0.08, 0.48], [0.052, 0.5], [0, 0.5]], 24), [0, 0, 0], [1, 1, 0.7])],
     [cloth, bake(sph(0.046), [-0.17, 0.41, 0], [1, 0.8, 0.85])],
     [cloth, bake(sph(0.046), [0.17, 0.41, 0], [1, 0.8, 0.85])],
     [trim, bake(new THREE.TorusGeometry(0.056, 0.011, 6, 18), [0, 0.475, 0], [1, 1, 0.82], [Math.PI / 2, 0, 0])],
@@ -127,7 +135,7 @@ export function buildHumanBody(av, { glowTexture }) {
   // ---- ידיים: כתף ושריר זרוע בשרוול, חפת, אמה, כף יד עם 4 אצבעות ואגודל ----
   av.arms = [-1, 1].map((s) => {
     const sh = new THREE.Group(); sh.position.set(s * 0.2, 0.41, 0);
-    limb(sh, [[cloth, bake(lathe([[0, 0.02], [0.054, 0], [0.052, -0.1], [0.044, -0.25], [0.04, -0.3], [0, -0.31]]))]]);
+    limb(sh, [[cloth, bake(sph(0.064, 16, 12), [-s * 0.03, 0.002, 0], [1.3, 1, 1.02])], [cloth, bake(sph(0.043, 12, 8), [0, -0.3, 0])], [cloth, bake(lathe([[0, 0.02], [0.054, 0], [0.052, -0.1], [0.044, -0.25], [0.04, -0.3], [0, -0.31]]))]]);
     const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
     limb(el, [
       [cloth, bake(lathe([[0, 0.02], [0.042, 0], [0.045, -0.06], [0.04, -0.17], [0, -0.18]]))],

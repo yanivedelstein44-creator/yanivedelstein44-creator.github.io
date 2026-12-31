@@ -9,10 +9,11 @@
  * שדה ראייה נקי: המסלולים מחושבים אוטומטית מאחורי הלוח ובצדדים, תוך עקיפת המבנים של העידן,
  * הלוח ועמדות האווטארים/החיות. כלי הטיס עפים רק מאחורי הלוח, אף פעם לא מעליו.
  */
+import { matte } from './Surfaces.js';
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { G, rand, TAU, glowTexture, addCharacterRim } from './kit.js';
+import { G, rand, TAU, glowTexture } from './kit.js';
 
 const V = THREE.Vector3;
 const KEEP_OUT_BOARD = 5.6;
@@ -34,6 +35,9 @@ function part(geo, color, { pos = [0, 0, 0], rot = [0, 0, 0], scale = 1 } = {}) 
 function bake(parts) {
   const geo = mergeGeometries(parts.filter(Boolean), false);
   parts.forEach((p) => p && p.dispose());
+  // צל צבוע: חם ובהיר כלפי מעלה, קריר וכהה כלפי מטה
+  const n = geo.attributes.normal, c = geo.attributes.color;
+  for (let i = 0; i < n.count; i++) { const u = n.getY(i), k = 0.93 + 0.2 * u; c.setXYZ(i, c.getX(i) * k * (1 + 0.05 * u), c.getY(i) * k, c.getZ(i) * k * (1 - 0.06 * u)); }
   return geo;
 }
 
@@ -41,17 +45,17 @@ function bake(parts) {
 function hatParts(kind, P) {
   const y = 0.86;
   switch (kind) {
-    case 'hair': return [part(G.dodeca(0.15), P.hair, { pos: [0, y + 0.07, -0.02], scale: [1.05, 0.7, 1.05] })];
-    case 'galea': return [part(G.sph(0.18, 8, 5), P.metal, { pos: [0, y + 0.03, 0], scale: [1, 0.85, 1] }), part(G.box(0.05, 0.13, 0.34), P.red, { pos: [0, y + 0.2, 0] })];
-    case 'helm': return [part(G.cyl(0.17, 0.17, 0.3, 7), P.metal, { pos: [0, y + 0.02, 0] }), part(G.box(0.22, 0.03, 0.02), 0x111111, { pos: [0, y + 0.03, 0.17] })];
-    case 'hood': return [part(G.cone(0.2, 0.36, 6), P.hood, { pos: [0, y + 0.1, -0.02] })];
-    case 'tophat': return [part(G.cyl(0.13, 0.13, 0.32, 8), P.hat, { pos: [0, y + 0.27, 0] }), part(G.cyl(0.24, 0.24, 0.025, 10), P.hat, { pos: [0, y + 0.12, 0] })];
-    case 'cap': return [part(G.sph(0.17, 8, 4), P.cap, { pos: [0, y + 0.06, 0], scale: [1, 0.5, 1] }), part(G.box(0.2, 0.025, 0.12), P.cap, { pos: [0, y + 0.06, 0.15] })];
-    case 'kabuto': return [part(G.sph(0.19, 8, 5), P.black, { pos: [0, y + 0.04, 0], scale: [1.1, 0.8, 1.1] }), part(G.box(0.03, 0.24, 0.02), P.gold, { pos: [-0.07, y + 0.2, 0.15], rot: [0, 0, 0.45] }), part(G.box(0.03, 0.24, 0.02), P.gold, { pos: [0.07, y + 0.2, 0.15], rot: [0, 0, -0.45] })];
+    case 'hair': return [part(G.sph(0.165, 16, 10), P.hair, { pos: [0, y + 0.07, -0.02], scale: [1.05, 0.7, 1.05] })];
+    case 'galea': return [part(G.sph(0.18, 16, 12), P.metal, { pos: [0, y + 0.03, 0], scale: [1, 0.85, 1] }), part(G.box(0.05, 0.13, 0.34), P.red, { pos: [0, y + 0.2, 0] })];
+    case 'helm': return [part(G.cyl(0.165, 0.175, 0.3, 16), P.metal, { pos: [0, y + 0.02, 0] }), part(G.box(0.22, 0.03, 0.02), 0x111111, { pos: [0, y + 0.03, 0.17] })];
+    case 'hood': return [part(G.cone(0.2, 0.36, 14), P.hood, { pos: [0, y + 0.1, -0.02] })];
+    case 'tophat': return [part(G.cyl(0.13, 0.13, 0.32, 16), P.hat, { pos: [0, y + 0.27, 0] }), part(G.cyl(0.24, 0.24, 0.025, 20), P.hat, { pos: [0, y + 0.12, 0] })];
+    case 'cap': return [part(G.sph(0.17, 16, 12), P.cap, { pos: [0, y + 0.06, 0], scale: [1, 0.5, 1] }), part(G.box(0.2, 0.025, 0.12), P.cap, { pos: [0, y + 0.06, 0.15] })];
+    case 'kabuto': return [part(G.sph(0.19, 16, 12), P.black, { pos: [0, y + 0.04, 0], scale: [1.1, 0.8, 1.1] }), part(G.box(0.03, 0.24, 0.02), P.gold, { pos: [-0.07, y + 0.2, 0.15], rot: [0, 0, 0.45] }), part(G.box(0.03, 0.24, 0.02), P.gold, { pos: [0.07, y + 0.2, 0.15], rot: [0, 0, -0.45] })];
     case 'nemes': return [part(G.box(0.38, 0.2, 0.3), P.blue, { pos: [0, y + 0.05, -0.02] }), part(G.box(0.4, 0.035, 0.31), P.gold, { pos: [0, y - 0.02, -0.02] }), part(G.box(0.36, 0.3, 0.06), P.blue, { pos: [0, y - 0.15, -0.14] })];
     case 'jar': return [part(G.lathe('lifeJar', [[0, 0], [0.12, 0.02], [0.16, 0.12], [0.12, 0.26], [0.07, 0.3], [0.09, 0.34], [0, 0.34]], 8), P.clay, { pos: [0, y + 0.12, 0] })];
-    case 'horned': return [part(G.sph(0.18, 8, 5), P.metal, { pos: [0, y + 0.03, 0], scale: [1, 0.85, 1] }), part(G.cone(0.05, 0.26, 5), P.horn, { pos: [-0.2, y + 0.12, 0], rot: [0, 0, 1.0] }), part(G.cone(0.05, 0.26, 5), P.horn, { pos: [0.2, y + 0.12, 0], rot: [0, 0, -1.0] })];
-    case 'finhelm': return [part(G.sph(0.18, 8, 5), P.scale, { pos: [0, y + 0.03, 0], scale: [1, 0.9, 1] }), part(G.box(0.03, 0.22, 0.3), P.gold, { pos: [0, y + 0.18, -0.02] })];
+    case 'horned': return [part(G.sph(0.18, 16, 12), P.metal, { pos: [0, y + 0.03, 0], scale: [1, 0.85, 1] }), part(G.cone(0.05, 0.26, 5), P.horn, { pos: [-0.2, y + 0.12, 0], rot: [0, 0, 1.0] }), part(G.cone(0.05, 0.26, 5), P.horn, { pos: [0.2, y + 0.12, 0], rot: [0, 0, -1.0] })];
+    case 'finhelm': return [part(G.sph(0.18, 16, 12), P.scale, { pos: [0, y + 0.03, 0], scale: [1, 0.9, 1] }), part(G.box(0.03, 0.22, 0.3), P.gold, { pos: [0, y + 0.18, -0.02] })];
     default: return [];
   }
 }
@@ -77,9 +81,9 @@ function propParts(kind, P) {
 
 function shieldParts(kind, P) {
   switch (kind) {
-    case 'scutum': return [part(G.box(0.46, 0.7, 0.06), P.red, { pos: [-0.04, -0.36, 0.16] }), part(G.sph(0.06, 6, 4), P.gold, { pos: [-0.04, -0.36, 0.2] })];
-    case 'kite': return [part(G.cone(0.26, 0.75, 4), P.blue, { pos: [-0.04, -0.4, 0.16], rot: [Math.PI, Math.PI / 4, 0], scale: [1, 1, 0.2] })];
-    case 'round': return [part(G.cyl(0.3, 0.3, 0.05, 10), P.wood, { pos: [-0.06, -0.34, 0.17], rot: [Math.PI / 2, 0, 0] }), part(G.torus(0.3, 0.025, 4, 12), P.metal, { pos: [-0.06, -0.34, 0.19] }), part(G.sph(0.06, 6, 4), P.metal, { pos: [-0.06, -0.34, 0.21] })];
+    case 'scutum': return [part(new THREE.CylinderGeometry(0.3, 0.3, 0.56, 14, 1, true, -0.72, 1.44), P.red, { pos: [-0.04, -0.34, -0.12] }), part(new THREE.CylinderGeometry(0.29, 0.29, 0.56, 14, 1, true, -0.72, 1.44).scale(-1, 1, 1), P.leather ?? P.wood, { pos: [-0.04, -0.34, -0.12] }), part(G.sph(0.06, 12, 8), P.gold, { pos: [-0.04, -0.34, 0.18] }), ...[-0.27, 0.27].map((y) => part(new THREE.CylinderGeometry(0.305, 0.305, 0.03, 14, 1, true, -0.72, 1.44), P.gold, { pos: [-0.04, -0.34 + y, -0.12] }))] // מגן קמור עם שפת זהב;
+    case 'kite': return [part(G.cone(0.21, 0.62, 4), P.blue, { pos: [-0.04, -0.4, 0.16], rot: [Math.PI, Math.PI / 4, 0], scale: [1, 1, 0.2] })];
+    case 'round': return [part(G.cyl(0.25, 0.25, 0.05, 20), P.wood, { pos: [-0.06, -0.34, 0.17], rot: [Math.PI / 2, 0, 0] }), part(G.torus(0.25, 0.025, 6, 22), P.metal, { pos: [-0.06, -0.34, 0.19] }), part(G.sph(0.06, 6, 4), P.metal, { pos: [-0.06, -0.34, 0.21] })];
     default: return [];
   }
 }
@@ -88,21 +92,22 @@ function shieldParts(kind, P) {
 function buildFigureGeos(style, P) {
   const body = P[style.body] ?? style.body, legs = P[style.legs] ?? style.legs, skin = P.skin;
   const torso = [
-    part(G.cyl(0.19, 0.23, 0.62, 6), body, { pos: [0, 0.33, 0] }),
-    part(G.cyl(0.09, 0.09, 0.1, 6), skin, { pos: [0, 0.68, 0] }),
-    part(G.ico(0.16, 1), skin, { pos: [0, 0.86, 0] }),
-    part(G.box(0.2, 0.03, 0.04), 0x1a1210, { pos: [0, 0.89, 0.14] }), // עיניים
+    part(G.lathe('figTorso', [[0, 0], [0.2, 0], [0.205, 0.06], [0.165, 0.2], [0.195, 0.4], [0.22, 0.52], [0.17, 0.61], [0.08, 0.66], [0, 0.67]], 16), body, { scale: [1.06, 1, 0.8] }), // מותן, חזה וכתפיים
+    part(G.cyl(0.07, 0.085, 0.12, 12), skin, { pos: [0, 0.68, 0] }),
+    part(G.sph(0.155, 18, 14), skin, { pos: [0, 0.86, 0], scale: [0.94, 1.06, 0.98] }),
+    part(G.sph(0.03, 8, 6), skin, { pos: [0, 0.85, 0.152] }),
+    ...[-0.055, 0.055].map((x) => part(G.sph(0.02, 8, 6), 0x1a1210, { pos: [x, 0.89, 0.136] })), // עיניים
     ...hatParts(style.hat, P),
   ];
-  if (style.robe) torso.push(part(G.cone(0.36, 0.86, 7), P[style.robe] ?? style.robe, { pos: [0, -0.34, 0] }));
-  if (style.cape) torso.push(part(G.box(0.44, 0.72, 0.04), P[style.cape] ?? style.cape, { pos: [0, 0.24, -0.22], rot: [0.14, 0, 0] }));
-  if (style.belt) torso.push(part(G.cyl(0.235, 0.235, 0.06, 6), P[style.belt] ?? style.belt, { pos: [0, 0.06, 0] }));
+  if (style.robe) torso.push(part(G.lathe('figRobe', [[0, -0.42], [0.36, -0.42], [0.3, -0.2], [0.23, 0.12], [0.2, 0.42], [0, 0.43]], 18), P[style.robe] ?? style.robe, { pos: [0, -0.34, 0] }));
+  if (style.cape) torso.push(part(new THREE.CylinderGeometry(0.21, 0.32, 0.82, 16, 1, true, Math.PI * 0.62, Math.PI * 0.76), P[style.cape] ?? style.cape, { pos: [0, 0.2, 0], scale: [1.08, 1, 0.92] }));
+  if (style.belt) torso.push(part(G.cyl(0.215, 0.218, 0.06, 18), P[style.belt] ?? style.belt, { pos: [0, 0.06, 0] }));
   const arm = (side) => {
-    const ps = [part(G.cyl(0.06, 0.05, 0.55, 5), body, { pos: [0, -0.28, 0] }), part(G.sph(0.06, 6, 4), skin, { pos: [0, -0.57, 0] })];
+    const ps = [part(G.lathe('figArm', [[0, 0.075], [0.055, 0.06], [0.078, 0], [0.066, -0.18], [0.052, -0.36], [0.046, -0.54], [0, -0.55]], 12), body, {}), part(G.sph(0.055, 10, 8), skin, { pos: [0, -0.57, 0] })];
     if (side > 0) ps.push(...propParts(style.prop, P)); else ps.push(...shieldParts(style.shield, P), ...(style.prop2 ? propParts(style.prop2, P) : []));
     return bake(ps);
   };
-  const leg = () => bake([part(G.cyl(0.075, 0.065, 0.8, 5), legs, { pos: [0, -0.4, 0] }), part(G.box(0.13, 0.07, 0.22), P.boot ?? 0x2a1c14, { pos: [0, -0.8, 0.04] })]);
+  const leg = () => bake([part(G.lathe('figLeg', [[0, 0.03], [0.09, 0], [0.098, -0.1], [0.075, -0.36], [0.072, -0.5], [0.055, -0.72], [0, -0.74]], 12), legs, {}), part(G.cyl(0.066, 0.062, 0.16, 12), P.boot ?? 0x2a1c14, { pos: [0, -0.71, 0] }), part(G.sph(0.075, 12, 8), P.boot ?? 0x2a1c14, { pos: [0, -0.79, 0.045], scale: [0.88, 0.62, 1.55] })]);
   return { torso: bake(torso), armR: arm(1), armL: arm(-1), leg: style.robe ? null : leg() };
 }
 
@@ -284,10 +289,7 @@ export class ArenaLife {
     this.eraId = eraId;
     this.built = built;
     const P = PAL[eraId] || PAL[1];
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.12 });
-    const rimHolder = new THREE.Mesh(new THREE.BoxGeometry(0.001, 0.001, 0.001), this.mat);
-    addCharacterRim(rimHolder, { strength: 0.32, power: 2.8 });
-    rimHolder.geometry.dispose();
+    this.mat = matte({ vertexColors: true, side: THREE.DoubleSide });
     this.disposables.push(this.mat);
     this.obstacles = this.collectObstacles(kingdom);
     if (this.extraObstacles) this.obstacles.push(...this.extraObstacles()); // מבנים שמחוץ לערכת העידן (המבנים של האי המרכזי)

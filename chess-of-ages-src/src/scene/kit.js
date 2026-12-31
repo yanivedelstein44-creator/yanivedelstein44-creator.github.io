@@ -251,6 +251,27 @@ export const G = {
   lathe: (key, pts, segs = 32) => cached(`l${key}`, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), segs)),
 };
 
+/** מתיחה של חתכים אליפטיים לאורך עקומה במישור XY: [x, y, חצי עובי במישור, חצי רוחב ב-Z]. כך לראש יש נפח מכל זווית */
+export function loft(sections, rings, segs) {
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+  const at = (u, k) => { const n = sections.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), g = (j) => sections[Math.max(0, Math.min(n, j))][k]; return cr(g(i - 1), g(i), g(i + 1), g(i + 2), f - i); };
+  const pos = [], uv = [], idx = [];
+  for (let r = 0; r <= rings; r++) {
+    const u = r / rings, x = at(u, 0), y = at(u, 1), e = 0.01, tx = at(Math.min(1, u + e), 0) - at(Math.max(0, u - e), 0), ty = at(Math.min(1, u + e), 1) - at(Math.max(0, u - e), 1), l = Math.hypot(tx, ty) || 1;
+    const nx = -ty / l, ny = tx / l, h = Math.max(0.004, at(u, 2)), w = Math.max(0.004, at(u, 3));
+    for (let s = 0; s <= segs; s++) { const a = (s / segs) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); pos.push(x + nx * h * c, y + ny * h * c, w * q); uv.push(s / segs, u); }
+  }
+  const row = segs + 1;
+  for (let r = 0; r < rings; r++) for (let s = 0; s < segs; s++) { const p = r * row + s; idx.push(p, p + 1, p + row, p + 1, p + row + 1, p + row); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  // התפר (עמודה ראשונה ואחרונה) באותו נורמל
+  const n = g.attributes.normal;
+  for (let r = 0; r <= rings; r++) { const p = r * row, q = p + segs, x = n.getX(p) + n.getX(q), y = n.getY(p) + n.getY(q), z = n.getZ(p) + n.getZ(q), l = Math.hypot(x, y, z) || 1; n.setXYZ(p, x / l, y / l, z / l); n.setXYZ(q, x / l, y / l, z / l); }
+  return g;
+}
+
 /** קשת (שער) כצורה עם חור קשתי — להוצאה תלת-ממדית */
 export function archShape(w, h, openW, openH, count = 1, gap = 0, sill = 0.22) {
   const s = new THREE.Shape();
@@ -300,7 +321,7 @@ export function addRim(material, color = 0x66ffff, power = 2.2, strength = 1.2) 
  * תאורת שוליים עדינה לדמויות (אווטארים וחיות) כדי שיבלטו על רקע הקרקע.
  * קוד שיידר זהה לכל החומרים → תוכנית GPU משותפת; הצבע והעוצמה נשמרים לכל חומר בנפרד.
  */
-export function addCharacterRim(root, { color = 0xfff0c8, power = 2.6, strength = 0.55 } = {}) {
+export function addCharacterRim(root, { color = 0xfff0c8, power = 3, strength = 0.2 } = {}) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
