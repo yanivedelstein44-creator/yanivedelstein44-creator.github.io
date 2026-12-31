@@ -292,8 +292,9 @@ export class School {
     const { app } = this, l = this.lesson, st = this.st, slips = this.errors + this.hints + this.extra, stars = slips === 0 ? 3 : slips <= 3 ? 2 : 1, first = !st.stars[l.id];
     const map = { ...st.stars, [l.id]: Math.max(stars, st.stars[l.id] || 0) }, full = lessonsOf(l.c).every((x) => map[x.id]) && !st.cert.includes(l.c);
     this.save({ stars: map, cert: full ? [...st.cert, l.c] : st.cert });
+    if (first) app.track.add('lesson');
     const gems = first ? LESSON_GEMS : 0; if (gems + (full ? CLASS_GEMS : 0)) app.economy.addGems(gems + (full ? CLASS_GEMS : 0), 'school');
-    app.sound.victory?.(); app.fx.confetti?.([0, 2, 0], 60); this.over = true; this.paint();
+    app.sound.lessonDone(); app.fx.confetti?.([0, 2, 0], 60); this.over = true; this.paint();
     const nx = LESSONS[LESSONS.indexOf(l) + 1];
     const done = () => {
       this.say(() => (nx ? tn('סיימת את השיעור.', 'Lesson done.') : tn('סיימת את כל השיעורים. עכשיו המפה מחכה לך.', "That's every lesson. Now the map is waiting.")),

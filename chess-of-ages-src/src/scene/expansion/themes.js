@@ -736,7 +736,7 @@ export const THEMES = {
     const spire = (h) => K.group(K.mesh(GEO.cyl(h * 0.05, h * 0.12, h, 6), crystal, { pos: [0, h / 2, 0], cast: true }), K.mesh(GEO.oct(h * 0.12), M.glow(0xfff0c8, 1.8), { pos: [0, h + h * 0.1, 0], scale: [1, 1.7, 1] }));
     [[-7, -13, 7], [7.5, -13.5, 8], [-11.5, -8, 5], [11.5, -8.5, 5.5]].forEach(([x, z, h]) => { const s = spire(h); s.position.set(x, 0, z); K.add(s); });
     // טבעות זהב מסתובבות מעל
-    [[10, 0.18, 0.2, 14], [12.5, 0.14, -0.15, 15.5], [15, 0.12, 0.1, 17]].forEach(([r, t, sp, y], i) => { const ring = K.mesh(GEO.tor(r, t, 96), M.glow(0xffd36a, 1.4), { pos: [0, y, -6], rot: [Math.PI / 2 + i * 0.12, 0, 0] }); K.add(ring); K.spin(ring, sp, 'z'); });
+    [[10, 0.18, 0.2, 14], [12.5, 0.14, -0.15, 15.5], [15, 0.12, 0.1, 17]].forEach(([r, t, sp, y], i) => { const ring = K.mesh(GEO.tor(r, t, 96), M.glow(0xffd36a, 1.4), { pos: [0, y, -9 - r - 4], rot: [Math.PI / 2 + i * 0.12, 0, 0] }); K.add(ring); K.spin(ring, sp, 'z'); });
     // איי קריסטל מרחפים
     for (let i = 0; i < 5; i++) { const isle = K.group(K.mesh(GEO.cone(1.6, 3, 7), M.std(0xd8dcf0, 0.8, 0, { flatShading: true }), { rot: [Math.PI, 0, 0], pos: [0, -1.5, 0] }), K.mesh(GEO.cyl(1.6, 1.6, 0.4, 7), M.std(0xffffff, 0.6), { pos: [0, 0.2, 0] }), K.mesh(GEO.oct(0.6), crystal, { pos: [0, 1.2, 0], scale: [1, 1.8, 1] })); floater(K, isle, rand(-11, 11), rand(7, 12), rand(-24, -12), { amp: 0.6, sp: rand(0.3, 0.6), spin: 0.1 }); }
     // עמודי אור

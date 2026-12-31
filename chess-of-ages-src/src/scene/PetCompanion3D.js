@@ -541,6 +541,21 @@ const BUILDERS = {
     rig.hover = true; rig.flap = 0.7; rig.sky = true;
     rig.voice = 'griffin'; rig.fxColor = [0xbfe8ff, 0xff9af0, 0xffffff];
   },
+  sea_turtle(rig) {
+    const skin = std(0x5f9a6a, 0.7), shell = std(0x5a3416, 0.55), plate = std(0xb9782c, 0.5), belly = std(0xe0d094, 0.75);
+    rig.body.position.y = 0.55;
+    rig.body.add(mesh(G.sph(0.34, 20, 14), shell, { pos: [0, 0.05, 0], scale: [1, 0.74, 1.2], cast: true }), mesh(G.sph(0.33, 18, 12), belly, { scale: [0.98, 0.34, 1.18] }));
+    for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI * 2, k = i < 6 ? 1 : 0; rig.body.add(mesh(G.sph(0.105, 10, 6), plate, { pos: [Math.cos(a) * 0.19 * k, 0.22 + (1 - k) * 0.065, Math.sin(a) * 0.22 * k], rot: [Math.sin(a) * 0.6 * k, 0, -Math.cos(a) * 0.6 * k], scale: [1, 0.3, 1] })); }
+    [[0.1, 0.25, -0.1, 0xff6f61], [-0.08, 0.26, -0.13, 0xffb13d], [0.02, 0.28, -0.02, 0xf25a9a]].forEach(([x, y, z, c]) => { for (const t of [-0.5, 0, 0.5]) rig.body.add(mesh(G.cyl(0.012, 0.02, 0.11, 6), std(c, 0.6), { pos: [x + t * 0.05, y + 0.04, z], rot: [0, 0, -t] })); });
+    rig.head.position.set(0, 0.1, 0.5); rig.body.add(rig.head); rig.head.add(mesh(G.sph(0.165, 16, 12), skin, { scale: [0.88, 0.85, 1.15], cast: true }));
+    for (const s of [-1, 1]) { const e = mesh(G.sph(0.036, 10, 8), eyeMat(0x14202a), { pos: [s * 0.1, 0.04, 0.125] }); rig.head.add(e); rig.eyes.push(e); }
+    rig.mouth.position.set(0, -0.03, 0.18); rig.head.add(rig.mouth);
+    for (const s of [-1, 1]) {
+      const f = new THREE.Group(); f.position.set(s * 0.27, 0.0, 0.2); f.add(mesh(G.sph(0.2, 14, 8), skin, { pos: [s * 0.17, 0, -0.03], rot: [0, s * 0.45, 0], scale: [1.15, 0.13, 0.46], cast: true })); f.userData.side = s; rig.body.add(f); rig.wings.push(f);
+      rig.body.add(mesh(G.sph(0.12, 12, 8), skin, { pos: [s * 0.23, -0.01, -0.33], rot: [0, s * -0.7, 0], scale: [1.1, 0.16, 0.5] }));
+    }
+    rig.hover = true; rig.flap = 0.35; rig.voice = 'whale';
+  },
   sky_whale(rig) {
     const deep = addRim(std(0x2a4aa0, 0.45, 0.15), 0x9ad8ff, 2.4, 0.8), finMat = std(0x2a4aa0, 0.45, 0.15, { side: THREE.DoubleSide });
     rig.body.position.y = 0.55;

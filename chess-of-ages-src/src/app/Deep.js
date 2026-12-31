@@ -50,9 +50,9 @@ export class Deep {
   }
   openMap({ dive = false, id = null } = {}) {
     const next = id || DEEP_IDS.find((x) => !this.lock(x) && !this.stars(x)) || (isDeep(this.app.homeIsle) ? this.app.homeIsle : -11);
-    this.app.ui.closeAll(); this.app.deselect(); this.ui(); this.map.open(next, { dive }); setTimeout(() => { if (this.map.isOpen) this.card(next); }, dive ? 1500 : 0);
+    this.app.ui.closeAll(); this.app.deselect(); this.ui(); this.app.sound.setPlace('deep'); this.map.open(next, { dive }); setTimeout(() => { if (this.map.isOpen) this.card(next); }, dive ? 1500 : 0);
   }
-  closeMap() { this.map.close(); this.el?.remove(); this.el = null; }
+  closeMap() { this.map.close(); this.app.sound.setPlace(this.app.placeOf(this.app.homeIsle || this.app.islandId)); this.el?.remove(); this.el = null; }
   /** חזרה למעלה: אל מפת העולם, ליד המערבולת */
   async surface() {
     const { app } = this; if (this.moving) return; this.moving = true; app.sound.ui();
@@ -121,7 +121,7 @@ export class Deep {
     this.fog();
   }
   async explode(mv, game = null) {
-    const { app } = this, b = app.board, at = b.squareWorld(mv.to); app.sound.heavyHit?.(app.panOf(mv.to)); app.fx.dust([at.x, 0.6, at.z], 60, 0xffb066, 2.2); app.fx.sparkle([at.x, 1, at.z], 70, [0xffe08a, 0xff8a3a, 0xff4a1a], 0.9); app.sm.addShake(0.35);
+    const { app } = this, b = app.board, at = b.squareWorld(mv.to); app.sound.blast(app.panOf(mv.to)); app.fx.dust([at.x, 0.6, at.z], 60, 0xffb066, 2.2); app.fx.sparkle([at.x, 1, at.z], 70, [0xffe08a, 0xff8a3a, 0xff4a1a], 0.9); app.sm.addShake(0.35);
     for (const sq of mv.boom) { const p = b.pieces.get(sq); if (!p) continue; b.pieces.delete(sq); if (app.sm.reducedMotion) { b.group.remove(p); continue; } const dx = p.position.x - at.x, dz = p.position.z - at.z; gsap.to(p.position, { x: p.position.x + dx * 1.6, z: p.position.z + dz * 1.6, y: 2.6, duration: 0.42, ease: 'power2.out' }); gsap.to(p.rotation, { x: dz * 4, z: -dx * 4, duration: 0.5 }); gsap.to(p.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.3, delay: 0.26, onComplete: () => b.group.remove(p) }); }
     await sleep(app.sm.reducedMotion ? 80 : 520); if (game) app.board.setPosition(game.board()); else app.resyncBoard();
   }
@@ -141,9 +141,9 @@ export class Deep {
   // ---------- סוף ----------
   /** הפרס: פעם אחת לכל רמה בכל אי */
   reward(won) {
-    const { app } = this, s = app.special, d = DEEP[s.id], have = this.stars(s.id); if (!won) return { gems: 0, msg: tn('אפשר לנסות שוב, או רמה קלה יותר.', 'Try again, or pick an easier level.') };
+    const { app } = this, s = app.special, d = DEEP[s.id], have = this.stars(s.id), first = !this.stars(-11) && !this.stars(-12); if (!won) return { gems: 0, msg: tn('אפשר לנסות שוב, או רמה קלה יותר.', 'Try again, or pick an easier level.') };
     let gems = 0; for (let i = have; i <= s.level; i++) gems += DEEP_LEVELS[i].gems; if (gems) { app.economy.addGems(gems, 'deep'); this.save({ stars: { ...this.st.stars, [d.mode]: s.level + 1 } }); }
-    const opened = DEEP_IDS.find((x) => (DEEP[x].needs === s.id || (DEEP[x].needs === 'any' && !have && (s.id === -11 || s.id === -12))) && !this.lock(x) && !this.stars(x));
+    const opened = DEEP_IDS.find((x) => (DEEP[x].needs === s.id || (DEEP[x].needs === 'any' && first && (s.id === -11 || s.id === -12))) && !this.lock(x) && !this.stars(x));
     return { gems, msg: opened && !have ? tn(`נפתח: ${DEEP[opened].he}`, `Opened: ${DEEP[opened].en}`) : gems ? '' : tn('כבר קיבלת את הפרס על הרמה הזאת.', 'You already got the reward for this level.') };
   }
 }

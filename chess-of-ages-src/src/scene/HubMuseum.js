@@ -27,6 +27,7 @@ import { t } from '../ui/i18n.js';
 import { HubDolphin } from './Dolphin3D.js';
 import { HubArenaRing } from './ArenaRing3D.js';
 import { HubLagoon } from './HubLagoon.js';
+import { HomeDecor, DECOR_AT } from './HomeDecor.js';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
@@ -789,8 +790,15 @@ export class HubMuseum {
     return this.buildings.map((g) => new THREE.Box3().setFromObject(g.children[0], true));
   }
 
+  /** קישוטי הבית שנקנו ביהלומים, והמקום שהם תופסים (התושבים עוקפים אותם) */
+  syncDecor() {
+    const own = this.app.economy?.s.decor || []; this.decor ||= new HomeDecor(this.group); this.baseBlockers ||= this.blockers;
+    this.decor.show(own); this.blockers = [...this.baseBlockers, ...own.flatMap((id) => (DECOR_AT[id] || []).map(([x, z, r]) => ({ x, z, r })))];
+  }
+
   setActive(on) {
     this.active = on;
+    if (on) this.syncDecor();
     this.syncDragon();
     this.syncSkyPet();
     this.group.visible = on;

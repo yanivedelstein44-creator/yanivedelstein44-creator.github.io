@@ -25,6 +25,7 @@ export const PETS = {
   sky_star_phoenix: { id: 'sky_star_phoenix', name: 'עוף חול הכוכבים', icon: 'star', sky: true, premium: true, earn: 90, voice: 'phoenix', desc: 'עוף חול קוסמי שכוכבים חגים סביבו', descEn: 'A cosmic phoenix circled by tiny stars' },
   sky_thunder_dragon: { id: 'sky_thunder_dragon', name: 'דרקון הברקים', icon: 'bolt', sky: true, premium: true, product: 'pet_thunder_dragon', price: null, voice: 'dragon', desc: 'דרקון כחול-לילה שברקים רצים על כנפיו', descEn: 'A midnight-blue dragon with lightning racing across its wings' },
   sky_crystal_griffin: { id: 'sky_crystal_griffin', name: 'גריפון הקריסטל', icon: 'gem', sky: true, premium: true, product: 'pet_crystal_griffin', price: null, voice: 'griffin', desc: 'גריפון מקריסטל קשתי עם כנפיים שקופות', descEn: 'A griffin of rainbow crystal with see-through wings' },
+  sea_turtle: { id: 'sea_turtle', name: 'צב המעמקים', icon: 'gem', sky: true, premium: true, pack: 'depths_pack', voice: 'whale', desc: 'צב ים ששט באוויר, עם אלמוגים על השריון', descEn: 'A sea turtle that swims through the air, with coral on its shell' },
   sky_whale: { id: 'sky_whale', name: 'לווייתן השמיים', icon: 'star', sky: true, premium: true, product: 'pet_sky_whale', price: null, voice: 'whale', desc: 'לווייתן שט בין העננים עם כוכבים על הגב', descEn: 'A whale that swims through the clouds with stars on its back' },
 };
 

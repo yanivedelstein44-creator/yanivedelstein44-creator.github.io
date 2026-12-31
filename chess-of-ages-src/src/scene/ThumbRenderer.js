@@ -8,6 +8,7 @@ import gsap from 'gsap';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildWearable, PlayerAvatar3D } from './PlayerAvatar3D.js';
 import { buildPetRig } from './PetCompanion3D.js';
+import { decorSample } from './HomeDecor.js';
 import { addCharacterRim } from './kit.js';
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -139,6 +140,9 @@ export class ThumbRenderer {
     const hue = Math.round((variant.hue || 0) * 100) / 100;
     return this.enqueue(`pet:${id}${hue ? `:${hue}` : ''}`, size, () => buildPetRig(id, { hue }).root, { dir: [0.75, 0.35, 1] });
   }
+
+  /** קישוט לאי הבית */
+  decor(id, size = 256) { return this.enqueue(`decor:${id}`, size, () => decorSample(id), { dir: [0.45, 0.4, 1] }); }
 
   /** דיוקן דמות (פלג גוף עליון) עם לבוש ומראה */
   avatar(key, loadout, look, size = 256) {

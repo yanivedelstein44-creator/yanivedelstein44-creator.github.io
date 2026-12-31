@@ -11,6 +11,7 @@ import { knight, turned } from './School.js';
 import { isleShape, islandGeometry } from './MapIsland.js';
 import { matte } from './Surfaces.js';
 import { DEEP, DEEP_IDS } from '../config/DeepIsles.js';
+import { BUBBLES } from '../config/Offers.js';
 import { tn } from '../ui/i18n.js';
 
 const TAU = Math.PI * 2, V = (...a) => new THREE.Vector3(...a), FOG = 0x2794b4;
@@ -50,8 +51,10 @@ addMonument('deepCoral', (b) => { ring(b, 26, 2.4, 1.5); b.sph(1.1, 0x7b8a86, [0
 addMonument('deepWreck', (b) => { wreck(b); ring(b, 10, 2.6, 0.8); }); addMonument('deepRuins', (b) => { ruins(b); ring(b, 8, 2.9, 0.8); }); addMonument('deepVolcano', volcano); addMonument('deepAbyss', abyss);
 
 const mono = (g, hex) => { const n = g.attributes.position.count, c = new THREE.Color(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-export const bubbleMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uOn: { value: 1 } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 q=vec4(position,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nn=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*q; v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }',
-  fragmentShader: 'varying vec3 n,v; uniform float uOn; void main(){ float d=max(dot(n,v),0.), f=pow(1.-d,2.3), s=pow(max(dot(reflect(-v,n),vec3(-.485,.728,.485)),0.),60.); vec3 c=mix(vec3(.55,.95,1.),vec3(1.,.86,1.),n.y*.5+.5); gl_FragColor=vec4(c*(.55+f)+s,(.07+f*.75+s)*uOn); }' });
+/** צבע הבועה שהשחקן בחר בחנות */
+export const bubbleColor = (app) => (BUBBLES.find((b) => b.id === (app.economy.s.bubble || '')) || BUBBLES[0]).color;
+export const bubbleMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uOn: { value: 1 }, uTint: { value: new THREE.Color(0x8cf2ff) } }, vertexShader: 'varying vec3 n,v; void main(){ vec4 q=vec4(position,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nn=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*q; v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }',
+  fragmentShader: 'varying vec3 n,v; uniform float uOn; uniform vec3 uTint; void main(){ float d=max(dot(n,v),0.), f=pow(1.-d,2.3), s=pow(max(dot(reflect(-v,n),vec3(-.485,.728,.485)),0.),60.); vec3 c=mix(uTint,mix(uTint,vec3(1.,.86,1.),.7),n.y*.5+.5); gl_FragColor=vec4(c*(.55+f)+s,(.07+f*.75+s)*uOn); }' });
 
 function label(id, sub) {
   const d = DEEP[id], c = document.createElement('canvas'); c.width = 512; c.height = 150; const x = c.getContext('2d');
@@ -134,7 +137,7 @@ export class DeepMap {
   dock(id) { const p = this.pos[id]; return V(p.x + (p.x < 0 ? 3.4 : -3.2), p.y + 2.0, p.z + 2.6); }
   open(id, { dive = false } = {}) {
     if (this.isOpen) return; this.build(); const map = this.app.map; map.build(); map.dressTraveler(); this.home = { parent: map.traveler.parent, scale: map.traveler.scale.x }; this.scene.add(map.traveler); map.traveler.scale.setScalar(0.62); map.traveler.rotation.set(0, 0.25, 0);
-    this.at = this.dock(id); this.sel = id; this.isOpen = true; this.time = 0; this.last = performance.now(); this.fall = dive && !this.app.sm.reducedMotion ? 9 : 0; if (this.fall) gsap.to(this, { fall: 0, duration: 2.6, ease: 'power2.out' });
+    this.bubble.material.uniforms.uTint.value.setHex(bubbleColor(this.app)); this.at = this.dock(id); this.sel = id; this.isOpen = true; this.time = 0; this.last = performance.now(); this.fall = dive && !this.app.sm.reducedMotion ? 9 : 0; if (this.fall) gsap.to(this, { fall: 0, duration: 2.6, ease: 'power2.out' });
     const sm = this.app.sm; this.prev = sm.controls.enabled; sm.paused = true; sm.controls.enabled = false; document.getElementById('app').classList.add('map-open', 'deep-open'); this.bind(); this.mark(id); requestAnimationFrame((n) => this.loop(n));
   }
   close() {

@@ -69,6 +69,13 @@ export const BOARD_SKINS = [
   { id: 'moltenLava', product: 'skin_molten_lava', price: null, icon: 'fire', he: 'לבה מותכת', en: 'Molten Lava', colors: [0x4a3a36, 0x1a1210] },
   { id: 'frostDiamond', product: 'skin_frost_diamond', price: null, icon: 'snowflake', he: 'יהלום כפור', en: 'Frost Diamond', colors: [0xf4fbff, 0x8ec8e8] },
   { id: 'rosePearl', product: 'skin_rose_pearl', price: null, icon: 'heart', he: 'פנינה וזהב ורוד', en: 'Rose Gold Pearl', colors: [0xfbf2f0, 0xd89a8a] },
+  // לוחות שמגיעים עם חבילה או עם המסלול העונתי (config/Offers.js)
+  { id: 'heraldBanner', pack: 'starter_pack', icon: 'flag', he: 'סמל המלך', en: "King's Crest", colors: [0xf0e4c4, 0x7a1e2c] },
+  { id: 'coralPearl', pack: 'depths_pack', icon: 'gem', he: 'אלמוג ופנינה', en: 'Coral & Pearl', colors: [0xfaf0e8, 0xe0705c] },
+  { id: 'winterCourt', pack: 'season_pass', icon: 'snowflake', he: 'חצר החורף', en: 'Winter Court', colors: [0xf2f7fc, 0x3f6a9a] },
+  { id: 'springGarden', pack: 'season_pass', icon: 'sparkle', he: 'גן האביב', en: 'Spring Garden', colors: [0xfbeef2, 0x5f9a4e] },
+  { id: 'summerBay', pack: 'season_pass', icon: 'star', he: 'מפרץ הקיץ', en: 'Summer Bay', colors: [0xf6e8c4, 0x1f94a8] },
+  { id: 'autumnAmber', pack: 'season_pass', icon: 'fire', he: 'ענבר הסתיו', en: 'Autumn Amber', colors: [0xf4dfb0, 0xa8481c] },
   { id: 'pharaohLapis', product: 'skin_pharaoh_lapis', price: null, icon: 'temple', he: 'לפיס פרעוני', en: 'Pharaoh Lapis', colors: [0xf2d68a, 0x1f3f9a] },
 ];
 export const findSkin = (id) => BOARD_SKINS.find((x) => x.id === id) || null;

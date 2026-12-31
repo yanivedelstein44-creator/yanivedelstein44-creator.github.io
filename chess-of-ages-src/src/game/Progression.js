@@ -66,7 +66,9 @@ export class Progression {
     for (const c of this.isl.conquered) if (c < PREMIUM_FIRST && c > top) top = c;
     return id <= top + 1;
   }
-  needsFullGame(id) { return id > FREE_ISLANDS && !this.economy.ownsFullGame(); }
+  /** טעימה: בכל שבוע אי פרימיום אחר פתוח לכולם */
+  tasteIsland() { return PREMIUM_FIRST + (Math.floor((Date.now() / 86400000 + 4) / 7) % (ISLAND_COUNT - PREMIUM_FIRST + 1)); }
+  needsFullGame(id) { return id > FREE_ISLANDS && !this.economy.ownsFullGame() && id !== this.tasteIsland(); }
   canPlay(id) { return !this.needsFullGame(id); }
 
   currentIsland() { const c = this.isl.current; return c >= 1 && c <= ISLAND_COUNT ? c : HUB_ID; }

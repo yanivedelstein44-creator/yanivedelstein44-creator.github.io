@@ -1062,3 +1062,15 @@ input, select, textarea { font-size: max(16px, 1em); }
 #app.focus .deep-chip { top: calc(var(--safe-top) + 66px); } #app.map-open .deep-chip { display: none; }
 .pips { display: inline-flex; gap: 4px; direction: ltr; } .pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); } .pips i.on { background: #ffcf4a; }
 @media (orientation: landscape) and (max-height: 520px) { #deep-ui > .deep-card { margin-inline: 0 auto; width: 46%; } .deep-chip { top: 6px !important; } }
+
+/* המסלול העונתי, קישוטי הבית והבועות */
+.shop-sec { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 15px; display: flex; align-items: center; gap: 6px; color: var(--gold-2); }
+.bub { display: block; width: 68px; height: 68px; border-radius: 50%; margin: auto; border: 2px solid var(--b); background: radial-gradient(circle at 34% 28%, #fff 0 7%, transparent 9%), radial-gradient(circle, transparent 42%, var(--b) 100%); }
+.map-quick .q-taste { border-color: #58b98a; color: #bff0d4; }
+.trk { display: grid; gap: 8px; } .trk p { margin: 0; }
+.trk-head, .trk-row { display: grid; grid-template-columns: 52px 1fr 1.5fr; gap: 8px; align-items: center; padding: 0 12px; } .trk.solo .trk-head, .trk.solo .trk-row { grid-template-columns: 52px 1fr; }
+.trk-head { font-size: 12.5px; color: var(--muted); }
+.trk-list { display: grid; gap: 5px; max-height: 40vh; overflow-y: auto; }
+.trk-row { min-height: 42px; border-radius: 12px; background: var(--s2); border: 1px solid transparent; } .trk-row.on { border-color: var(--gold); }
+.trk-row > b { font-size: 16px; } .trk-row .ch-gem { margin: 0; } .trk-row > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; }
+.trk-pass.locked { opacity: 0.62; }

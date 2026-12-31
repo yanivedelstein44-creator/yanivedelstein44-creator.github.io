@@ -51,6 +51,7 @@ export function buildMapUi(app, map) {
     closeBtn);
   const quick = h('div', { class: 'map-quick' },
     h('button', { class: 'btn small tap', onclick: () => map.select(app.mapIsland) }, ...withIcon('pin', t('myIsland'), 16)),
+    app.economy.ownsFullGame() ? null : h('button', { class: 'btn small tap q-taste', onclick: () => map.select(pr.tasteIsland()) }, ...withIcon('gift', tn('אי השבוע', 'Free isle'), 16)),
     pr.frontier() ? h('button', { class: 'btn small tap', onclick: () => map.select(pr.frontier()) }, ...withIcon('target', t('nextIsland'), 16)) : null,
     app.challenges.solvedToday() ? null : h('button', { class: 'btn small tap q-puzzle', onclick: () => map.select(HUB_ID) }, ...withIcon('puzzle', tn('החידה', 'Puzzle'), 16)),
     h('button', { class: 'btn small tap q-school', onclick: () => map.select(SCHOOL_ID) }, ...withIcon('cap', tn('בית ספר', 'School'), 16)),
@@ -95,6 +96,7 @@ export function buildMapUi(app, map) {
     if (id === cur) status = h('span', { class: 'tag here' }, ...withIcon('pin', t('youAreHere'), 14));
     else if (piratesNow) status = h('span', { class: 'tag pirate' }, ...withIcon('swords', t('timePirates'), 14));
     else if (conquered) status = h('span', { class: 'tag done' }, ...withIcon('check', t('conqueredMark'), 14));
+    else if (id === pr.tasteIsland() && !app.economy.ownsFullGame()) status = h('span', { class: 'tag done' }, ...withIcon('gift', tn('אי השבוע: פתוח בחינם', 'Isle of the week: free'), 14));
     else if (paywall) status = h('span', { class: 'tag lock' }, ...withIcon('crown', t('locked5'), 14));
     else if (pr.botRules?.(id)) status = h('span', { class: 'tag ruled' }, ...withIcon('crown', t('botRules'), 14));
     const reward = piratesNow ? pirateGems(id) : pirates ? 0 : conquered ? repeatGems(id) : conquestGems(id) + (rule ? RULE_BONUS : 0);

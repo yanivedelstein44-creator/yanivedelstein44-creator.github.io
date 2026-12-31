@@ -18,7 +18,7 @@ import { Capacitor } from '@capacitor/core';
 import { isPlayBuild } from '../config/Store.js';
 import { PaymentProvider } from './Economy.js';
 import { FULL_GAME, GEM_BOOST, BOARD_SKINS } from '../config/EconomyConfig.js';
-import { DEPTHS_PACK } from '../config/DeepIsles.js';
+import { DEPTHS_PACK, STARTER_PACK, ALL_IN, SEASON_PASS } from '../config/Offers.js';
 import { PETS, SKY_PET_IDS } from '../config/Pets.js';
 import { t } from '../ui/i18n.js';
 
@@ -26,12 +26,12 @@ import { t } from '../ui/i18n.js';
 export const STORE_PRODUCT_IDS = [
   FULL_GAME.id,
   GEM_BOOST.id,
-  DEPTHS_PACK.id,
+  DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id, SEASON_PASS.id,
   ...BOARD_SKINS.filter((s) => s.product).map((s) => s.product),
   ...SKY_PET_IDS.filter((id) => PETS[id].product).map((id) => PETS[id].product),
 ];
 /** מוצרים מתכלים (נצרכים אחרי ההענקה ואפשר לקנות שוב) */
-export const CONSUMABLE_IDS = new Set([GEM_BOOST.id]);
+export const CONSUMABLE_IDS = new Set([GEM_BOOST.id, SEASON_PASS.id]);
 
 const MISS_KEY = 'chess_ages_store_miss';
 const state = { plugin: null, type: 'inapp', products: new Map(), busy: false, busySince: 0, seq: 0, ready: false, initializing: null, lastInit: 0, lastRestore: 0, economy: null, notify: null, listening: false };

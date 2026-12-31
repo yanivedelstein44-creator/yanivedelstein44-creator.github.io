@@ -1,0 +1,81 @@
+# Chess of Ages: המוזיקה והצלילים של המשחק. נוצר ב-EDE Studio: ede render audio/sounds.ede -o /tmp/ede-out
+identity chess-of-ages key=D dorian bright=0.5 verb=0.25 sfx.mat=wood seed=7
+
+# ---------- מוזיקה: לכל קבוצת עולמות נושא אחד, שכבה רגועה ושכבת מתח שעולה בזמן קרב ----------
+song home mood=happy style=fantasy key=D lydian bpm=84 bars=12 loop
+inst lead=flute bass=bass_round pad=strings arp=harp counter=horn harm=celesta
+chords I II iii I | I V vi II
+sect A 4: arp pad bass
+sect B 4: lead.gen arp pad bass
+sect C 4: lead.gen harm=3rd arp pad bass counter
+
+song wild mood=heroic style=epic key=A dorian bpm=88 bars=12 loop
+inst lead=horn bass=bass_round pad=strings arp=guitar counter=flute harm=horn
+chords i bVII IV i | i bIII bVII IV
+sect A 4: arp pad bass perc.soft
+sect B 4: lead.gen arp pad bass perc.groove
+sect C 4: lead.gen harm=3rd arp pad bass counter perc.epic
+layers calm=[pad arp bass lead harm counter] tense=[perc drone stab]
+
+song court mood=calm style=fantasy key=G mixolydian bpm=92 bars=12 loop
+inst lead=flute bass=bass_pluck pad=strings arp=harp counter=reed_fm harm=strings_stacc
+chords I bVII IV I | vi IV bVII I
+sect A 4: arp pad bass perc.soft
+sect B 4: lead.gen arp pad bass perc.march
+sect C 4: lead.gen harm=6th arp pad bass counter perc.march
+layers calm=[pad arp bass lead harm counter] tense=[perc drone stab]
+
+song sands mood=oriental style=world key=D phrygian_dom bpm=90 bars=12 loop
+inst lead=ney bass=bass_round pad=sand_choir arp=oud counter=reed_fm harm=ney
+chords I bII I bvii | I iv bII I
+sect A 4: arp pad bass.dumtek perc.soft
+sect B 4: lead.gen arp pad bass.dumtek perc.groove
+sect C 4: lead.gen harm=3rd arp pad bass counter perc.groove
+layers calm=[pad arp bass lead harm counter] tense=[perc drone stab]
+
+song east mood=calm style=world key=D japanese bpm=80 bars=10 loop
+inst lead=flute bass=bass_round pad=strings arp=koto counter=koto harm=flute
+chords i bII i v | i iv bII i
+sect A 5: arp pad bass perc.soft
+sect B 5: lead.gen arp pad bass counter perc.epic
+layers calm=[pad arp bass lead harm counter] tense=[perc drone stab]
+
+song deep mood=mystery style=ambient key=E lydian bpm=72 bars=10 loop
+inst lead=glass_bell bass=bass_sub pad=choir arp=bell_fm counter=ney harm=celesta
+chords I II I vii | I iii II I
+sect A 5: arp pad bass drone perc.soft
+sect B 5: lead.gen arp pad bass counter perc.half
+layers calm=[pad arp bass lead harm counter drone] tense=[perc stab]
+
+song stars mood=space style=synthwave key=A minor bpm=96 bars=12 loop
+inst lead=lead_soft bass=bass_pluck pad=pad_glass arp=synth_pluck counter=bell_fm harm=celesta
+chords i bVI bIII bVII | i iv bVI bVII
+sect A 4: arp pad bass perc.soft
+sect B 4: lead.gen arp pad bass perc.groove
+sect C 4: lead.gen harm=3rd arp pad bass counter perc.groove
+layers calm=[pad arp bass lead harm counter] tense=[perc drone stab]
+
+# ---------- הכלים על הלוח: לכל חומר נקישה משלו, 3 וריאציות ----------
+sfx mv_wood model=impact mat=wood size=0.32 force=0.55 damp=0.6 bright=0.42 verb=0.1 lufs=-20 var=0.35 x3
+sfx mv_stone model=impact mat=stone size=0.16 force=0.6 damp=0.6 bright=0.62 verb=0.14 lufs=-20 var=0.35 x3
+sfx mv_metal model=impact mat=metal size=0.2 force=0.45 damp=0.85 bright=0.42 verb=0.14 lufs=-20 var=0.6 x3
+sfx mv_glass model=impact mat=glass size=0.3 force=0.4 damp=0.75 bright=0.42 verb=0.16 lufs=-20 var=0.35 x3
+sfx mv_soft model=impact mat=ceramic size=0.35 force=0.45 damp=0.75 bright=0.38 verb=0.1 lufs=-20 var=0.35 x3
+sfx hit_lo model=impact mat=stone size=0.55 force=0.95 bright=0.5 verb=0.15 lufs=-18
+sfx hit_hi model=impact mat=wood size=0.5 force=0.9 bright=0.5 lufs=-17
+sfx crumble model=impact mat=stone size=0.18 force=0.5 lufs=-21
+mix take = hit_lo + hit_hi@0.012*0.7 + crumble@0.11*0.35 + crumble@0.19*0.25
+
+# ---------- רגעים ----------
+sfx boom base=heavy_impact lufs=-14
+sfx blast model=explosion size=0.75 dist=0.25 debris=0.5 len=2.6 bright=0.4
+mix atomic = blast + boom*0.7
+sfx swirl model=whoosh len=2.6 speed=0.35 pitch=-7 peakat=0.7 verb=0.3
+sfx gurgle model=water flow=0.8 len=2.6
+mix whirlpool = swirl + gurgle*0.6
+sfx bubble model=tone wave=sine note=E5 slide=9 attack=0.005 decay=0.16 sustain=0 release=0.05 verb=0.2 bright=0.6 var=0.7 x3
+sfx coin base=coin bright=0.55 pitch=-2 x3
+sting win type=win key=D major inst=horn
+sting lose type=lose key=D minor inst=strings
+sting level type=levelup key=D major inst=celesta
+sting lesson type=unlock key=D major inst=marimba

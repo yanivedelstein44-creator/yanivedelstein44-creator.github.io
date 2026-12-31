@@ -4,6 +4,11 @@
  * פסקול אווירה דינמי + מוזיקה אדפטיבית, קולות חיות מחמד, סאונד מרחבי ורטט מסונכרן.
  */
 import { Capacitor } from '@capacitor/core';
+import { Score, ERA_THEME } from './Score.js';
+
+/** החומר של הלוח → נקישה מוקלטת */
+const MOVE_SFX = { wood: 'wood', woodblock: 'wood', marble: 'stone', stone: 'stone', metal: 'metal', iron: 'metal', clock: 'metal', synth: 'glass', crystal: 'glass', water: 'soft' };
+const MOVE_GAIN = { wood: 0.68, stone: 0.95, metal: 1.05, glass: 1, soft: 0.95 };
 
 const ERA_PROFILE = {
   1: { move: 'wood', check: 'drums', amb: 'fire', inst: 'pluck', scale: [0, 3, 5, 7, 10], root: 50, reverb: 1.4 },
@@ -49,6 +54,7 @@ export class SoundEngine {
       this.unlocked = true;
       this.startAmbience();
       this.startMusic();
+      this.score = new Score(this); this.syncTheme();
     }
   }
 
@@ -62,6 +68,7 @@ export class SoundEngine {
     this.ambBus = c.createGain(); this.ambBus.gain.value = this.ambOn ? 0.55 : 0;
     this.musicBus = c.createGain(); this.musicBus.gain.value = 0.32;
     this.musicBus.connect(this.ambBus);
+    this.scoreBus = c.createGain(); this.scoreBus.gain.value = this.ambOn ? 0.42 : 0; this.scoreBus.connect(this.master);
     // שני מקונבלים להחלפה רכה בין עידנים
     this.rev = [c.createConvolver(), c.createConvolver()];
     this.revGain = [c.createGain(), c.createGain()];
@@ -187,7 +194,7 @@ export class SoundEngine {
 
   // ---------- הגדרות ----------
   setSfx(on) { this.sfxOn = on; if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 1 : 0, this.now, 0.05); }
-  setAmbience(on) { this.ambOn = on; if (this.ctx) this.ambBus.gain.setTargetAtTime(on ? 0.55 : 0, this.now, 0.3); }
+  setAmbience(on) { this.ambOn = on; if (this.ctx) { this.ambBus.gain.setTargetAtTime(on ? 0.55 : 0, this.now, 0.3); this.scoreBus.gain.setTargetAtTime(on && !this.filmOn ? 0.42 : 0, this.now, 0.3); } }
 
   setEra(era) {
     if (era === this.era) return;
@@ -199,9 +206,15 @@ export class SoundEngine {
     this.revGain[this.revIdx].gain.setTargetAtTime(0, this.now, 0.6);
     this.revIdx = next;
     this.startAmbience();
+    this.syncTheme();
   }
 
-  setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
+  setTension(v) { const n = Math.max(0, Math.min(1, v)); if (Math.abs(n - this.tension) < 0.01) return; this.tension = n; this.score?.tension(n); }
+  /** הנושא של המקום: 'home' | 'deep' | ריק = לפי העולם */
+  setPlace(place = '') { this.place = place; this.syncTheme(); }
+  syncTheme() { if (this.score) this.score.theme(this.place || ERA_THEME[this.era] || 'home'); }
+  /** צליל מוקלט, ואם הוא עוד לא נטען: המסונתז */
+  sample(name, opt, fallback) { if (this.ok && !this.score?.play(name, opt)) fallback?.(); }
 
   get P() { return ERA_PROFILE[this.era] || ERA_PROFILE[1]; }
 
@@ -218,6 +231,7 @@ export class SoundEngine {
 
   move(pan = 0) {
     if (!this.ok) return;
+    if (this.score?.play(`mv_${MOVE_SFX[this.P.move]}`, { pan, n: 3, gain: MOVE_GAIN[MOVE_SFX[this.P.move]], rate: 0.96 + Math.random() * 0.08 })) { this.vibrate(15); return; }
     const t = this.now, d = this.out(pan);
     switch (this.P.move) {
       case 'wood': // נקישת עץ/אבן חלולה: רעש פס + משולש 110→50Hz
@@ -283,6 +297,7 @@ export class SoundEngine {
   capture(pan = 0) {
     if (!this.ok) return;
     const t = this.now, d = this.out(pan);
+    if (this.score?.play('take', { pan, gain: 0.95, rate: 0.95 + Math.random() * 0.1 })) { this.score.play(`mv_${MOVE_SFX[this.P.move]}`, { pan, n: 3, gain: 0.7 * MOVE_GAIN[MOVE_SFX[this.P.move]], rate: 0.8 }); this.vibrate([30, 40, 30]); return; }
     // שכבה כבדה כפולה
     this.tone(70, t, 0.32, { type: 'sine', freqEnd: 38, gain: 0.7, dest: d });
     this.noise(t, 0.18, { type: 'lowpass', freq: 500, gain: 0.55, dest: d });
@@ -392,6 +407,7 @@ export class SoundEngine {
   heavyHit(pan = 0) {
     if (!this.ok) return;
     const t = this.now, d = this.out(pan);
+    if (this.score?.play('boom', { pan, gain: 0.95 })) { this.vibrate([30, 30, 60]); return; }
     this.tone(55, t, 0.6, { type: 'sine', freqEnd: 28, gain: 0.8, dest: d });
     this.noise(t, 0.4, { type: 'lowpass', freq: 900, freqEnd: 120, gain: 0.5, dest: d });
     this.noise(t + 0.01, 0.09, { type: 'highpass', freq: 3200, gain: 0.18, dest: d });
@@ -446,7 +462,14 @@ export class SoundEngine {
     this.vibrate([60, 40, 60, 40, 200]);
   }
 
-  victory() { this.fanfare(true); this.vibrate([40, 60, 40, 60, 150]); }
+  /** פיצוץ במצב האטומי, המערבולת, בועה, עלייה ברמה, שיעור שהושלם */
+  blast(pan = 0) { this.sample('atomic', { pan, gain: 0.95 }, () => this.heavyHit(pan)); this.vibrate([50, 40, 90]); }
+  whirl() { this.sample('whirlpool', { gain: 0.8 }, () => this.whoosh(1.6)); }
+  bubble() { this.sample('bubble', { n: 3, gain: 0.55 }, () => this.pop()); }
+  level() { this.sample('level', { gain: 0.6 }, () => this.notify()); }
+  lessonDone() { this.sample('lesson', { gain: 0.7 }, () => this.victory()); }
+
+  victory() { this.sample('win', { gain: 0.8 }, () => this.fanfare(true)); this.vibrate([40, 60, 40, 60, 150]); }
 
   checkmate() {
     if (!this.ok) return;
@@ -454,13 +477,14 @@ export class SoundEngine {
     if (this.era === 5 || this.era === 10) {
       this.chord([mtof(48), mtof(55), mtof(60), mtof(64), mtof(67), mtof(72)], t, 2.8, { type: 'sawtooth', gain: 0.08, cutoff: [400, 6000, 900], q: 3, attack: 0.02 });
       this.chord([mtof(36), mtof(43)], t, 2.8, { type: 'square', gain: 0.07, cutoff: [150, 800, 200] });
-    } else this.fanfare(true);
+    } else this.sample('win', { gain: 0.7 }, () => this.fanfare(true));
     this.drum(t, 0.9);
   }
 
   defeat() {
     if (!this.ok) return;
     const t = this.now;
+    if (this.score?.play('lose', { gain: 0.7 })) return;
     [67, 63, 60, 55].forEach((n, i) => this.tone(mtof(n), t + i * 0.28, 0.6, { type: 'triangle', gain: 0.14 }));
   }
 
@@ -471,7 +495,7 @@ export class SoundEngine {
   }
 
   ui() { if (this.ok) this.tone(1300, this.now, 0.05, { gain: 0.05 }); }
-  coin() { if (!this.ok) return; const t = this.now; this.tone(1567, t, 0.12, { type: 'square', gain: 0.05 }); this.tone(2093, t + 0.08, 0.3, { type: 'square', gain: 0.05 }); }
+  coin() { if (!this.ok || this.score?.play('coin', { n: 3, gain: 0.45 })) return; const t = this.now; this.tone(1567, t, 0.12, { type: 'square', gain: 0.05 }); this.tone(2093, t + 0.08, 0.3, { type: 'square', gain: 0.05 }); }
   notify() { if (!this.ok) return; const t = this.now; this.tone(880, t, 0.2, { gain: 0.08 }); this.tone(1320, t + 0.1, 0.3, { gain: 0.07 }); }
   pop() { if (this.ok) this.tone(600, this.now, 0.1, { freqEnd: 1200, gain: 0.12 }); }
   /** ציוץ דולפין קצר ושמח: שלוש שריקות עולות ואחריהן כמה נקישות */
@@ -725,7 +749,7 @@ export class SoundEngine {
     let step = 0;
     let nextAt = 0;
     this.musicTimer = setInterval(() => {
-      if (!this.ok || !this.ambOn || this.filmOn) return; // בזמן סרט בקולנוע — רק המוזיקה של הסרט
+      if (!this.ok || !this.ambOn || this.filmOn || this.score?.cur) return; // בזמן סרט בקולנוע — רק המוזיקה של הסרט
       const t = this.now;
       if (t < nextAt) return;
       const P = this.P, ten = this.tension;
@@ -755,7 +779,7 @@ export class SoundEngine {
     if (!this.ok) return { stop() {} };
     const c = this.ctx, t0 = this.now + 0.05;
     const out = c.createGain(); out.gain.value = 2.6; out.connect(this.ambBus); // ערוץ המוזיקה שקט — הסרט צריך מוזיקה נוכחת
-    this.filmOn = true;
+    this.filmOn = true; this.setAmbience(this.ambOn);
     const beat = 60 / 96, bar = beat * 4;
     const prog = [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69]]; // C · G · Am · F (בס + אקורד)
     const arp = [0, 1, 2, 1, 0, 2, 1, 2];
@@ -774,11 +798,11 @@ export class SoundEngine {
     this.pluck(mtof(36), te, { gain: 0.14, decay: 2.8, dest: out, bright: 700 });
     this.noise(te, 2.4, { type: 'highpass', freq: 5000, gain: 0.04, dest: out, attack: 0.01 });
     this.drum(te, 0.3, out);
-    const timer = setTimeout(() => { this.filmOn = false; }, (te - this.now + 3.4) * 1000);
+    const timer = setTimeout(() => { this.filmOn = false; this.setAmbience(this.ambOn); }, (te - this.now + 3.4) * 1000);
     return {
       stop: (fade = 0.6) => {
         clearTimeout(timer);
-        this.filmOn = false;
+        this.filmOn = false; this.setAmbience(this.ambOn);
         const n = this.now;
         out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + fade);
       },

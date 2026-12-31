@@ -53,6 +53,7 @@ import { buildMapUi } from '../ui/MapPanel.js';
 import * as CloudWipe from '../ui/CloudWipe.js';
 import { openCinema as openCinemaModal } from '../ui/Cinema.js';
 import { openKingdomShop } from '../ui/KingdomShopModal.js';
+import { Track } from './Track.js';
 import { openDailyRewards } from '../ui/DailyRewardsModal.js';
 import { shareKingdom } from '../ui/ShareCard.js';
 import { Tutorial } from '../ui/Tutorial.js';
@@ -134,6 +135,7 @@ export class GameApp {
     this.online = new OnlineController(this);
     this.school = new School(this);
     this.deep = new Deep(this);
+    this.track = new Track(this);
     this.updater = new Updater({
       // מסך בדיקת הגיל (sticky) לא עוצר עדכון: עדכון יכול להגיע גם למי שממתין לאימות
       isSafe: () => this.isSafe() && !this.ui.modals.some((m) => !m.sticky) && !this.map.isOpen,
@@ -164,6 +166,8 @@ export class GameApp {
   /** האי שמוצג עכשיו: בזמן משחק בזירת העידנים — האי של החדר (בלי לשנות את ההתקדמות); אחרת — האי הנוכחי */
   /** homeIsle: אי בית (בית הספר). כמו הזירה, הוא לא משנה את האי שבו עצרת במסע */
   get islandId() { return this.arenaIsland || this.homeIsle || this.progression.currentIsland(); }
+  /** איזו מוזיקה מתנגנת במקום הזה */
+  placeOf(id) { return id === HUB_ID || id === SCHOOL_ID ? 'home' : isDeep(id) ? 'deep' : ''; }
   get inSchool() { return this.homeIsle === SCHOOL_ID; }
   get mapIsland() { return this.homeIsle || this.progression.currentIsland(); }
   get atHub() { return this.islandId === HUB_ID; }
@@ -1135,6 +1139,7 @@ export class GameApp {
       const my = this.store.get('rating');
       const exp = 1 / (1 + Math.pow(10, ((this.opponent?.rating || 1200) - my) / 400));
       if (special !== 'deep') this.store.set({ rating: Math.round(my + 24 * (1 - exp)) }); // מצב מיוחד לא משנה את הדירוג
+      if (plies >= RULES.antiFarmPlies || special) this.track.add(special === 'deep' ? 'deep' : special === 'blitz' ? 'blitz' : 'win');
       if (special === 'deep') { const r = this.deep.reward(true); gems = r.gems; stageMsg = r.msg; }
       else if (special === 'blitz') { gems = this.challenges.blitzReward(); if (gems) this.economy.addGems(gems, 'blitz'); else stageMsg = tn('הפרסים להיום נגמרו', 'No rewards left today'); }
       else if (this.opponent?.resident) stageMsg = t('residentPractice');
@@ -1451,7 +1456,7 @@ export class GameApp {
     const home = id === SCHOOL_ID;
     this.kingdom.show(kit, id === HUB_ID || prem || id < 0 ? 0 : 2, { palette: climatePalette(base, era.climate), floor: !prem && !home, life: !prem && !home });
     this.expansion.show(prem ? id : 0);
-    this.sound.setEra(kit);
+    this.sound.setEra(kit); this.sound.setPlace(this.placeOf(id));
     this.applyStationMaterials();
     this.weather.set(era.climate, { quality: this.sm.quality?.level });
     if (this.islandMonument) { this.sm.world.remove(this.islandMonument); this.islandMonument = null; }

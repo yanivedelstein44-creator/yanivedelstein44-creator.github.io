@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { HOME_ISLES, HOME_ISLE, SCHOOL_ID } from '../config/HomeIsles.js';
 import { capGeometry } from './School.js';
-import { whirlMesh, bubbleMaterial } from './DeepMap.js';
+import { whirlMesh, bubbleMaterial, bubbleColor } from './DeepMap.js';
 import { getEra } from '../config/Eras.js';
 import { drawIcon } from '../ui/icons.js';
 import { t, tn, islandLabel } from '../ui/i18n.js';
@@ -593,11 +593,12 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
   /** המטייל קופץ אל המערבולת, בועה נסגרת סביבו, והוא מסתחרר פנימה */
   sinkIntoWhirl() {
     if (this.app.sm.reducedMotion) return Promise.resolve();
+    this.bubble.material.uniforms.uTint.value.setHex(bubbleColor(this.app));
     const T = this.traveler, b = this.bubble, s0 = 0.42, st = { a: 0, r: 1.5, y: 0.75, k: 1 }; this.view.vx = this.view.vz = 0; this.sinking = true;
     gsap.to(this.view, { x: WHIRL.x, z: WHIRL.z + 0.4, h: 7.5, duration: 1.1, ease: 'power2.inOut' });
     const put = () => { const x = WHIRL.x + Math.cos(st.a) * st.r, z = WHIRL.z + Math.sin(st.a) * st.r; T.position.set(x, st.y, z); T.rotation.y = -st.a; T.scale.setScalar(s0 * st.k); b.position.set(x + 0.08, st.y + 0.36 * st.k, z); b.scale.setScalar(0.92 * st.k); };
-    return new Promise((done) => gsap.timeline({ onComplete: () => { T.scale.setScalar(s0); b.visible = false; this.sinking = false; done(); } }).add(() => { this.app.sound.pop?.(); put(); b.visible = true; }, 0.55).fromTo(st, { k: 0.2 }, { k: 1, duration: 0.45, ease: 'back.out(1.8)', onUpdate: put }, 0.55)
-      .add(() => this.app.sound.whoosh?.(1.6), 1.0).to(st, { a: Math.PI * 4.5, r: 0.04, duration: 1.7, ease: 'power2.in', onUpdate: put }, 1.0).to(st, { y: -0.35, k: 0.3, duration: 0.9, ease: 'power2.in' }, 1.8));
+    return new Promise((done) => gsap.timeline({ onComplete: () => { T.scale.setScalar(s0); b.visible = false; this.sinking = false; done(); } }).add(() => { this.app.sound.bubble(); put(); b.visible = true; }, 0.55).fromTo(st, { k: 0.2 }, { k: 1, duration: 0.45, ease: 'back.out(1.8)', onUpdate: put }, 0.55)
+      .add(() => this.app.sound.whirl(), 0.6).to(st, { a: Math.PI * 4.5, r: 0.04, duration: 1.7, ease: 'power2.in', onUpdate: put }, 1.0).to(st, { y: -0.35, k: 0.3, duration: 0.9, ease: 'power2.in' }, 1.8));
   }
   updatePuzzleBubble(tt) {
     this.whirl.material.uniforms.uT.value = tt; this.whirlSign.visible = !this.flight && !this.filmMode && !this.sinking;

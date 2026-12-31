@@ -88,7 +88,7 @@ const HE = {
   // [legal] start
   lgSection: 'משפטי ופרטיות', lgPrivacy: 'מדיניות פרטיות', lgTerms: 'תנאי שימוש', lgAccessibility: 'הצהרת נגישות', lgLicenses: 'רישיונות קוד פתוח',
   lgPayTest: 'קניות בחנות הבדיקה לא גובות כסף.', lgPayPlay: 'רכישות מטופלות ב-Google Play, ואנחנו לא רואים את פרטי התשלום.',
-  lgBuyNote: 'רכישות אופציונליות: רואים את המחיר ב-Google Play ומאשרים לפני התשלום. כל פריט נקנה פעם אחת, ומאיץ היהלומים מוסיף 7 ימים בכל קנייה.',
+  lgBuyNote: 'רכישות אופציונליות: רואים את המחיר ב-Google Play ומאשרים לפני התשלום. כל פריט נקנה פעם אחת, המסלול העונתי נקנה לעונה אחת, ומאיץ היהלומים מוסיף 7 ימים בכל קנייה.',
   lgBuyNoteTest: 'חנות בדיקה: קנייה כאן לא גובה כסף.', lgTermsLink: 'תנאים והחזרים', lgDeleting: 'מוחק את הנתונים…',
   lgRoomsFail: 'אי אפשר להתחבר כרגע לשרת האונליין, ולכן חדרי האונליין שפתחת לא נמחקו. אפשר להתחבר לאינטרנט ולנסות שוב, או למחוק רק את הנתונים במכשיר הזה.',
   lgDeviceOnly: 'מחק רק במכשיר הזה',
@@ -218,7 +218,7 @@ const EN = {
   // [legal] start
   lgSection: 'Legal & privacy', lgPrivacy: 'Privacy policy', lgTerms: 'Terms of use', lgAccessibility: 'Accessibility statement', lgLicenses: 'Open-source licenses',
   lgPayTest: 'Test-shop purchases never charge money.', lgPayPlay: 'Purchases are handled by Google Play, and we never see your payment details.',
-  lgBuyNote: 'Optional purchases: you see the Google Play price and confirm before paying. Each item is bought once, and the gem booster adds 7 days per purchase.',
+  lgBuyNote: 'Optional purchases: you see the Google Play price and confirm before paying. Each item is bought once, the season track lasts one season, and the gem booster adds 7 days per purchase.',
   lgBuyNoteTest: 'Test shop: buying here never charges money.', lgTermsLink: 'Terms & refunds', lgDeleting: 'Deleting your data…',
   lgRoomsFail: "The online server can't be reached right now, so the online rooms you created weren't deleted. Connect to the internet and try again, or delete only the data on this device.",
   lgDeviceOnly: 'Delete on this device only',
@@ -264,7 +264,7 @@ const EN = {
 };
 
 export const PET_EN = { wolf_cub: 'Primal Wolf Cub', royal_owl: 'Imperial Owl', armor_steed: 'Knight Pony', fire_dragon: 'Royal Fire Dragon', golden_phoenix: 'Golden Phoenix', cyber_fox: 'Holo Cyber Fox', mythic_griffin: 'Mythic Griffin', crystal_unicorn: 'Crystal Unicorn', clockwork_dragon: 'Golden Clockwork Dragon',
-  sky_parrot: 'Tropical Parrot', sky_raven: 'Storm Raven', sky_eagle: 'Golden Eagle', sky_bat: 'Moon Bat', sky_pegasus: 'Pegasus', sky_ice_dragon: 'Frost Dragon', sky_wyvern: 'Jade Wyvern', sky_butterfly: 'Rainbow Butterfly', sky_star_phoenix: 'Star Phoenix', sky_thunder_dragon: 'Thunder Dragon', sky_crystal_griffin: 'Crystal Griffin', sky_whale: 'Sky Whale' };
+  sea_turtle: 'Turtle of the Deep', sky_parrot: 'Tropical Parrot', sky_raven: 'Storm Raven', sky_eagle: 'Golden Eagle', sky_bat: 'Moon Bat', sky_pegasus: 'Pegasus', sky_ice_dragon: 'Frost Dragon', sky_wyvern: 'Jade Wyvern', sky_butterfly: 'Rainbow Butterfly', sky_star_phoenix: 'Star Phoenix', sky_thunder_dragon: 'Thunder Dragon', sky_crystal_griffin: 'Crystal Griffin', sky_whale: 'Sky Whale' };
 export const ITEM_EN = {
   crown_starter: 'Simple Wooden Circlet', crown_gold: 'Ruby Royal Crown', helm_spartan: 'Spartan Plumed Helm', helm_samurai: 'Golden Kabuto Helm', crown_pharaoh: 'Pharaoh Nemes Crown', visor_cyber: 'Cyberpunk Holo Visor',
   tunic_starter: 'Simple Cloth Tunic', cape_royal_velvet: 'Royal Velvet Cape', armor_paladin: 'Paladin Silver Armor', armor_shogun: 'Shogun Black-Gold Armor', robe_celestial: 'Celestial Star Robe',
@@ -279,7 +279,7 @@ export const ITEM_SHORT = {
   aura_none: ['ללא הילה', 'No Aura'], aura_golden_sparks: ['ניצוצות זהב', 'Gold Sparks'], aura_fire_ring: ['טבעת אש', 'Fire Ring'], aura_cosmic_lightning: ['ברק קוסמי', 'Cosmic Bolt'],
   wolf_cub: ['גור זאבים', 'Wolf Cub'], royal_owl: ['ינשוף מלכותי', 'Royal Owl'], armor_steed: ['סוסון אביר', 'Knight Pony'], fire_dragon: ['דרקון אש', 'Fire Dragon'], golden_phoenix: ['עוף החול', 'Phoenix'], cyber_fox: ['שועל סייבר', 'Cyber Fox'], mythic_griffin: ['גריפון', 'Griffin'], crystal_unicorn: ['חד-קרן', 'Unicorn'], clockwork_dragon: ['דרקון שעונים', 'Clockwork Dragon'],
   sky_parrot: ['תוכי טרופי', 'Parrot'], sky_raven: ['עורב הסערה', 'Storm Raven'], sky_eagle: ['נשר הזהב', 'Golden Eagle'], sky_bat: ['עטלף הירח', 'Moon Bat'], sky_pegasus: ['פגסוס', 'Pegasus'], sky_ice_dragon: ['דרקון הכפור', 'Frost Dragon'],
-  sky_wyvern: ['ווירן הירקן', 'Jade Wyvern'], sky_butterfly: ['פרפר הקשת', 'Rainbow Butterfly'], sky_star_phoenix: ['עוף הכוכבים', 'Star Phoenix'], sky_thunder_dragon: ['דרקון הברקים', 'Thunder Dragon'], sky_crystal_griffin: ['גריפון קריסטל', 'Crystal Griffin'], sky_whale: ['לווייתן השמיים', 'Sky Whale'],
+  sea_turtle: ['צב המעמקים', 'Deep Turtle'], sky_wyvern: ['ווירן הירקן', 'Jade Wyvern'], sky_butterfly: ['פרפר הקשת', 'Rainbow Butterfly'], sky_star_phoenix: ['עוף הכוכבים', 'Star Phoenix'], sky_thunder_dragon: ['דרקון הברקים', 'Thunder Dragon'], sky_crystal_griffin: ['גריפון קריסטל', 'Crystal Griffin'], sky_whale: ['לווייתן השמיים', 'Sky Whale'],
 };
 /** שמות קצרים לאיים (עידנים) */
 export const ISLAND_SHORT = { 1: ['עידן האבן', 'Stone Age'], 2: ['האימפריה', 'Empire'], 3: ['ימי הביניים', 'Medieval'], 4: ['התעשייה', 'Industrial'], 5: ['סייבר', 'Cyber'], 6: ['סמוראים', 'Samurai'], 7: ['פרעונים', 'Pharaohs'], 8: ['ולהאלה', 'Valhalla'], 9: ['אטלנטיס', 'Atlantis'], 10: ['השמיים', 'Celestial'], 11: ['ממלכות הפלא', 'Wonder Realms'], 12: ['ממלכות החלום', 'Dream Realms'], 13: ['ממלכות הזניט', 'Zenith Realms'] };

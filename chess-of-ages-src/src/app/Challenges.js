@@ -65,6 +65,10 @@ export class Challenges {
           done ? h('p', { class: 'ok-line' }, ...withIcon('check', tn('פתרת היום. חידה חדשה מחר', 'Solved today. New puzzle tomorrow'), 16)) : null,
           h('button', { class: `btn tap ${done ? '' : 'primary'}`, onclick: go(() => this.startPuzzle({ daily: !done })) },
             ...(done ? withIcon('refresh', tn('עוד חידה לאימון', 'Practice puzzle'), 18) : [...withIcon('puzzle', tn('פתור', 'Solve'), 18), h('span', { class: 'ch-gem' }, icon('gem', { size: 16 }), `+${puzzleGems(streak + 1)}`)])))),
+      card('', h('div', { class: 'ch-ic', 'aria-hidden': 'true' }, icon(app.track.season.icon, { size: 38 })),
+        h('div', { class: 'ch-info' }, h('h3', {}, tn(`המסלול העונתי: ${app.track.season.he}`, `Season track: ${app.track.season.en}`)),
+          h('p', {}, tn(`רמה ${app.track.level()} מתוך 20. נשארו ${app.track.season.daysLeft} ימים.`, `Level ${app.track.level()} of 20. ${app.track.season.daysLeft} days left.`)),
+          h('button', { class: 'btn tap', onclick: go(() => app.track.open()) }, ...withIcon('gift', tn('לפרסים', 'Rewards'), 18)))),
       card('', h('div', { class: 'ch-ic', 'aria-hidden': 'true' }, icon('hourglass', { size: 38 })),
         h('div', { class: 'ch-info' }, h('h3', {}, tn('קרב של 3 דקות', '3-minute battle')),
           h('p', {}, tn('יריב ברמה שלך, 3 דקות לכל צד.', 'An opponent at your level, 3 minutes each.'), ' ', left > 0 ? tn(`נשארו ${left} פרסים היום.`, `${left} rewards left today.`) : tn('הפרסים להיום נגמרו, אפשר להתאמן.', 'No rewards left today, but you can practice.')),
@@ -124,7 +128,7 @@ export class Challenges {
     if (ok && s.daily && !this.solvedToday()) {
       streak += 1; gems = puzzleGems(streak);
       this.save({ day: dayKey(), streak, best: Math.max(this.st.best || 0, streak), total: (this.st.total || 0) + 1 });
-      app.economy.addGems(gems, 'puzzle');
+      app.economy.addGems(gems, 'puzzle'); app.track.add('puzzle');
       if (streak >= 7) app.achievements.unlock('puzzle7');
       app.refreshBadges();
     }
