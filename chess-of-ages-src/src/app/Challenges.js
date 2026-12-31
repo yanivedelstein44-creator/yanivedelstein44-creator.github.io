@@ -8,11 +8,12 @@ import { tn } from '../ui/i18n.js';
 import { PUZZLES } from '../config/Puzzles.js';
 import { ruleOf } from '../config/Rules.js';
 import { allIslands, islandDef, BASE_ISLANDS, HUB_ID } from '../config/Islands.js';
+import { OPEN_TEST } from '../config/OpenTest.js';
 import { GLYPH } from '../game/GameController.js';
 
 const TXT = '\uFE0E';
-export const UNDO_COST = 20, UNDO_MAX = 3;
-export const BLITZ = { ms: 180000, gems: 20, perDay: 3 };
+export const UNDO_COST = 20, UNDO_MAX = OPEN_TEST ? 999 : 3;
+export const BLITZ = { ms: 180000, gems: 20, perDay: OPEN_TEST ? 999 : 3 };
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayNo = (k) => Math.round(Date.parse(`${k}T12:00:00Z`) / 86400000);
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });

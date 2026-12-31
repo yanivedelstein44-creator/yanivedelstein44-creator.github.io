@@ -11,6 +11,7 @@ import { PETS, PREMIUM_PET_IDS, SKY_PET_IDS } from '../config/Pets.js';
 import { readJSON, writeJSON, readObject, repairShape, backupIfRepaired } from './Storage.js';
 import { tn } from '../ui/i18n.js';
 import { isPlayBuild } from '../config/Store.js';
+import { OPEN_TEST } from '../config/OpenTest.js';
 
 const DAY = 24 * 3600 * 1000;
 const RECEIPTS_MAX = 50; // "הרכישות שלי": עד 50 רכישות אחרונות
@@ -70,9 +71,18 @@ export class Economy {
     this.login = readJSON(ECONOMY.lastLoginKey, { lastClaimDay: null, streak: 0 });
     this.listeners = new Set();
     this.expireTrials();
+    if (OPEN_TEST) this.openAll();
     // מי שרכש את "המשחק המלא" בגרסאות הבדיקה הקודמות מקבל את איי הפרימיום והדרקון
     if (this.s.fullGame && !this.s.expansionGranted) this.grantExpansionPerks();
     this.save();
+  }
+
+  /** ווב טסט פתוח: הכול בבעלות, והיהלומים לא נגמרים */
+  openAll() {
+    this.s.fullGame = true; this.s.gems = 999999;
+    this.s.items = ALL_WEARABLES.map((w) => w.id);
+    this.s.skins = BOARD_SKINS.map((x) => x.id);
+    this.s.pets = Object.keys(PETS);
   }
 
   // ---------- איי הפרימיום, בוסט וסקינים ----------
@@ -306,6 +316,7 @@ export class Economy {
   }
 
   spend(n) {
+    if (OPEN_TEST) return true;
     if (this.s.gems < n) return false;
     this.s.gems -= n;
     this.save();

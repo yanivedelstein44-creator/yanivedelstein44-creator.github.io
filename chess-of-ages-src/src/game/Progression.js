@@ -10,6 +10,7 @@ import { ISLAND_COUNT, FREE_ISLANDS, HUB_ID, PREMIUM_FIRST, BASE_ISLANDS, region
 /** ערכת הצלילים/הדמויות (1–10) של כל אי פרימיום — לפי האווירה שלו */
 const PREMIUM_KIT = [5, 10, 1, 4, 1, 9, 4, 2, 10, 7, 5, 3, 8, 6, 9, 2, 2, 10, 1, 1, 6, 4, 3, 4, 3, 8, 8, 9, 8, 10];
 import { PIRATE_RESPAWN_MS } from '../config/Pirates.js';
+import { OPEN_TEST } from '../config/OpenTest.js';
 
 export class Progression {
   constructor(store, economy) {
@@ -59,7 +60,7 @@ export class Progression {
    * איי הפרימיום (מ-PREMIUM_FIRST) והאי המרכזי תמיד פתוחים (בכפוף לקניית המשחק המלא).
    */
   isUnlocked(id) {
-    if (id === HUB_ID || id >= PREMIUM_FIRST) return true;
+    if (OPEN_TEST || id === HUB_ID || id >= PREMIUM_FIRST) return true;
     if (this.isConquered(id) || this.isVisited(id)) return true;
     let top = HUB_ID;
     for (const c of this.isl.conquered) if (c < PREMIUM_FIRST && c > top) top = c;

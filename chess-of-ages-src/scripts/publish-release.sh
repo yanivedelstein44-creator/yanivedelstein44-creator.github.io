@@ -4,6 +4,7 @@
 # AAB חדש לחנות (שינוי נייטיב) הוא תהליך נפרד: chess-of-ages-app/build-aab.sh.
 # שימוש:  npm run publish:release -- "מה חדש"      (BUMP=minor; NO_PUSH=1 — בלי commit/push)
 set -euo pipefail
+unset VITE_OPEN_TEST TEST_NUMBER # גרסה רשמית אף פעם לא נבנית פתוחה
 NOTES="${1:-}"
 cd "$(dirname "$0")/.."
 SITE="$(cd .. && pwd)"; SRC="$(basename "$PWD")"

@@ -17,7 +17,8 @@ import { PETS, PET_IDS, SKY_PET_IDS, CLASSIC_FLYER_IDS, isFlyer } from '../confi
 import { PlayerAvatar3D } from '../scene/PlayerAvatar3D.js';
 import { PetCompanion3D } from '../scene/PetCompanion3D.js';
 import { FX } from '../scene/Particles.js';
-import { HUB_ID, islandDef, residentPrice, petColorPrice } from '../config/Islands.js';
+import { OPEN_TEST } from '../config/OpenTest.js';
+import { HUB_ID, allIslands, islandDef, residentPrice, petColorPrice } from '../config/Islands.js';
 import { openLegalPage } from './LegalPages.js';
 import { realPrice, realPurchase, productInfo } from './PurchaseUI.js';
 import { watchShopCards } from './A11yCards.js';
@@ -197,7 +198,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     tabs.replaceChildren(...[['wardrobe', 'shirt', t('tabWardrobe')], ['pets', 'paw', t('tabPets')], ['sky', 'wing', t('tabSky')], ['bots', 'users', t('tabBots')], ['boards', 'checker', t('tabBoards')], ['premium', 'crown', t('tabPremium')]].map(([id, ic, label]) => h('button', { class: 'tap', role: 'tab', 'aria-selected': String(curTab === id), onclick: () => setTab(id) }, icon(ic, { size: 20 }), h('span', {}, label))));
     sub.hidden = !!single || curTab !== 'wardrobe';
     if (curTab === 'wardrobe') sub.replaceChildren(...Object.keys(WEARABLES).map((s) => h('button', { class: 'tap', 'aria-pressed': String(slot === s), onclick: () => { slot = s; focus(s); render(); } }, icon(SLOT_ICON[s], { size: 18 }), h('span', {}, tn(...SLOT_SHORT[s])))));
-    const won = app.progression.conqueredList().filter((id) => id !== HUB_ID || app.progression.isConquered(HUB_ID)).sort((a, b) => a - b);
+    const won = (OPEN_TEST ? allIslands().map((d) => d.id) : app.progression.conqueredList()).filter((id) => id !== HUB_ID || app.progression.isConquered(HUB_ID)).sort((a, b) => a - b);
     if (curTab === 'wardrobe') grid.replaceChildren(...WEARABLES[slot].map(itemCard));
     else if (curTab === 'pets') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('paw', t('petGrowNote'), 14)), ...PET_IDS.map((id) => petCard(id)), ...won.filter((id) => islandDef(id).bot.petHue).map(petColorCard));
     else if (curTab === 'sky') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('gift', t('skyNote'), 14)), ...SKY_PET_IDS.map(skyCard), ...CLASSIC_FLYER_IDS.map((id) => petCard(id, 'sky')), ...payNote());
