@@ -186,7 +186,7 @@ export class UI {
     btns.push(dockBtn('arena', 'globe', t('arenaTab'), () => { this.setActiveTab('arena'); H.onArena?.(); }, 'arena'));
     btns.push(dockBtn('battle', 'swords', t('battle'), () => H.onBattle(), 'build'));
     this.dock.replaceChildren(...btns);
-    this.dock.style.gridTemplateColumns = `repeat(${btns.length}, 1fr)`;
+    this.dock.style.setProperty('--n', btns.length);
     this.setActiveTab(this.activeTab || null);
   }
 

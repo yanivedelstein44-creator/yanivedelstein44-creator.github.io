@@ -189,6 +189,18 @@ export function glowTexture(key = 'glow', inner = 'rgba(255,255,255,1)', outer =
   }, { srgb: true });
 }
 
+/** ענן מצויר: עיגולים חופפים מעל בסיס ישר, עם צל קריר בתחתית */
+export function cloudTexture() {
+  return drawnTexture('cloudPainted', 256, (x, w, h) => {
+    const puffs = [[42, 84, 20], [70, 70, 30], [104, 52, 40], [146, 58, 38], [182, 72, 29], [212, 86, 19], [126, 78, 34], [88, 86, 24], [166, 88, 24]];
+    for (const [cx, cy, r] of puffs) { const g = x.createRadialGradient(cx - r * 0.25, cy - r * 0.4, r * 0.1, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.72, 'rgba(247,249,253,0.96)'); g.addColorStop(1, 'rgba(240,244,251,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }
+    x.globalCompositeOperation = 'source-atop';
+    const s = x.createLinearGradient(0, 40, 0, 110); s.addColorStop(0.35, 'rgba(172,190,220,0)'); s.addColorStop(1, 'rgba(160,180,214,0.75)'); x.fillStyle = s; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'destination-out';
+    const e = x.createLinearGradient(0, 88, 0, 110); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = e; x.fillRect(0, 88, w, h);
+  }, { h: 128 });
+}
+
 export function flameTexture() {
   return drawnTexture('flame', 128, (ctx, s) => {
     const g = ctx.createRadialGradient(s / 2, s * 0.62, 2, s / 2, s * 0.55, s * 0.48);

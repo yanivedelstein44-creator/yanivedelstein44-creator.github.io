@@ -247,7 +247,12 @@ const BUILDERS = {
   armor_steed(rig) {
     const coat = std(0x6a4630, 0.75), steel = std(0xc8ced8, 0.3, 1);
     quadruped(rig, { bodyMat: coat, headMat: coat, eyeMat: eyeMat(0x88ccff), neck: true, headR: 0.13, headScale: [0.85, 0.9, 1.4], snout: [0.12, 0.12, 0.14], ears: [0.04, 0.12], legLen: 0.4, legR: 0.045, hoofMat: std(0x1a1410, 0.5), bodyR: 0.19, bodyLen: 0.55, tailMat: std(0x2a1a10, 0.8), tailR: 0.04, tailLen: 0.14, tailSegs: 4, tailUp: 0.2 });
-    rig.body.add(mesh(G.sph(0.2, 24, 16), steel, { pos: [0, 0, 0.28], scale: [1.02, 0.98, 0.98], cast: true })); // מגן חזה צמוד לגוף
+// מגן חזה: שלוש להבי פלדה חופפים שעוטפים את החזה, כל אחד עם שפת זהב
+    const lame = std(0xb4bcc8, 0.42, 0.85, { side: THREE.DoubleSide }), trim = std(0xd9ae5a, 0.4, 0.8);
+    [[0.085, 0.176, 0.204, 1.0], [0.012, 0.192, 0.212, 1.12], [-0.065, 0.186, 0.2, 0.92]].forEach(([y, rt, rb, a]) => {
+      rig.body.add(mesh(new THREE.CylinderGeometry(rt, rb, 0.095, 18, 1, true, -a, a * 2), lame, { pos: [0, y, 0.255], scale: [1, 1, 1.02], cast: true }));
+      rig.body.add(mesh(new THREE.TorusGeometry(rb, 0.007, 5, 18, a * 2).rotateX(Math.PI / 2).rotateY(-Math.PI / 2 + a), trim, { pos: [0, y - 0.047, 0.255], scale: [1, 1, 1.02] }));
+    });
     rig.body.add(mesh(new THREE.CylinderGeometry(0.212, 0.212, 0.4, 24, 1, true, -1.75, 3.5).rotateX(-Math.PI / 2), std(0xa01a20, 0.75, 0, { side: THREE.DoubleSide }), { pos: [0, 0.01, -0.02], cast: true })); // שמיכה שנופלת על הגב
     rig.body.add(mesh(G.sph(0.15, 18, 12), std(0x3a2414, 0.6), { pos: [0, 0.2, -0.02], scale: [0.8, 0.42, 1.05] }));
     rig.head.add(mesh(G.sph(0.13, 18, 12), steel, { pos: [0, 0.035, 0.07], scale: [0.82, 0.78, 1.36], cast: true })); // מסכת ראש

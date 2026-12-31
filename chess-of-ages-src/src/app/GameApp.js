@@ -85,6 +85,7 @@ export class GameApp {
     this.ui = new UI(this.root, this.handlers());
     this.sm = new SceneManager(document.getElementById('scene'), {
       getSafeArea: () => {
+        if (matchMedia('(orientation: landscape) and (max-height: 520px)').matches) return { top: 4, bottom: 4, clear: 4 }; // טלפון שוכב: הסרגלים בצדדים, הלוח בכל הגובה
         if (this.ui.focusOn) { const b = (this.ui.pbar?.offsetHeight || 64) + 6; return { top: this.ui.hud?.offsetHeight || 64, bottom: b, clear: b }; }
         const bottom = (this.ui.dock?.offsetHeight || 70) + 6;
         // שורת הפעולות (מרכז / צילום / רמז / כניעה) יושבת מעל הסרגל — הלוח לא יורד מתחתיה
@@ -1381,7 +1382,7 @@ export class GameApp {
     const prem = isPremium(id);
     // איי פרימיום: לוח ייחודי, בלי ערכת העולם הרגילה (רצפה/שלבים/דמויות) — במקומה תפאורה משלהם
     this.board.setIslandBoard(prem ? `i${id}` : '');
-    this.kingdom.show(kit, id === HUB_ID || prem ? 0 : 1, { palette: climatePalette(base, era.climate), floor: !prem, life: !prem });
+    this.kingdom.show(kit, id === HUB_ID || prem ? 0 : 2, { palette: climatePalette(base, era.climate), floor: !prem, life: !prem });
     this.expansion.show(prem ? id : 0);
     this.sound.setEra(kit);
     this.applyStationMaterials();

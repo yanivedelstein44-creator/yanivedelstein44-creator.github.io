@@ -9,6 +9,7 @@
  * חומרי הערכה המקוריים לא משתנים: הכלים מקבלים עותקים, כך שתצוגות החנות והממלכה נשארות כמו שהן.
  */
 import * as THREE from 'three';
+import { PieceBatcher } from './PieceBatcher.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { addRim } from './kit.js';
 
@@ -168,14 +169,20 @@ export class PieceReadability {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nuniform vec2 uPrRes;\nuniform float uPrWidth;\nuniform float uPrWorld;\nuniform float uPrBack;')
         .replace('#include <project_vertex>', `#include <project_vertex>
-          vec3 prN = normalize(normalMatrix * normal);
+          #ifdef USE_INSTANCING
+            mat4 prM = modelMatrix * instanceMatrix;
+            vec3 prN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+          #else
+            mat4 prM = modelMatrix;
+            vec3 prN = normalize(normalMatrix * normal);
+          #endif
           // הקליפה נדחקת מעט לאחור: נשארת הצללית החיצונית, והקווים הפנימיים (צווארון, בסיס) נעלמים
           mvPosition.xyz += normalize(mvPosition.xyz) * uPrBack;
           gl_Position = projectionMatrix * mvPosition;
           // עובי קבוע בפיקסלים מקרוב, ולא יותר מעובי עולם מרחוק (במבט-על הכלים לא הופכים לכתם)
           float prPx = min(uPrWidth, uPrWorld * projectionMatrix[1][1] * uPrRes.y * 0.5 / max(gl_Position.w, 0.001));
           // כלי שמתכווץ (נאכל, מוכתר) מאבד את הקו יחד איתו
-          prPx *= clamp(length(modelMatrix[1].xyz) * 1.2, 0.0, 1.0);
+          prPx *= clamp(length(prM[1].xyz) * 1.2, 0.0, 1.0);
           gl_Position.xy += prN.xy * prPx * 2.0 / uPrRes * gl_Position.w;`);
     };
     this.outlineMat.customProgramCacheKey = () => 'piece-readability-outline';
@@ -214,6 +221,7 @@ export class PieceReadability {
     o.userData.role = 'outline';
     o.raycast = () => {}; // לא משתתף בבחירת משבצת
     o.visible = this.mode !== 'off';
+    if (piece.children[0]?.userData.batched) PieceBatcher.adopt(o); // 32 קווי מתאר בכמה ציורים בודדים
     piece.add(o);
     piece.userData.outline = o;
     this.tracked.push(piece);

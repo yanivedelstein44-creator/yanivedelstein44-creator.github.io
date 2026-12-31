@@ -7,7 +7,7 @@ import { ParticleSystem } from './Particles.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { stoneTex, drawnTexture, mesh, rand, TAU } from './kit.js';
+import { stoneTex, cloudTexture, mesh, rand, TAU } from './kit.js';
 import { Sea, SEA_Y } from './Sea.js';
 import { SKY_ORDER, skyNoise, untonemap } from './Water.js';
 import { Ground } from './Ground.js';
@@ -53,18 +53,6 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-
-/** ענן מצויר: עיגולים חופפים מעל בסיס ישר, עם צל קריר בתחתית */
-function cloudTexture() {
-  return drawnTexture('cloudPainted', 256, (x, w, h) => {
-    const puffs = [[42, 84, 20], [70, 70, 30], [104, 52, 40], [146, 58, 38], [182, 72, 29], [212, 86, 19], [126, 78, 34], [88, 86, 24], [166, 88, 24]];
-    for (const [cx, cy, r] of puffs) { const g = x.createRadialGradient(cx - r * 0.25, cy - r * 0.4, r * 0.1, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.72, 'rgba(247,249,253,0.96)'); g.addColorStop(1, 'rgba(240,244,251,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }
-    x.globalCompositeOperation = 'source-atop';
-    const s = x.createLinearGradient(0, 40, 0, 110); s.addColorStop(0.35, 'rgba(172,190,220,0)'); s.addColorStop(1, 'rgba(160,180,214,0.75)'); x.fillStyle = s; x.fillRect(0, 0, w, h);
-    x.globalCompositeOperation = 'destination-out';
-    const e = x.createLinearGradient(0, 88, 0, 110); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = e; x.fillRect(0, 88, w, h);
-  }, { h: 128 });
-}
 
 /** ACES מוחק כמחצית מהרוויה ליד האופק. הצבע מתוקן מראש, כך שהשמיים יוצאים למסך בצבע שנבחר בפלטה */
 function vivid(hex, exposure, k = 0.8) { const c = new THREE.Color(hex); return c.lerp(untonemap(c, exposure), k); }

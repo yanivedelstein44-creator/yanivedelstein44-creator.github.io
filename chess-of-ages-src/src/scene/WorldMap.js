@@ -7,6 +7,8 @@
  */
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { cloudTexture } from './kit.js';
+import { matte } from './Surfaces.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { getEra } from '../config/Eras.js';
@@ -153,20 +155,7 @@ function skyDome() {
   return m;
 }
 
-function cloudTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-  const x = c.getContext('2d');
-  for (let i = 0; i < 14; i++) {
-    const cx = 40 + Math.random() * 176, cy = 50 + Math.random() * 40, r = 22 + Math.random() * 30;
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.6, 'rgba(250,252,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
-  }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function labelTexture(text, { bg = 'rgba(12,8,24,0.78)', fg = '#fff3c8', w = 96, h = 48, font = 800, ic = null } = {}) {
+function labelTexture(text, { bg = 'rgba(24,38,61,0.88)', fg = '#f5eddd', w = 96, h = 48, font = 800, ic = null } = {}) {
   const c = document.createElement('canvas');
   c.width = w * 2; c.height = h * 2;
   const x = c.getContext('2d');
@@ -190,8 +179,8 @@ function labelTexture(text, { bg = 'rgba(12,8,24,0.78)', fg = '#fff3c8', w = 96,
 
 // שלטי העולמות במפה ("World IV · Industrial Age" / "עולם IV · עידן התעשייה") ושלט איי הזהב
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const WORLD_SIGN_STYLE = { w: 300, h: 56, bg: 'rgba(40,26,80,0.9)', fg: '#ffe9a8' };
-const GOLD_SIGN_STYLE = { w: 260, h: 56, bg: 'rgba(80,52,6,0.92)', fg: '#ffe08a' };
+const WORLD_SIGN_STYLE = { w: 300, h: 56, bg: 'rgba(24,38,61,0.9)', fg: '#f0dcae' };
+const GOLD_SIGN_STYLE = { w: 260, h: 56, bg: 'rgba(110,78,28,0.94)', fg: '#fbeccb' };
 const worldSignText = (w) => { const era = getEra(w); return t('lngWorldSign').replace('{n}', ROMAN[w - 1]).replace('{name}', tn(era.name, era.en)); };
 
 // ---------- שערים בסגנון כל עולם (גאומטריה אחת עם צבעי קודקודים) ----------
@@ -348,7 +337,7 @@ export class WorldMap {
     const P = {
       rock: [new THREE.DodecahedronGeometry(0.28, 0), std(0x8a8478)],
       hut: [new THREE.ConeGeometry(0.32, 0.5, 6).translate(0, 0.25, 0), std(0x9a7a4a)],
-      tree: [new THREE.ConeGeometry(0.26, 0.75, 6).translate(0, 0.42, 0), std(0x3a7a3a)],
+      tree: [mergeGeometries([[0.27, 0.36, 0.26], [0.21, 0.34, 0.47], [0.13, 0.3, 0.68]].map(([r, h, y], i) => new THREE.ConeGeometry(r, h, 7).rotateY(i).rotateZ((i - 1) * 0.05).translate(0, y, 0))), matte({ color: 0x3f7d3c })],
       column: [new THREE.CylinderGeometry(0.09, 0.1, 0.8, 8).translate(0, 0.4, 0), std(0xf2ece0)],
       tower: [new THREE.CylinderGeometry(0.2, 0.24, 0.9, 8).translate(0, 0.45, 0), std(0xa8a4a0)],
       roof: [new THREE.ConeGeometry(0.28, 0.4, 8).translate(0, 1.1, 0), std(0x8a2a2a)],
