@@ -41,10 +41,11 @@ export const T = {
     return drawnTexture(key, 256, (c, s) => {
       c.fillStyle = hex(base); c.fillRect(0, 0, s, s);
       c.strokeStyle = hex(line); c.lineWidth = 4;
-      const h = r * Math.sqrt(3);
-      for (let y = -1; y < s / h + 2; y++) for (let x = -1; x < s / (r * 1.5) + 2; x++) {
-        const cx = x * r * 1.5, cy = y * h + (x % 2 ? h / 2 : 0);
-        c.beginPath(); for (let i = 0; i <= 6; i++) { const a = (i / 6) * TAU; c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.stroke();
+      // מספר שלם של עמודות (זוגי) ושורות, כדי שהמשושים יתחברו בלי תפר
+      const nx = 2 * Math.max(1, Math.round(s / (r * 3))), ny = Math.max(1, Math.round(s / (r * Math.sqrt(3)))), R = s / (nx * 1.5), h = s / ny, ky = h / (R * Math.sqrt(3));
+      for (let x = -1; x <= nx; x++) for (let y = -1; y <= ny; y++) {
+        const cx = x * R * 1.5, cy = y * h + (x & 1 ? h / 2 : 0);
+        c.beginPath(); for (let i = 0; i <= 6; i++) { const a = (i / 6) * TAU; c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * R, cy + Math.sin(a) * R * ky); } c.stroke();
       }
     });
   },

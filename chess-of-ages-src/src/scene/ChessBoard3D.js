@@ -2,6 +2,7 @@
  * הלוח התלת-ממדי: במה, מסגרת, משבצות, קואורדינטות, כלים, סימונים פועמים,
  * בחירה במגע/מקלדת, קפיצות פרבוליות (GSAP), החלפת חומרים בגל הלם ומט קולנועי.
  */
+import { layer, LAYER, noPoints } from './Surfaces.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
@@ -547,6 +548,9 @@ export class ChessBoard3D {
 
   applyAll() {
     const m = this.mats;
+    // הבמה, המסגרת והמשבצות: בלי אורות נקודתיים, ומצוירות אחרי הכלים שמסתירים אותן
+    for (const k of ['dais', 'frame', 'trim', 'light', 'dark']) noPoints(m[k]);
+    for (const o of [this.dais, this.frame, this.trim, this.sqMerged.light, this.sqMerged.dark, ...this.squares]) layer(o, LAYER.BOARD);
     this.readability.setBoard(m);
     this.dais.material = m.dais; this.frame.material = m.frame; this.trim.material = m.trim;
     this.squares.forEach((s) => { s.material = s.userData.light ? m.light : m.dark; });

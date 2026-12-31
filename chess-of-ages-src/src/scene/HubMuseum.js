@@ -113,7 +113,7 @@ function labelSprite(text, ic) {
 }
 
 function cinemaGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   b.box(4.4, 0.25, 3.6, C.lstone, [0, 0.12, 0.2]);
   b.box(3.6, 2.6, 2.6, C.cream, [0, 1.55, -0.3]).box(3.9, 0.3, 2.9, C.gold, [0, 2.95, -0.3]).box(3.4, 0.5, 2.4, C.cream, [0, 3.35, -0.4]);
   b.box(0.8, 2.6, 0.6, C.cream, [0, 4.4, 0.5]).box(0.86, 0.16, 0.66, C.gold, [0, 5.75, 0.5]).cone(0.32, 0.7, C.gold, [0, 6.2, 0.5], 8);
@@ -130,7 +130,7 @@ function cinemaGeometry() {
 
 /** "מוזיאון הזמן": מקדש קלאסי עם עמודים, גמלון ושעון גדול — מאחורי הלוח */
 function museumGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   b.box(6.8, 0.22, 3.6, C.lstone, [0, 0.11, 0]).box(6.4, 0.22, 3.2, C.marble, [0, 0.33, -0.05]);
   b.box(5.6, 2.9, 2.1, C.cream, [0, 1.89, -0.55]);
   for (let i = 0; i < 6; i++) {
@@ -160,7 +160,7 @@ const OCT_FLAT = [0, Math.PI / 8, 0]; // מתומן עם פאה שטוחה בח�
 
 /** בית הכתרים: מגדל קטיפה סגול עם עמודי זהב וחלונות ראווה, ועל הגג כתר זהב ענק שמסתובב לאט */
 function crownHouseGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   b.cyl(2.0, 2.12, 0.22, C.lstone, [0, 0.11, 0], 16).cyl(1.82, 1.86, 0.14, C.marble, [0, 0.29, 0], 16);
   b.box(1.3, 0.14, 0.55, C.marble, [0, 0.07, 2.12]);
   b.cyl(1.36, 1.46, 2.5, C.purple, [0, 1.61, 0], 8, OCT_FLAT);
@@ -182,7 +182,7 @@ function crownHouseGeometry() {
   b.box(0.36, 0.1, 0.36, C.red, [1.1, 1.19, 1.38]).cyl(0.13, 0.12, 0.13, C.gold, [1.1, 1.3, 1.38], 10);
   for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.cone(0.035, 0.11, C.gold, [1.1 + Math.sin(a) * 0.12, 1.42, 1.38 + Math.cos(a) * 0.12], 4); }
   // הכתר הענק על הגג
-  const cr = new Builder();
+  const cr = new Builder(true);
   cr.cyl(1.24, 1.16, 0.5, C.gold, [0, 0.25, 0], 16).tor(1.2, 0.07, C.gold, [0, 0.04, 0], [Math.PI / 2, 0, 0], TAU, false, 32);
   cr.hemi(1.06, C.purple, [0, 0.42, 0], [1, 0.72, 1]);
   for (let i = 0; i < 8; i++) {
@@ -196,7 +196,7 @@ function crownHouseGeometry() {
 
 /** אוהל הגלימות: ביתן טורנירים עגול בפסים אדום־שמנת, בובות תצוגה עם גלימות, מתלה בגדים ושריון על מעמד */
 function robeTentGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   const SEG = TAU / 12, RW = 1.52, pw = 2 * RW * Math.sin(SEG / 2) + 0.03, pd = RW * Math.cos(SEG / 2);
   b.cyl(2.1, 2.2, 0.2, C.wood, [0, 0.1, 0], 16).tor(2.12, 0.05, C.dwood, [0, 0.2, 0], [Math.PI / 2, 0, 0], TAU, false, 32);
   // דפנות בפסים, עם פתח בחזית ועמודי זהב בצדי הפתח
@@ -230,14 +230,14 @@ function robeTentGeometry() {
   b.sph(0.13, C.silver, [ax + ox, 1.25, az + oz]).sph(0.13, C.silver, [ax - ox, 1.25, az - oz]);
   b.sph(0.14, C.silver, [ax, 1.45, az]).box(0.05, 0.14, 0.3, C.red, [ax, 1.62, az], [0, ay, 0]);
   // דגל מתנופף על הצריח
-  const fl = new Builder();
+  const fl = new Builder(true);
   fl.box(0.64, 0.26, 0.02, C.red, [0.34, 0, 0]).box(0.08, 0.3, 0.03, C.gold, [0.03, 0, 0]);
   return { ...b.build(), parts: [{ ...fl.build(), pos: [0, 4.45, 0], tick: (o, tt) => { o.rotation.y = 0.5 + Math.sin(tt * 1.7) * 0.55; } }] };
 }
 
 /** נפחיית הנשקים: בית אבן עם קורות עץ וגג צפחה, ארובה מעשנת, כבשן בוער, סדן ומתקן נשקים; על הרכס מגן עם שתי חרבות */
 function forgeGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   const WALL = 0x5e5850, BASE = 0x45413b, BLOCK = 0x7a7368, SLATE = 0x3a404c;
   b.box(4.1, 0.25, 3.5, BASE, [0, 0.125, 0.15]);
   b.box(3.4, 2.4, 2.3, WALL, [0, 1.45, -0.4]).box(3.5, 0.4, 2.4, BASE, [0, 0.45, -0.4]);
@@ -280,7 +280,7 @@ function forgeGeometry() {
   b.cyl(0.022, 0.022, 1.5, C.wood, [wx + 0.12, 1.0, wz + 0.08], 5).cone(0.06, 0.22, C.steel, [wx + 0.12, 1.86, wz + 0.08], 4);
   b.cyl(0.026, 0.026, 1.0, C.wood, [wx + 0.33, 0.78, wz + 0.08], 5).box(0.26, 0.22, 0.03, C.steel, [wx + 0.44, 1.18, wz + 0.08]);
   // אש מהבהבת בכבשן ועשן מהארובה
-  const fire = new Builder();
+  const fire = new Builder(true);
   fire.cone(0.26, 0.7, C.fire, [-0.25, 0.35, 0], 6, undefined, true).cone(0.3, 0.9, C.lava, [0.15, 0.45, 0], 6, undefined, true).cone(0.16, 0.55, C.flame, [0, 0.28, 0.05], 6, undefined, true);
   const smoke = Array.from({ length: 4 }, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0x8a847c, transparent: true, depthWrite: false, opacity: 0 })));
   return {
@@ -294,7 +294,7 @@ function forgeGeometry() {
 
 /** מקדש ההילות: מקדש עגול ופתוח — עמודי שיש עם פסי אור, טבעת וקשתות זהב; במרכז גביש מרחף עם טבעות אור ומעל הכיפה הילה */
 function auraSanctumGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   const R = 1.38, top = 3.0;
   b.cyl(2.0, 2.12, 0.22, C.marble, [0, 0.11, 0], 20).cyl(1.75, 1.8, 0.18, C.lstone, [0, 0.31, 0], 20);
   b.box(1.2, 0.14, 0.55, C.marble, [0, 0.07, 2.12]);
@@ -313,12 +313,12 @@ function auraSanctumGeometry() {
     b.oct(0.2 * s, c, [Math.sin(a) * 1.64, 0.4 + 0.3 * s, Math.cos(a) * 1.64], [1, 1.8, 1], true);
   }
   // החלקים הנעים
-  const core = new Builder();
+  const core = new Builder(true);
   core.oct(0.4, 0xb592ff, [0, 0, 0], [1, 1.7, 1], true).add(new THREE.OctahedronGeometry(0.33, 0), 0x8af2ff, [0, 0, 0], [0, Math.PI / 4, 0], [1, 1.95, 1], true);
-  const ringA = new Builder().tor(0.74, 0.03, 0x7af0ff, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 40);
-  const ringB = new Builder().tor(0.95, 0.025, 0xffd36a, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 44);
-  const halo = new Builder().tor(0.55, 0.06, 0xfff0a0, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 36);
-  const orbit = new Builder();
+  const ringA = new Builder(true).tor(0.74, 0.03, 0x7af0ff, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 40);
+  const ringB = new Builder(true).tor(0.95, 0.025, 0xffd36a, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 44);
+  const halo = new Builder(true).tor(0.55, 0.06, 0xfff0a0, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, true, 36);
+  const orbit = new Builder(true);
   [[0, 1.3, 0x7af0ff], [TAU / 3, 2.3, 0xff9ae8], [(2 * TAU) / 3, 3.2, 0xfff0a0]].forEach(([a, y, c]) => orbit.oct(0.13, c, [Math.sin(a) * 2.1, y, Math.cos(a) * 2.1], [1, 1.6, 1], true));
   return {
     ...b.build(),
@@ -334,7 +334,7 @@ function auraSanctumGeometry() {
 
 /** בית הלוחות: גלריית שיש עם גג־לוח שחמט, מלך לבן ענק שמסתובב ומלכה שחורה; בחלונות ובכניסה לוחות לדוגמה */
 function boardHouseGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   b.box(4.2, 0.24, 3.4, C.lstone, [0, 0.12, 0.1]).box(3.9, 0.12, 3.1, C.marble, [0, 0.3, 0.05]).box(1.5, 0.12, 0.5, C.marble, [0, 0.06, 1.95]);
   // גוף הגלריה: שיש לבן עם עמודים וכותרות זהב
   b.box(3.4, 2.2, 2.4, C.marble, [0, 1.46, -0.35]);
@@ -367,7 +367,7 @@ function boardHouseGeometry() {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; b.sph(0.05, C.gold, [qx + Math.sin(a) * 0.23, y0 + 1.56, qz + Math.cos(a) * 0.23], undefined, 6); }
   b.sph(0.1, C.gold, [qx, y0 + 1.66, qz]);
   // מלך לבן ענק שמסתובב לאט
-  const king = new Builder();
+  const king = new Builder(true);
   king.cyl(0.4, 0.46, 0.16, C.marble, [0, 0.08, 0], 16).tor(0.36, 0.05, C.gold, [0, 0.18, 0], [Math.PI / 2, 0, 0], TAU, false, 20);
   king.cyl(0.2, 0.33, 0.95, C.marble, [0, 0.7, 0], 14).cyl(0.31, 0.24, 0.12, C.marble, [0, 1.22, 0], 14).tor(0.27, 0.04, C.gold, [0, 1.28, 0], [Math.PI / 2, 0, 0], TAU, false, 20);
   king.cyl(0.25, 0.17, 0.34, C.marble, [0, 1.47, 0], 14).cyl(0.27, 0.27, 0.06, C.gold, [0, 1.66, 0], 14);
@@ -377,7 +377,7 @@ function boardHouseGeometry() {
 
 /** בית החיות: אסם אדום עם גג גמברל, כפה ענקית מזהב בגמלון, ומכלאה עם בית כלב, קערה, עצם, שבשבת וכדור קופץ */
 function petBarnGeometry() {
-  const b = new Builder();
+  const b = new Builder(true);
   const RED = 0xb02a24, DOOR = 0x7a1a16;
   b.box(3.9, 0.22, 3.5, C.lstone, [0, 0.11, 0.1]).box(3.6, 0.06, 1.45, C.grass, [0, 0.25, 1.05]);
   // האסם
@@ -408,9 +408,9 @@ function petBarnGeometry() {
   b.cyl(0.03, 0.03, 0.3, C.bone, [1.12, 0.32, 1.42], 6, [0, 0, Math.PI / 2]);
   for (const [dx, dz] of [[-0.15, -0.04], [-0.15, 0.04], [0.15, -0.04], [0.15, 0.04]]) b.sph(0.045, C.bone, [1.12 + dx, 0.32, 1.42 + dz], undefined, 6);
   // שבשבת על הגג וכדור קופץ במכלאה
-  const vane = new Builder();
+  const vane = new Builder(true);
   vane.cyl(0.025, 0.025, 0.5, C.iron, [0, 0.25, 0], 5).box(0.62, 0.04, 0.03, C.gold, [0, 0.5, 0]).cone(0.06, 0.14, C.gold, [0.36, 0.5, 0], 4, [0, 0, -Math.PI / 2]).box(0.14, 0.16, 0.02, C.gold, [-0.28, 0.52, 0]);
-  const ball = new Builder();
+  const ball = new Builder(true);
   ball.sph(0.12, C.pink, [0, 0, 0], undefined, 12).tor(0.12, 0.025, C.white, [0, 0, 0], [Math.PI / 2, 0, 0], TAU, false, 16);
   return {
     ...b.build(),
@@ -423,7 +423,7 @@ function petBarnGeometry() {
 
 /** בית המתנות: קופסת מתנה ענקית כחולה עם סרט ופרח מזהב; פעם ביום מרחפת מעליו בועת מתנה — נגיעה אוספת אותה */
 function giftHouseGeometry(hub) {
-  const b = new Builder();
+  const b = new Builder(true);
   const BOX = 0x2a5ad8, RIB = C.gold, DGOLD = 0xb8862a;
   b.box(3.7, 0.22, 3.4, C.marble, [0, 0.11, 0.1]).box(3.4, 0.1, 3.1, C.gold, [0, 0.27, 0.05]);
   // גוף הקופסה עם סרט זהב מסביב
@@ -441,13 +441,13 @@ function giftHouseGeometry(hub) {
   gift(1.42, 1.38, 0.46, 0x3ac87a, C.red);
   gift(1.42, 1.38, 0.3, 0xffd23a, C.purple, 0.32 + 0.46);
   // המכסה עם הפרח (מתנדנד קלות כשמחכה מתנה)
-  const lid = new Builder();
+  const lid = new Builder(true);
   lid.box(2.8, 0.42, 2.6, BOX, [0, 0, 0]).box(0.74, 0.44, 2.62, RIB, [0, 0, 0]).box(2.82, 0.44, 0.38, RIB, [0, 0, 0]);
   lid.tor(0.36, 0.11, RIB, [-0.36, 0.5, 0], [0, 0, 0.5], TAU, false, 20).tor(0.36, 0.11, RIB, [0.36, 0.5, 0], [0, 0, -0.5], TAU, false, 20);
   lid.sph(0.17, DGOLD, [0, 0.36, 0], [1.2, 1, 1], 10);
   for (const sx of [-1, 1]) lid.box(0.15, 0.03, 0.62, DGOLD, [sx * 0.2, 0.23, 0.5], [0, sx * 0.4, 0]);
   // בועת המתנה: פעם ביום מרחפת מעל הפרח, ובתוכה מתנה קטנה שמסתובבת. נגיעה = איסוף (הבועה מתפוצצת)
-  const mini = new Builder();
+  const mini = new Builder(true);
   mini.box(0.34, 0.3, 0.34, 0xe8283a, [0, 0, 0]).box(0.08, 0.31, 0.35, RIB, [0, 0, 0]).box(0.35, 0.31, 0.08, RIB, [0, 0, 0]).box(0.38, 0.08, 0.38, 0xe8283a, [0, 0.17, 0]);
   mini.tor(0.07, 0.025, RIB, [-0.07, 0.25, 0], [0, 0, 0.5], TAU, false, 10).tor(0.07, 0.025, RIB, [0.07, 0.25, 0], [0, 0, -0.5], TAU, false, 10);
   const giftMesh = new THREE.Group();

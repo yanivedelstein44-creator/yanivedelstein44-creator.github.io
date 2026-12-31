@@ -6,8 +6,10 @@ import * as THREE from 'three';
 import { marbleTex, woodTex, stoneTex, brushedTex, hammeredTex, speckleTex, drawnTexture, addRim } from './kit.js';
 
 const TAU = Math.PI * 2;
-const std = (o) => new THREE.MeshStandardMaterial(o);
-const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+// כל החומרים כאן נשמרים במטמון ומשותפים בין הלוח למבנים: לא משחררים אותם ביציאה מאי (KingdomBuilder)
+const shared = (m) => { m.userData.shared = true; return m; };
+const std = (o) => shared(new THREE.MeshStandardMaterial(o));
+const phys = (o) => shared(new THREE.MeshPhysicalMaterial(o));
 
 function edgeGlowTex(key, color) {
   return drawnTexture(key, 128, (ctx, s) => {

@@ -12,6 +12,7 @@
  * ממשק: new HubLagoon(hub, R)  setActive(on)  contains(x, z, m)   LAGOON.spot — מקום הדולפין
  * הכול בקואורדינטות העולם של האי המרכזי (החזית = ‎+z, מול המצלמה). 5 קריאות ציור, כולן אטומות.
  */
+import { layer, LAYER } from './Surfaces.js';
 import * as THREE from 'three';
 import { SEA_Y } from './Sea.js';
 import { ShoreMap, SEA_ORDER } from './Water.js';
@@ -116,7 +117,7 @@ export class HubLagoon {
 
     // ----- פני הדשא עם החור -----
     if (this.parts) {
-      const top = new THREE.Mesh(topGeometry(R, loop), sm.groundMat);
+      const top = layer(new THREE.Mesh(topGeometry(R, loop), sm.ground.material), LAYER.GROUND);
       top.receiveShadow = true;
       this.group.add(top);
     }

@@ -5,6 +5,7 @@
  * יחידות: טביעת רגל ברדיוס ~1.5, גובה עד ~3.5 (מוגדלים לפי השימוש: אי, אי מרכזי, מפה).
  */
 import * as THREE from 'three';
+import { matte } from './Surfaces.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const TAU = Math.PI * 2;
@@ -18,25 +19,98 @@ const C = {
 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const UNIT = { box: new THREE.BoxGeometry(1, 1, 1) };
+/** תיבה עם פינות שבורות: פאות מוקטנות, רצועה על כל צלע ומשולש בכל פינה (44 משולשים). b — גודל השבר בכל ציר */
+function chamferBox(w, h, d, b) {
+  const H = [w / 2, h / 2, d / 2], pos = [], nor = [], tri = (p, q, r, n) => {
+    const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    const dot = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
+    for (const c of dot > 0 ? [p, q, r] : [p, r, q]) { pos.push(...c); nor.push(...n); }
+  };
+  const P = (ax, sa, sb, sc) => { const o = [0, 0, 0], y = (ax + 1) % 3, z = (ax + 2) % 3; o[ax] = sa * H[ax]; o[y] = sb * (H[y] - b); o[z] = sc * (H[z] - b); return o; };
+  for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) {
+    const n = [0, 0, 0]; n[ax] = s;
+    const [a, c, e, f] = [P(ax, s, -1, -1), P(ax, s, 1, -1), P(ax, s, 1, 1), P(ax, s, -1, 1)];
+    tri(a, c, e, n); tri(a, e, f, n);
+    const y = (ax + 1) % 3, m = [0, 0, 0]; // הצלע שבין הציר הזה לבא אחריו
+    for (const t of [-1, 1]) { m[ax] = s * Math.SQRT1_2; m[y] = t * Math.SQRT1_2; m[(ax + 2) % 3] = 0; const q0 = P(ax, s, t, -1), q1 = P(ax, s, t, 1), r0 = P(y, t, -1, s), r1 = P(y, t, 1, s); tri(q0, q1, r1, m); tri(q0, r1, r0, m); }
+  }
+  const k = 1 / Math.sqrt(3);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) tri(P(0, sx, sy, sz), P(1, sy, sz, sx), P(2, sz, sx, sy), [sx * k, sy * k, sz * k]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+
+/**
+ * צל ואור צבועים בקודקודים (0 עלות לפיקסל): כהה וקריר למטה ובמגע עם הקרקע, חם ובהיר למעלה, וצל בין חלקים צמודים —
+ * רשת תפוסה גסה שממנה כל קודקוד בודק כמה מסביבו חסום.
+ */
+const GRID = 26;
+function paintShade(g) {
+  const pos = g.attributes.position.array, nor = g.attributes.normal.array, col = g.attributes.color.array, n = pos.length / 3;
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox, size = Math.max(max.x - min.x, max.y - min.y, max.z - min.z), cell = size / (GRID - 2), H = Math.max(0.5, max.y - min.y);
+  const vox = new Uint8Array(GRID ** 3), at = (x, y, z) => { const i = ((x - min.x) / cell + 1) | 0, j = ((y - min.y) / cell + 1) | 0, k = ((z - min.z) / cell + 1) | 0; return i < 0 || j < 0 || k < 0 || i >= GRID || j >= GRID || k >= GRID ? -1 : (i * GRID + j) * GRID + k; };
+  // כל משולש נדגם בצפיפות של חצי תא
+  for (let t = 0; t < n; t += 3) {
+    const a = t * 3, ax = pos[a], ay = pos[a + 1], az = pos[a + 2], ux = pos[a + 3] - ax, uy = pos[a + 4] - ay, uz = pos[a + 5] - az, vx = pos[a + 6] - ax, vy = pos[a + 7] - ay, vz = pos[a + 8] - az;
+    const m = Math.min(24, Math.ceil(Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz)) / (cell * 0.6)));
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const p = i / m, q = j / m, o = at(ax + ux * p + vx * q, ay + uy * p + vy * q, az + uz * p + vz * q); if (o >= 0) vox[o] = 1; }
+  }
+  const DIR = [[1, 0.6, 0], [-1, 0.6, 0], [0, 0.6, 1], [0, 0.6, -1], [0, 1, 0], [0.7, 0, 0.7], [-0.7, 0, -0.7], [0.7, 0, -0.7], [-0.7, 0, 0.7]];
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = i * 3, x = pos[k], y = pos[k + 1], z = pos[k + 2], nx = nor[k], ny = nor[k + 1], nz = nor[k + 2];
+    const key = `${(x * 50) | 0},${(y * 50) | 0},${(z * 50) | 0},${Math.round(nx * 2)},${Math.round(ny * 2)},${Math.round(nz * 2)}`;
+    let ao = seen.get(key);
+    if (ao === undefined) {
+      let block = 0, sum = 0;
+      for (const [dx, dy, dz] of DIR) {
+        const w = dx * nx + dy * ny + dz * nz + 0.25;
+        if (w <= 0) continue;
+        sum += w;
+        for (let s = 1.6; s < 6; s += 1.4) { const o = at(x + nx * cell * 1.3 + dx * cell * s, y + ny * cell * 1.3 + dy * cell * s, z + nz * cell * 1.3 + dz * cell * s); if (o >= 0 && vox[o]) { block += w * (1.15 - s / 7); break; } }
+      }
+      ao = sum ? Math.min(1, block / sum) : 0;
+      seen.set(key, ao);
+    }
+    const up = Math.min(1, Math.max(0, (y - min.y) / H)), foot = Math.exp(-Math.max(0, y - min.y) * 3.2 / Math.min(1.6, H));
+    const v = (0.95 + 0.2 * up) * (1 - 0.5 * ao) * (1 - 0.24 * foot), warm = 0.055 * (up - 0.45) - 0.09 * ao;
+    col[k] *= v * (1 + warm); col[k + 1] *= v; col[k + 2] *= v * (1 - warm * 1.2);
+  }
+}
+/** צבעי הבסיס פחות רוויים בקצה, וכל חלק מקבל גוון מעט שונה — כדי שקיר לא ייראה כמו פלסטיק אחד */
+const _hsl = {};
+function tone(c, i) {
+  c.getHSL(_hsl);
+  const r = Math.sin(i * 127.1 + 3.7) * 43758.5453, j = r - Math.floor(r) - 0.5;
+  return c.setHSL(_hsl.h + j * 0.012, Math.min(_hsl.s, 0.82) * (_hsl.s > 0.6 && _hsl.l > 0.4 ? 0.86 : 0.95), Math.min(0.9, _hsl.l * (1 + j * 0.13)));
+}
 function prismGeo() {
   const s = new THREE.Shape(); s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0);
   const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -0.5); return g;
 }
 
 class Builder {
-  constructor() { this.solid = []; this.glow = []; }
+  /** fine — פינות שבורות: רק למה שעומד על האי עצמו (באופק ובמפה לא רואים אותן) */
+  constructor(fine = false) { this.solid = []; this.glow = []; this.fine = fine; }
   add(geo, color, pos = [0, 0, 0], rot = [0, 0, 0], sc = [1, 1, 1], glow = false) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.applyMatrix4(_m.compose(_p.set(pos[0], pos[1], pos[2]), _q.setFromEuler(_e.set(rot[0], rot[1], rot[2])), _s.set(sc[0], sc[1], sc[2])));
     _c.set(color);
+    if (!glow) tone(_c, this.solid.length);
     const n = g.attributes.position.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = _c.r; a[i * 3 + 1] = _c.g; a[i * 3 + 2] = _c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3));
     (glow ? this.glow : this.solid).push(g);
     return this;
   }
-  box(w, h, d, c, pos, rot, glow) { return this.add(UNIT.box, c, pos, rot, [w, h, d], glow); }
+  box(w, h, d, c, pos, rot, glow) {
+    const m = Math.min(w, h, d);
+    if (this.fine && !glow && m > 0.07) return this.add(chamferBox(w, h, d, Math.min(0.07, m * 0.16)), c, pos, rot);
+    return this.add(UNIT.box, c, pos, rot, [w, h, d], glow);
+  }
   cyl(rt, rb, h, c, pos, seg = 10, rot, glow) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), c, pos, rot, undefined, glow); }
   cone(r, h, c, pos, seg = 10, rot, glow) { return this.add(new THREE.ConeGeometry(r, h, seg), c, pos, rot, undefined, glow); }
   sph(r, c, pos, sc = [1, 1, 1], seg = 10, glow) { return this.add(new THREE.SphereGeometry(r, seg, Math.max(5, seg * 0.6 | 0)), c, pos, undefined, sc, glow); }
@@ -63,6 +137,7 @@ class Builder {
   build() {
     const solid = this.solid.length ? mergeGeometries(this.solid, false) : null;
     const glow = this.glow.length ? mergeGeometries(this.glow, false) : null;
+    if (solid && !this.flat) paintShade(solid);
     return { solid, glow };
   }
 }
@@ -882,17 +957,18 @@ export { Builder, C as MON_COLORS };
 // ---------- מטמון וחומרים משותפים ----------
 const cache = new Map();
 /** הגאומטריה של מונומנט (מוצק + זוהר), נבנית פעם אחת */
-export function monumentGeometry(type) {
-  if (!cache.has(type)) { const b = new Builder(); (M[type] || M.fireRing)(b); cache.set(type, b.build()); }
-  return cache.get(type);
+export function monumentGeometry(type, fine = false) {
+  const key = fine ? `${type}+` : type;
+  if (!cache.has(key)) { const b = new Builder(fine); (M[type] || M.fireRing)(b); cache.set(key, b.build()); }
+  return cache.get(key);
 }
-export const MONUMENT_SOLID = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72, metalness: 0.06 });
+export const MONUMENT_SOLID = matte({ vertexColors: true, flatShading: true });
 export const MONUMENT_GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /** אובייקט מונומנט מוכן להצבה */
 export function makeMonument(type, scale = 1) {
   const g = new THREE.Group();
-  const { solid, glow } = monumentGeometry(type);
+  const { solid, glow } = monumentGeometry(type, true);
   if (solid) { const m = new THREE.Mesh(solid, MONUMENT_SOLID); m.castShadow = true; m.receiveShadow = true; g.add(m); }
   if (glow) g.add(new THREE.Mesh(glow, MONUMENT_GLOW));
   g.scale.setScalar(scale);

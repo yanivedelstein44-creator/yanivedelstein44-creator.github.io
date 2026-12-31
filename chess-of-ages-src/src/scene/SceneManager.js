@@ -7,9 +7,11 @@ import { ParticleSystem } from './Particles.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { grassTex, stoneTex, glowTexture, mesh, G, rand, TAU } from './kit.js';
+import { stoneTex, drawnTexture, mesh, rand, TAU } from './kit.js';
 import { Sea, SEA_Y } from './Sea.js';
-import { SKY_ORDER } from './Water.js';
+import { SKY_ORDER, skyNoise, untonemap } from './Water.js';
+import { Ground } from './Ground.js';
+import { AMBIENT, LAYER, layer, matte, opaqueSort } from './Surfaces.js';
 
 const V3 = THREE.Vector3;
 /** זווית מבט המשחק (מעלות מהאנך). 55 = לוח גדול יותר; 60 = יותר אדריכלות בחלק העליון */
@@ -24,11 +26,8 @@ const SKY_FRAG = `
 uniform vec3 uTop, uMid, uHorizon, uBottom, uSunGlow, uSunDir;
 uniform float uStars, uNebula, uTime;
 varying vec3 vDir;
+uniform sampler2D uNoise;
 float hash3(vec3 p){ p = fract(p*0.3183099+vec3(0.1,0.2,0.3)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float noise3(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
-  return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm3(vec3 p){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*noise3(p); p*=2.03; a*=0.5; } return s; }
 void main(){
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -38,8 +37,10 @@ void main(){
   float sd = max(dot(d, normalize(uSunDir)), 0.0);
   col += uSunGlow * (pow(sd, 90.0) * 1.4 + pow(sd, 9.0) * 0.32);
   if (uNebula > 0.0) {
-    float n = fbm3(d * 2.6 + vec3(uTime * 0.004));
-    float m = fbm3(d * 5.0 - vec3(3.1));
+    // ערפילית מרעש אפוי: שתי דגימות במקום שמונה שכבות רעש מחושבות
+    vec2 q = d.xz / (1.15 + max(h, -0.4));
+    vec4 c1 = texture2D(uNoise, q * 0.34 + uTime * 0.0008), c2 = texture2D(uNoise, q.yx * 0.83 - 0.31);
+    float n = c1.r * 0.72 + c2.r * 0.28, m = c2.r * 0.6 + c1.a * 0.4;
     col += uNebula * (vec3(0.45, 0.08, 0.65) * smoothstep(0.45, 0.9, n) + vec3(0.08, 0.25, 0.75) * smoothstep(0.55, 0.95, m) * 0.8) * smoothstep(-0.25, 0.4, h);
   }
   if (uStars > 0.0) {
@@ -53,6 +54,21 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+/** ענן מצויר: עיגולים חופפים מעל בסיס ישר, עם צל קריר בתחתית */
+function cloudTexture() {
+  return drawnTexture('cloudPainted', 256, (x, w, h) => {
+    const puffs = [[42, 84, 20], [70, 70, 30], [104, 52, 40], [146, 58, 38], [182, 72, 29], [212, 86, 19], [126, 78, 34], [88, 86, 24], [166, 88, 24]];
+    for (const [cx, cy, r] of puffs) { const g = x.createRadialGradient(cx - r * 0.25, cy - r * 0.4, r * 0.1, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.72, 'rgba(247,249,253,0.96)'); g.addColorStop(1, 'rgba(240,244,251,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }
+    x.globalCompositeOperation = 'source-atop';
+    const s = x.createLinearGradient(0, 40, 0, 110); s.addColorStop(0.35, 'rgba(172,190,220,0)'); s.addColorStop(1, 'rgba(160,180,214,0.75)'); x.fillStyle = s; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'destination-out';
+    const e = x.createLinearGradient(0, 88, 0, 110); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = e; x.fillRect(0, 88, w, h);
+  }, { h: 128 });
+}
+
+/** ACES מוחק כמחצית מהרוויה ליד האופק. הצבע מתוקן מראש, כך שהשמיים יוצאים למסך בצבע שנבחר בפלטה */
+function vivid(hex, exposure, k = 0.8) { const c = new THREE.Color(hex); return c.lerp(untonemap(c, exposure), k); }
+
 export class SceneManager {
   constructor(canvas, { getSafeArea } = {}) {
     this.canvas = canvas;
@@ -65,6 +81,8 @@ export class SceneManager {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.93; // פחות "שרוף" על לבן (ביקורת הסקיל)
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    this.renderer.setOpaqueSort(opaqueSort);
 
     this.scene = new THREE.Scene();
     this.world = new THREE.Group();
@@ -117,7 +135,7 @@ export class SceneManager {
       uTop: { value: new THREE.Color(0x1d1838) }, uMid: { value: new THREE.Color(0x7a4766) },
       uHorizon: { value: new THREE.Color(0xf4a259) }, uBottom: { value: new THREE.Color(0x3b2418) },
       uSunGlow: { value: new THREE.Color(0xffb36b) }, uSunDir: { value: new V3(-0.5, 0.2, -0.8) },
-      uStars: { value: 0.3 }, uNebula: { value: 0 }, uTime: { value: 0 },
+      uStars: { value: 0.3 }, uNebula: { value: 0 }, uTime: { value: 0 }, uNoise: { value: skyNoise() },
     };
     const mat = new THREE.ShaderMaterial({ uniforms: this.skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), mat);
@@ -170,8 +188,9 @@ export class SceneManager {
   // ---------- האי שעל הים ----------
   buildIsland() {
     const island = new THREE.Group();
-    this.groundMat = new THREE.MeshStandardMaterial({ map: grassTex(), color: 0x5d8a3a, roughness: 0.95 });
-    const top = mesh(new THREE.CircleGeometry(27, 72), this.groundMat, { rot: [-Math.PI / 2, 0, 0], receive: true });
+    this.ground = new Ground();
+    this.groundMat = matte({ map: Ground.turf(), color: 0x5d8a3a }); // איונים ושפת האי
+    const top = layer(mesh(new THREE.CircleGeometry(27, 72), this.ground.material, { rot: [-Math.PI / 2, 0, 0], receive: true }), LAYER.GROUND);
     island.add(top);
 
     // צלע סלעית מתחת לאי
@@ -194,17 +213,17 @@ export class SceneManager {
       }
     }
     lathe.computeVertexNormals();
-    this.rockMat = new THREE.MeshStandardMaterial({ map: stoneTex('islandRock', 0x6a5848, 0x2e241c, { freq: 4, seed: 30 }), roughness: 1 });
+    this.rockMat = matte({ map: stoneTex('islandRock', 0x6a5848, 0x2e241c, { freq: 4, seed: 30 }) });
     this.rockMat.map.repeat.set(6, 3);
-    const rock = mesh(lathe, this.rockMat, { receive: true });
+    const rock = layer(mesh(lathe, this.rockMat, { receive: true }), LAYER.GROUND);
     island.add(rock);
 
     // דשא על השפה
-    const rim = mesh(new THREE.TorusGeometry(27, 0.45, 6, 96), this.groundMat, { rot: [Math.PI / 2, 0, 0], pos: [0, -0.25, 0] });
+    const rim = layer(mesh(new THREE.TorusGeometry(27, 0.45, 6, 96), this.groundMat, { rot: [Math.PI / 2, 0, 0], pos: [0, -0.25, 0] }), LAYER.GROUND);
     island.add(rim);
     // הים מסביב (במקום שמיים מתחת לאי) + חוף שמשתפל אל המים
     this.sea = new Sea(this.world);
-    const beach = this.sea.beach();
+    const beach = layer(this.sea.beach(), LAYER.GROUND);
     island.add(beach);
     this.world.add(island);
     this.island = island;
@@ -213,7 +232,7 @@ export class SceneManager {
 
     // איונים קטנים בים: דשא, חוף חול ועץ או סלע
     this.islets = [];
-    const trunk = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.9 }), leaves = new THREE.MeshStandardMaterial({ color: 0x3f7a30, roughness: 0.85 });
+    const trunk = matte({ color: 0x5a3c22 }), leaves = matte({ color: 0x3f7a30 });
     this.isletLeaves = leaves;
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU + rand(-0.3, 0.3);
@@ -234,14 +253,14 @@ export class SceneManager {
       this.world.add(g);
       this.islets.push(g);
     }
-    // עננים גבוה בשמיים, מעל הים ועד האופק
+    // עננים מצוירים מעל האופק: גוש שטוח מלמטה, מואר מלמעלה
     this.clouds = [];
-    const cloudMat = new THREE.SpriteMaterial({ map: glowTexture('cloud', 'rgba(255,255,255,0.9)'), color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false });
-    for (let i = 0; i < 14; i++) {
+    const cloudMat = new THREE.SpriteMaterial({ map: cloudTexture(), color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+    for (let i = 0; i < 12; i++) {
       const s = new THREE.Sprite(cloudMat);
-      const a = rand(0, TAU), r = rand(95, 230);
-      s.position.set(Math.cos(a) * r, rand(26, 52), Math.sin(a) * r);
-      s.scale.set(rand(40, 70), rand(12, 20), 1);
+      const a = (i / 12) * TAU + rand(-0.25, 0.25), r = rand(250, 330), w = rand(50, 110);
+      s.position.set(Math.cos(a) * r, rand(24, 58), Math.sin(a) * r);
+      s.scale.set(w, w * 0.42, 1);
       s.userData.speed = rand(0.2, 0.6);
       this.world.add(s);
       this.clouds.push(s);
@@ -268,7 +287,14 @@ export class SceneManager {
   }
 
   // ---------- פלטת עידן ----------
-  applyPalette(p, duration = 1.6) {
+  applyPalette(p0, duration = 1.6) {
+    const exposure = p0.exposure * 0.92; // ‎0.92: פחות שרוף על משטחים לבנים
+    // מתכון אחד לכל האיים: שמיים בצבע המלא שלהם, שמש חמה וחזקה, ומילוי חלש וקריר — כדי שיהיה צל
+    const cool = new THREE.Color(0x9db8e6), warm = new THREE.Color(0xffe2b8);
+    const p = { ...p0,
+      skyTop: vivid(p0.skyTop, exposure), skyMid: vivid(p0.skyMid, exposure), skyHorizon: vivid(p0.skyHorizon, exposure), skyBottom: vivid(p0.skyBottom, exposure), fog: vivid(p0.fog, exposure),
+      key: ((k) => k.lerp(k.clone().multiply(warm), 0.6 * k.b))(new THREE.Color(p0.key)), keyIntensity: p0.keyIntensity * 1.18,
+      hemiSky: new THREE.Color(p0.hemiSky).lerp(new THREE.Color(p0.hemiSky).multiply(cool), 0.6), hemiIntensity: p0.hemiIntensity * 0.9, env: p0.env * 0.85 };
     const from = {
       top: this.skyUniforms.uTop.value.clone(), mid: this.skyUniforms.uMid.value.clone(),
       hor: this.skyUniforms.uHorizon.value.clone(), bot: this.skyUniforms.uBottom.value.clone(),
@@ -286,11 +312,13 @@ export class SceneManager {
       kd: new V3(...p.keyDir).normalize().multiplyScalar(30),
     };
     if (p.climate) this.seaClimate = p.climate;
-    const exposure = p.exposure * 0.92; // ‎0.92: פחות שרוף על משטחים לבנים
-    const seaTarget = this.sea.target(this.seaClimate || 'day', p, exposure);
+    const seaTarget = this.sea.target(this.seaClimate || 'day', { ...p0, skyHorizon: p.skyHorizon, skyMid: p.skyMid }, exposure);
     const seaTo = this.sea.blend(seaTarget);
     // האיונים: מתחת למים (קרקעית) אין איונים; עצים מושלגים בים של קרח, חרוכים בים של לבה
     this.islets.forEach((g) => { g.visible = seaTarget.kind !== 'bed'; });
+    // מתחת למים ובחלל אין עננים
+    const sky = !['bed', 'night'].includes(seaTarget.kind);
+    this.clouds.forEach((c) => { c.visible = sky; });
     this.isletLeaves.color.setHex({ ice: 0xe6eef4, lava: 0x3a302c, night: 0x2a4a5a }[seaTarget.kind] ?? 0x3f7a30);
     const s = { t: 0 };
     gsap.killTweensOf(this._paletteTween || {});
@@ -319,7 +347,7 @@ export class SceneManager {
       // (הניגודיות בין הצד המואר לצד המוצל עולה: אור הסביבה נחלש מעט)
       this.scene.environmentIntensity = from.env + (p.env - from.env) * t;
       this.groundMat.color.lerpColors(from.ground, to.ground, t);
-      this.cloudMat.color.copy(this.fog.color).lerp(new THREE.Color(0xffffff), 0.55);
+      this.cloudMat.color.copy(this.skyUniforms.uHorizon.value).multiplyScalar(2.2); // מעט מעל בהירות האופק, באותו גוון
       this._lightBase = { k: this.key.intensity, h: this.hemi.intensity, e: this.scene.environmentIntensity, p: this.key.position.clone() };
       this.applyShadowContrast();
     };
@@ -852,6 +880,7 @@ export class SceneManager {
     this.key.intensity = b.k * (on ? 1.2 : 1);
     this.hemi.intensity = b.h * (on ? 0.62 : 1);
     this.scene.environmentIntensity = b.e * (on ? 0.6 : 1);
+    AMBIENT.value.setRGB(0.92, 0.97, 1.08).multiplyScalar(this.scene.environmentIntensity * 1.9);
     // שמש מעט נמוכה יותר: צללים ארוכים יותר שיוצאים מאחורי המבנים והכלים ונראים מהמצלמה
     if (on) this.key.position.set(b.p.x * 1.2, b.p.y * 0.75, b.p.z * 1.2); else this.key.position.copy(b.p);
   }
@@ -901,6 +930,7 @@ export class SceneManager {
     this.clockLast = now;
     this.time += dt;
     this.skyUniforms.uTime.value = this.time;
+    this.ground.update(this.time);
     for (const s of this.pointPool) {
       if (!s.owner) continue;
       const f = s.flicker;

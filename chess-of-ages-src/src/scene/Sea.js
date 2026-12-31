@@ -7,6 +7,7 @@
  * בזמן משחק האי מכסה את כל המסך והים לא עולה כלום: יש בו חור מתחת לאי, והוא מצויר אחרי היבשה.
  */
 import * as THREE from 'three';
+import { matte } from './Surfaces.js';
 import { ShoreMap, SHORE_REACH, SEA_ORDER, waterMaterial, waterUniforms, waterProgram, setWaterLow, flowWater, ringGrid, displayColor, tonemapped } from './Water.js';
 
 /** גובה פני הים (פני האי ב-0) */
@@ -71,8 +72,8 @@ export class Sea {
     this.mats = new Map(); // תוכנית ציור אחת לכל סוג ים, נבנית כשמגיעים אליו
     this.low = false;
     this.kind = 'water';
-    this.sandMat = new THREE.MeshStandardMaterial({ color: LOOK.water.sand, roughness: 0.95 });
-    this.beachMat = new THREE.MeshStandardMaterial({ color: LOOK.water.sand, roughness: 0.95, vertexColors: true });
+    this.sandMat = matte({ color: LOOK.water.sand });
+    this.beachMat = matte({ color: LOOK.water.sand, vertexColors: true });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.material('water'));
     this.mesh.position.y = SEA_Y;
     this.mesh.renderOrder = SEA_ORDER;

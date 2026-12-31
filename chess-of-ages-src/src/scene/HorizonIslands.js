@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Builder, monumentGeometry, MONUMENT_SOLID, MONUMENT_GLOW } from './Monuments.js';
+import { Builder, monumentGeometry, MONUMENT_GLOW } from './Monuments.js';
+import { matte } from './Surfaces.js';
 import { eraOf, GROUND } from '../config/IslandEras.js';
 import { SEA_Y, beachColor } from './Sea.js';
 
@@ -13,10 +14,12 @@ const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
 
 function fogScaled(mat, k) {
-  mat.onBeforeCompile = (sh) => {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', `#ifdef USE_FOG\n\tvFogDepth = - mvPosition.z * ${k.toFixed(3)};\n#endif`);
   };
-  mat.customProgramCacheKey = () => `horizon-fog-${k}`;
+  mat.customProgramCacheKey = () => `horizon-fog-${k}-${mat.type}`;
   return mat;
 }
 
@@ -31,8 +34,8 @@ export class HorizonIslands {
     this.group = new THREE.Group();
     this.group.name = 'horizon-islands';
     sm.world.add(this.group);
-    this.matTerrain = fogScaled(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0.6);
-    this.matSolid = fogScaled(MONUMENT_SOLID.clone(), 0.6);
+    this.matTerrain = fogScaled(matte({ vertexColors: true, flatShading: true }), 0.6);
+    this.matSolid = this.matTerrain;
     this.matGlow = fogScaled(MONUMENT_GLOW.clone(), 0.6);
     this.meshes = [];
     this.key = '';

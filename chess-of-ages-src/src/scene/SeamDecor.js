@@ -3,20 +3,22 @@
  * כדי לשבור את המשטח השטוח וליצור עומק טבעי. הכול InstancedMesh — 2–3 קריאות ציור לכל עידן.
  */
 import * as THREE from 'three';
+import { matte } from './Surfaces.js';
+import { plazaEdge } from './Ground.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-// לפי עידן: צורת התפר + צבעי סלע / חלוק / דשא (null = בלי דשא). glow = חלוקים זוהרים
+// לפי עידן: צבעי סלע / חלוק / דשא (null = בלי דשא). glow = חלוקים זוהרים
 const CFG = {
-  1: { rings: [[0, 0, 10], [0, -11.5, 4.5]], rock: 0x857a6a, pebble: 0x9c8e78, grass: 0x5f8a32 },
-  2: { half: 12.5, rock: 0xa59c8a, pebble: 0xb4aa95, grass: 0x6f9a3a, calm: true }, // סלעים בגוון אבן חם ולא לבן: על הדשא לבן נראה כמו שלג/רעש
-  3: { half: 12.5, rock: 0x77746c, pebble: 0x8c877c, grass: 0x4f7a2f },
-  4: { half: 12.5, rock: 0x6a5a4a, pebble: 0x574839, grass: 0x6a7a3a },
-  5: { half: 12.5, rock: 0x2a3446, pebble: 0x33e0ff, grass: null, glow: true },
-  6: { half: 12.5, rock: 0x7a7a72, pebble: 0xbdb5a5, grass: 0x4a7a3a },
-  7: { half: 12.5, rock: 0xc49c66, pebble: 0xd8b880, grass: 0x8a9a4a, sparse: true },
-  8: { half: 12.5, rock: 0x6a7480, pebble: 0xeef4fa, grass: 0xa8b4a6 },
-  9: { half: 12.5, rock: 0x3a6a6a, pebble: 0xf2e6d8, grass: 0x2a9a8a },
-  10: { half: 12.5, rock: 0x3a2a6a, pebble: 0xe8dcff, grass: null, glow: true },
+  1: { rock: 0x857a6a, pebble: 0x9c8e78, grass: 0x5f8a32 },
+  2: { rock: 0xa59c8a, pebble: 0xb4aa95, grass: 0x6f9a3a, calm: true }, // סלעים בגוון אבן חם ולא לבן: על הדשא לבן נראה כמו שלג/רעש
+  3: { rock: 0x77746c, pebble: 0x8c877c, grass: 0x4f7a2f },
+  4: { rock: 0x6a5a4a, pebble: 0x574839, grass: 0x6a7a3a },
+  5: { rock: 0x2a3446, pebble: 0x33e0ff, grass: null, glow: true },
+  6: { rock: 0x7a7a72, pebble: 0xbdb5a5, grass: 0x4a7a3a },
+  7: { rock: 0xc49c66, pebble: 0xd8b880, grass: 0x8a9a4a, sparse: true },
+  8: { rock: 0x6a7480, pebble: 0xeef4fa, grass: 0xa8b4a6 },
+  9: { rock: 0x3a6a6a, pebble: 0xf2e6d8, grass: 0x2a9a8a },
+  10: { rock: 0x3a2a6a, pebble: 0xe8dcff, grass: null, glow: true },
 };
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -41,27 +43,24 @@ function buildGeos() {
   geos = { rock, pebble, tuft: mergeGeometries(blades, false) };
 }
 
-/** נקודות לאורך התפר: [x, z, זווית] */
-function seamPoints(cfg, count, r, spread) {
+/** קבוצות מחוץ לקצה הרחבה, סביב נקודות עוגן — ולא פיזור אחיד לאורך כל השפה. השביל (מלפנים ומאחור) נשאר פנוי */
+function anchors(eraId, n, r) {
+  const out = [];
+  for (let i = 0; out.length < n && i < 200; i++) {
+    const a = ((out.length + 0.15 + r() * 0.7) / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    let R = 8; while (plazaEdge(eraId, c * R, s * R) < 0.5 + 1.3 * ((i * 37) % 10) / 10) R += 0.15;
+    if (Math.abs(c * R) > 3.4) out.push([c * R, s * R, 0.6 + r() * 0.8]);
+    else out.push([Math.sign(c || 1) * (4 + r() * 2), s * R, 0.5 + r() * 0.4]);
+  }
+  return out;
+}
+/** count נקודות [x, z, זווית], צפופות במרכז הקבוצה ודלילות בשוליה */
+function clustered(eraId, groups, count, r, spread) {
   const pts = [];
-  if (cfg.rings) {
-    const total = cfg.rings.reduce((s, [, , R]) => s + R, 0);
-    for (const [cx, cz, R] of cfg.rings) {
-      const n = Math.round((count * R) / total);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + r() * 0.25;
-        const rr = R + (r() - 0.35) * spread;
-        pts.push([cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, a]);
-      }
-    }
-  } else {
-    const H = cfg.half;
-    for (let i = 0; i < count; i++) {
-      const side = i % 4, tt = (r() * 2 - 1) * H;
-      const off = H + (r() - 0.35) * spread;
-      const [x, z] = side === 0 ? [tt, off] : side === 1 ? [tt, -off] : side === 2 ? [off, tt] : [-off, tt];
-      pts.push([x, z, r() * Math.PI * 2]);
-    }
+  for (let i = 0; pts.length < count && i < count * 6; i++) {
+    const [gx, gz, k] = groups[i % groups.length], a = r() * Math.PI * 2, d = spread * k * Math.pow(r(), 1.4);
+    const x = gx + Math.cos(a) * d * 1.3, z = gz + Math.sin(a) * d;
+    if (plazaEdge(eraId, x, z) > 0.18) pts.push([x, z, a]);
   }
   return pts;
 }
@@ -86,19 +85,16 @@ export function seamDecor(eraId) {
   const r = rng(eraId * 131 + 7);
   const g = new THREE.Group();
   g.name = 'seamDecor';
-  const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, flatShading: true, ...extra });
+  const std = (color, extra = {}) => matte({ color, flatShading: true, ...extra });
   const dens = cfg.sparse ? 0.6 : 1;
-  const rocks = seamPoints(cfg, Math.round(54 * dens), r, 1.0);
+  const groups = anchors(eraId, cfg.sparse ? 8 : 11, r);
+  const rocks = clustered(eraId, groups, Math.round(42 * dens), r, 1.1);
   g.add(instanced(geos.rock, std(cfg.rock), rocks, () => 0.45 + r() * r() * 1.1, (sc) => 0.05 + sc * 0.08, r));
-  const pebbleMat = cfg.glow ? std(cfg.pebble, { emissive: cfg.pebble, emissiveIntensity: 0.9, roughness: 0.4 }) : std(cfg.pebble, { roughness: 0.7 });
-  const pebbles = seamPoints(cfg, Math.round((cfg.calm ? 70 : 120) * dens), r, 1.6);
+  const pebbleMat = cfg.glow ? std(cfg.pebble, { emissive: cfg.pebble, emissiveIntensity: 0.6 }) : std(cfg.pebble);
+  const pebbles = clustered(eraId, groups, Math.round((cfg.calm ? 60 : 90) * dens), r, 1.9);
   g.add(instanced(geos.pebble, pebbleMat, pebbles, () => 0.5 + r() * 0.9, (sc) => 0.035 * sc, r));
   if (cfg.grass) {
-    const tufts = seamPoints(cfg, Math.round(110 * dens), r, 2.0).map(([x, z, a]) => {
-      // הדשא בעיקר בצד החיצוני של התפר
-      const k = cfg.rings ? 1 : 1;
-      return [x * k, z * k, a];
-    });
+    const tufts = clustered(eraId, groups, Math.round(130 * dens), r, 2.6);
     g.add(instanced(geos.tuft, std(cfg.grass, { side: THREE.DoubleSide }), tufts, () => 0.7 + r() * 0.8, () => 0.01, r));
   }
   return g;

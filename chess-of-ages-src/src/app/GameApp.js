@@ -28,7 +28,8 @@ import { ThumbRenderer } from '../scene/ThumbRenderer.js';
 import { WorldMap } from '../scene/WorldMap.js';
 import { Weather, climatePalette } from '../scene/Climate.js';
 import { makeMonument } from '../scene/Monuments.js';
-import { HubMuseum, chunkPreview } from '../scene/HubMuseum.js';
+import { beachColor } from '../scene/Sea.js';
+import { HUB_BASE_R, HubMuseum, chunkPreview } from '../scene/HubMuseum.js';
 import { WhiteFlag } from '../scene/WhiteFlag.js';
 import { HorizonIslands } from '../scene/HorizonIslands.js';
 import { ExpansionStage } from '../scene/ExpansionStage.js';
@@ -95,7 +96,7 @@ export class GameApp {
     this.fx = new FX(this.sm);
     this.board = new ChessBoard3D(this.sm, this.fx);
     this.shock = new Shockwave(this.sm, this.fx);
-    this.kingdom = new KingdomBuilder(this.sm, this.fx, this.board, this.shock);
+    this.kingdom = new KingdomBuilder(this.sm, this.fx, this.board);
     // חיים ברקע: דמויות, כלי טיס, אפקטים וצלילי אווירה לפי העידן המוצג
     this.life = new ArenaLife(this.sm, this.fx, this.sound);
     this.life.extraObstacles = () => (this.atHub && this.museum ? this.museum.obstacleBoxes() : []);
@@ -1392,10 +1393,25 @@ export class GameApp {
       this.sm.world.add(this.islandMonument);
     }
     this.museum?.setActive(id === HUB_ID);
+    this.paintGround(id, era.climate);
     this.syncWhiteFlag(id);
     this.syncFlyingCompanion();
     if (id !== HUB_ID) this.sm.setIslandRadius(27);
     this.horizon?.setAround(id, { count: this.sm.quality?.level === 'low' ? 7 : 12 });
+  }
+
+  /** הקרקע של האי נצבעת פעם אחת בכניסה: רחבה, שבילים, חוף, צל מגע וזוהר של אש (Ground.js) */
+  paintGround(id, climate) {
+    const hub = id === HUB_ID, prem = isPremium(id), K = this.kingdom;
+    const contacts = [[-3, 6.4], [3, 6.3], [3, -6.5], [-3, -6.4]].map(([x, z]) => ({ x, z, w: 0.75, d: 0.75, k: 0.4 }));
+    if (hub) for (const b of this.museum?.blockers || []) contacts.push({ x: b.x, z: b.z, w: b.r * 0.72, d: b.r * 0.72, k: 0.45 });
+    else contacts.push({ x: 0, z: -18.5, w: 3, d: 3, k: 0.42 });
+    if (!hub && !prem) contacts.push(...K.footprints);
+    const paths = hub ? [] : [{ x0: 0, z0: 9, x1: 0, z1: 27, w: 1.7 }, { x0: 0, z0: -9, x1: 0, z1: -20, w: 2.1 }];
+    this.sm.ground.set({
+      floor: prem ? 0 : hub ? 'hub' : K.eraId, radius: hub ? HUB_BASE_R : 27, seed: id, ground: this.sm.groundMat.color.getHex(), sand: beachColor(climate),
+      contacts, paths, glows: hub || prem ? [] : K.glows,
+    });
   }
 
   /**

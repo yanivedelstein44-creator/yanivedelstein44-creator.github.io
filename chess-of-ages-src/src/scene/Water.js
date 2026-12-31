@@ -129,6 +129,9 @@ function cellsTile() {
   });
 }
 
+/** הרעש האפוי של הגלים, גם לערפילית של השמיים (R — כתמים רחבים, A — רעש עדין) */
+export const skyNoise = () => wavesTile();
+
 // ---------- מפת חוף ----------
 /** טווח המרחקים שנשמר במפה (יחידות חוף): מ-UNDER‎- (מתחת ליבשה) ועד RANGE-UNDER בים הפתוח */
 const RANGE = 14, UNDER = 2;
@@ -178,6 +181,15 @@ export function tonemapped(color, exposure) {
   const fit = (x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081);
   _v.set(fit(_v.x), fit(_v.y), fit(_v.z)).applyMatrix3(ACES_OUT);
   return displayColor(new THREE.Color(clamp01(_v.x), clamp01(_v.y), clamp01(_v.z)));
+}
+const ACES_IN_INV = ACES_IN.clone().invert(), ACES_OUT_INV = ACES_OUT.clone().invert();
+/** ההפך מ-tonemapped: איזה צבע ליניארי לשלוח לרנדרר כדי שעל המסך ייצא color */
+export function untonemap(color, exposure) {
+  const top = Math.max(color.r, color.g, color.b, 0.86) / 0.86; // בהיר מדי: מכהים בלי לאבד גוון
+  _v.set(color.r / top, color.g / top, color.b / top).applyMatrix3(ACES_OUT_INV);
+  const inv = (y) => { y = Math.min(0.95, Math.max(0, y)); const a = 1 - 0.983729 * y, b = 0.0245786 - 0.432951 * y, c = -0.000090537 - 0.238081 * y; return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a); };
+  _v.set(inv(_v.x), inv(_v.y), inv(_v.z)).applyMatrix3(ACES_IN_INV).multiplyScalar(0.6 / exposure);
+  return new THREE.Color(Math.max(0, _v.x), Math.max(0, _v.y), Math.max(0, _v.z));
 }
 /** צבע ליניארי → ערכי תצוגה (מה שנכתב למסך) */
 export const displayColor = (color) => new THREE.Color(clamp01(color.r), clamp01(color.g), clamp01(color.b)).convertLinearToSRGB();

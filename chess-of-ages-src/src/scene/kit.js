@@ -277,36 +277,6 @@ export function extrude(shape, depth, bevel = 0.04) {
 }
 
 // ---------- שיידרים קטנים ----------
-/** חיתוך רדיאלי לחומר (לגל ההלם שמחליף רצפות): mode 1=רק בפנים, -1=רק בחוץ, 0=כבוי */
-export function addRadialClip(material) {
-  if (material.userData.clip) return material.userData.clip;
-  const uniforms = { uClipR: { value: 1e5 }, uClipMode: { value: 0 } };
-  material.userData.clip = uniforms;
-  const prev = material.onBeforeCompile;
-  material.onBeforeCompile = (shader, r) => {
-    if (prev) prev(shader, r);
-    shader.uniforms.uClipR = uniforms.uClipR;
-    shader.uniforms.uClipMode = uniforms.uClipMode;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vClipW;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        vec4 cpw = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          cpw = instanceMatrix * cpw;
-        #endif
-        vClipW = (modelMatrix * cpw).xyz;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vClipW;\nuniform float uClipR;\nuniform float uClipMode;')
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        float cd = length(vClipW.xz);
-        if (uClipMode > 0.5 && cd > uClipR) discard;
-        if (uClipMode < -0.5 && cd < uClipR) discard;`);
-  };
-  material.customProgramCacheKey = () => `clip-${material.uuid}`;
-  material.needsUpdate = true;
-  return uniforms;
-}
-
 /** זוהר שוליים (Fresnel) — לכלי אנרגיה/קריסטל */
 export function addRim(material, color = 0x66ffff, power = 2.2, strength = 1.2) {
   const uniforms = { uRimColor: { value: new THREE.Color(color) }, uRimPower: { value: power }, uRimStrength: { value: strength } };
@@ -321,7 +291,7 @@ export function addRim(material, color = 0x66ffff, power = 2.2, strength = 1.2) 
         float rimF = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), uRimPower);
         totalEmissiveRadiance += uRimColor * rimF * uRimStrength;`);
   };
-  material.customProgramCacheKey = () => `rim-${material.uuid}`;
+  material.customProgramCacheKey = () => 'rim'; // אותו טקסט לכולם; הצבע והעוצמה ביוניפורמים → תוכנית אחת משותפת
   material.needsUpdate = true;
   return material;
 }
