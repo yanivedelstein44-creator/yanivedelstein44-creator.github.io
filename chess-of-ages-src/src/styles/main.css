@@ -992,3 +992,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .icon-btn { position: relative; }
 /* מחוץ לקרב: אתגרים. בקרב: ביטול מהלך במקומם */
 #app:not(.focus) .act-undo, #app.focus .act-challenges, #app.focus .act-center { display: none; }
+.card-actions { flex-wrap: wrap; }
+.btn.puzzle-go { flex: 1 1 100%; background: #e2b04a; color: #1b1405; border-color: transparent; font-weight: 800; }
+.map-quick .q-puzzle { border-color: #d9a83f; color: #ffe2a0; }
+.map-quick .btn { padding-inline: 10px; } .map-quick { gap: 6px; }

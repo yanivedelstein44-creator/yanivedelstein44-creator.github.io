@@ -84,6 +84,7 @@ export class Challenges {
     const p = daily ? this.dailyPuzzle() : PUZZLES[index ?? Math.floor(Math.random() * PUZZLES.length)];
     if (!(await app.confirmLeave())) return;
     if (!app.atHub) await app.travelTo(HUB_ID, { battle: false });
+    else if (app.map.isOpen) app.map.close();
     await app.startIslandBattle({ special: { kind: 'puzzle', fen: p[0], n: p[1], key: p[2], daily, tries: 0 } });
     app.ui.toast(tn(`לבן נותן מט ב-${p[1]}. מצא את המהלך!`, `White mates in ${p[1]}. Find the move!`), { icon: 'puzzle', duration: 4200 });
   }

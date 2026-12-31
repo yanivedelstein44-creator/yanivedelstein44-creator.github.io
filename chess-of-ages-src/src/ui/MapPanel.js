@@ -5,6 +5,7 @@
  */
 import { ruleOf, RULE_BONUS } from '../config/Rules.js';
 import { h, withIcon } from './UI.js';
+import { puzzleGems } from '../app/Challenges.js';
 import { langButton } from './LangButton.js';
 import { t, tn, islandLabel, shortName } from './i18n.js';
 import { icon } from './icons.js';
@@ -31,6 +32,7 @@ export function buildMapUi(app, map) {
   const quick = h('div', { class: 'map-quick' },
     h('button', { class: 'btn small tap', onclick: () => map.select(pr.currentIsland()) }, ...withIcon('pin', t('myIsland'), 16)),
     pr.frontier() ? h('button', { class: 'btn small tap', onclick: () => map.select(pr.frontier()) }, ...withIcon('target', t('nextIsland'), 16)) : null,
+    app.challenges.solvedToday() ? null : h('button', { class: 'btn small tap q-puzzle', onclick: () => map.select(HUB_ID) }, ...withIcon('puzzle', tn('החידה', 'Puzzle'), 16)),
     h('button', { class: 'btn small tap', onclick: () => { map.close(); app.handlers().onAlbum(); } }, ...withIcon('doc', t('album'), 16)));
   const card = h('section', { class: 'island-card glass', hidden: true, 'aria-live': 'polite' });
   const root = h('div', { id: 'map-ui', role: 'dialog', 'aria-label': t('worldMap') }, head, quick, card);
@@ -46,6 +48,8 @@ export function buildMapUi(app, map) {
     if (id === HUB_ID) app.travelTo(id, { battle: false, overview: true });
     else app.travelTo(id);
   };
+  // נגיעה בבועת החידה מעל אי הבית: ישר לחידה היומית
+  map.onPuzzle = () => { app.sound.pop?.(); app.challenges.startPuzzle({ daily: true }); };
   map.onDeselect = () => { card.hidden = true; };
   map.onSelect = (id) => {
     const d = islandDef(id);
@@ -83,6 +87,7 @@ export function buildMapUi(app, map) {
       }
       if (id === HUB_ID) actions.append(h('button', { class: 'btn tap', onclick: () => { map.close(); app.handlers().onFriend(); } }, ...withIcon('users', t('friend'), 18)));
     }
+    if (id === HUB_ID && !app.challenges.solvedToday()) actions.prepend(h('button', { class: 'btn puzzle-go tap', onclick: () => map.onPuzzle() }, ...withIcon('puzzle', tn('פתור את החידה היומית', 'Solve the daily puzzle'), 20), h('span', { class: 'ch-gem' }, icon('gem', { size: 16 }), h('bdi', { dir: 'ltr' }, `+${puzzleGems(app.challenges.streak() + 1)}`))));
     const note = pirates && !piratesNow ? h('div', { class: 'muted small' }, t('piratesReturn').replace('{t}', fmtDur(pr.pirateReturnIn(id)))) : null;
     card.replaceChildren(...[
       h('div', { class: 'card-top' },

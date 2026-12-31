@@ -68,6 +68,7 @@ function inDir(id) { const d = isPremium(id) ? islandPos(id).setY(0) : islandPos
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 /** הילה רכה על המים סביב אי נבחר: קו דק ובהיר שדועך החוצה ופנימה */
+const BUBBLE_Y = 3.1; // מעל מגדלי הטירה באי הבית
 let halo = null;
 function haloTexture() {
   if (halo) return halo;
@@ -552,6 +553,32 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.selRing.rotation.x = -Math.PI / 2; this.selRing.renderOrder = 3;
     this.selRing.visible = false;
     this.scene.add(this.selRing);
+    this.buildPuzzleBubble();
+  }
+
+  /** בועה מעל אי הבית: יש חידה יומית שעוד לא נפתרה. ציור אחד (sprite), לחיץ */
+  buildPuzzleBubble() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 288; const x = c.getContext('2d');
+    const P = (f) => { x.beginPath(); f(); x.closePath(); };
+    const body = () => P(() => { x.arc(128, 122, 108, Math.PI * 0.62, Math.PI * 2.38); x.lineTo(128, 278); });
+    x.lineJoin = 'round'; x.shadowColor = 'rgba(8,20,40,0.45)'; x.shadowBlur = 14; x.shadowOffsetY = 5;
+    const g = x.createLinearGradient(0, 14, 0, 250); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f3e6c6'); x.fillStyle = g; body(); x.fill();
+    x.shadowColor = 'transparent'; x.lineWidth = 11; x.strokeStyle = '#d9a83f'; body(); x.stroke();
+    // חתיכת פאזל: בליטה למעלה ובימין, מגרעת למטה ובשמאל
+    x.save(); x.translate(120, 132); x.fillStyle = '#6d4bc4'; x.strokeStyle = '#3f2a80'; x.lineWidth = 7; const a = 44, r = 17;
+    P(() => { x.moveTo(-a, -a); x.lineTo(-12, -a); x.arc(0, -a - 12, r, Math.PI * 0.75, Math.PI * 0.25); x.lineTo(a, -a); x.lineTo(a, -12); x.arc(a + 12, 0, r, Math.PI * 1.25, Math.PI * 0.75); x.lineTo(a, a);
+      x.lineTo(12, a); x.arc(0, a - 10, r, Math.PI * 0.3, Math.PI * 0.7, true); x.lineTo(-a, a); x.lineTo(-a, 12); x.arc(-a + 10, 0, r, Math.PI * 0.8, Math.PI * 1.2, true); });
+    x.fill(); x.stroke(); x.globalAlpha = 0.35; x.fillStyle = '#fff'; x.fillRect(-a + 9, -a + 8, 34, 7); x.restore();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = this.puzzleBubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+    sp.center.set(0.5, 0); sp.renderOrder = 9; sp.visible = false; sp.userData.puzzle = true; this.scene.add(sp);
+  }
+  updatePuzzleBubble(tt) {
+    const sp = this.puzzleBubble; if (!sp.visible) return;
+    const p = this.positions[HUB_ID], k = Math.min(1, Math.max(0, (tt - 0.5) / 0.45)), pop = k < 1 ? k * (1 + 0.5 * Math.sin(k * Math.PI)) : 1; // קופצת פנימה פעם אחת
+    // שומרת על גודל קריא גם כשהמפה רחוקה
+    const s = pop * Math.max(1.5, this.camera.position.distanceTo(p) * 0.105) * (1 + Math.max(0, Math.sin(tt * 2.2)) * 0.05);
+    sp.position.set(p.x, BUBBLE_Y + Math.sin(tt * 2.2) * 0.1, p.z); sp.scale.set(s, s * 1.125, 1);
   }
 
   /** תווית מספר האי. אי שניצחת: ירוקה עם וי — כדי שיהיה ברור מה כבר נכבש ומה עוד לא */
@@ -785,6 +812,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.auraWall.count = 0; this.auraRing.count = 0;
     this.auraCrown.count = this.auraIds.length;
     this.updateAuras(0, this.time || 0);
+    this.puzzleBubble.visible = !this.flight && !this.filmMode && !!this.app.challenges && !this.app.challenges.solvedToday();
     // בטיסה ובסרטי הקולנוע: בלי מספרי איים ובלי טבעת "האי הבא"
     if (this.flight || this.filmMode) { this.labels?.forEach((l) => { l.visible = false; }); this.nextRing.visible = false; }
   }
@@ -956,7 +984,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const pulse = 0.5 + 0.5 * Math.sin(tt * 4);
     this.nextRing.scale.setScalar(1 + pulse * 0.08);
     this.nextRing.material.opacity = 0.5 + pulse * 0.45;
-    this.updateAuras(dt, tt);
+    this.updateAuras(dt, tt); this.updatePuzzleBubble(tt);
     if (this.selRing.visible) this.selRing.rotation.z += dt * 0.8;
     this.hubFlag.rotation.y = Math.sin(tt * 2.4) * 0.25;
     // שלטים: מלאים מקרוב, נעלמים מרחוק (שם הם קטנים מכדי לקרוא)
@@ -1060,6 +1088,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
           const now = performance.now(), lt = this.lastTap;
           if (lt && now - lt.t < 420 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 45) { this.lastTap = null; this.onEnter?.(lt.id); }
           else {
+            if (this.puzzleBubble.visible && this.ray(e.clientX, e.clientY).intersectObject(this.puzzleBubble, false).length) { this.lastTap = null; start = null; this.dragging = false; this.onPuzzle?.(); return; }
             const id = this.pickIsland(e.clientX, e.clientY);
             if (id) { this.select(id); this.lastTap = { id, t: now, x: e.clientX, y: e.clientY }; } else { this.lastTap = null; this.deselect(); }
           }
@@ -1169,7 +1198,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
     const len = curve.getLength();
     this.selRing.visible = false;
-    this.nextRing.visible = false;
+    this.nextRing.visible = false; this.puzzleBubble.visible = false;
     this.labels.forEach((l) => { l.visible = false; });
     this.worldSigns?.forEach((w) => { w.visible = false; });
     if (this.goldSign) this.goldSign.visible = false;
