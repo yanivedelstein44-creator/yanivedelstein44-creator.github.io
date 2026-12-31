@@ -1,0 +1,14 @@
+{
+  "name": "Chess of Ages Test",
+  "version": "1.6.23-test.1",
+  "test": 1,
+  "src": "209632a27510d5277393b5ca5ce19dc8f10c9428",
+  "build": "1.6.23-test.1-1798724156002",
+  "buildTime": 1798724156002,
+  "date": "2026-12-31T13:35:56.002Z",
+  "minNative": "1.1.1",
+  "bundle": "update/bundle-1.6.23-test.1-1798724156002.zip",
+  "checksum": "cbb23408d2a24905f30cc1c0d3310a2457f4a3c8f1113d1f0d7bf9b69029d68e",
+  "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
+  "notes": "גרסת הטסט הראשונה, עם ערוץ עדכונים משלה | First test version, with its own update channel"
+}
