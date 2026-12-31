@@ -101,11 +101,12 @@ export class Sea {
 
   /** חוף שמשתפל מתחת למים סביב אי בגודל 27 (מתווסף לקבוצת האי, כך שהוא גדל ומתכווץ איתה): חול יבש למעלה, רטוב ליד המים */
   beach() {
-    const rows = [[-1.55, 0.02, 1], [-0.55, -0.2, 0.97], [0, -0.42, 0.72], [1, -0.8, 0.6], [2.4, -1.4, 0.5]]; // [מרחק מקו המים, גובה, בהירות]
+    const rows = [[-1.55, 0.02, 1.02], [-0.8, -0.11, 0.98], [-0.34, -0.27, 0.8], [0, -0.42, 0.7], [1, -0.8, 0.6], [2.4, -1.4, 0.5]]; // [מרחק מקו המים, גובה, בהירות]
     const seg = 120, pos = [], col = [], idx = [];
     for (const [off, y, k] of rows) for (let i = 0; i < seg; i++) {
       const a = (i / seg) * TAU, r = off < 0 ? Math.max(27.1, coast(a) + off * (coast(a) - 27.1) / 1.55) : coast(a) + off;
-      pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(k, k, k);
+      const m = k * (1 + 0.035 * Math.sin(a * 13 + off * 4) + 0.025 * Math.sin(a * 29 - off * 3)); // כתמים עדינים לאורך החול
+      pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(m, m, m);
     }
     for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < seg; i++) {
       const a = j * seg + i, b = j * seg + ((i + 1) % seg);
