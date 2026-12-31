@@ -17,7 +17,6 @@ export const SKY_ORDER = 100;
 const TILE = 256;
 const TAU = Math.PI * 2;
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const wrap = (i, n) => ((i % n) + n) % n;
 
 // ---------- הטקסטורות האפויות ----------
@@ -193,6 +192,9 @@ attribute vec4 tint;
 #endif
 varying vec4 vUv, vCol;
 varying vec2 vShore, vSun;
+#ifdef LOW
+varying float vSwell;
+#endif
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec2 p = w.xz;
@@ -206,7 +208,11 @@ void main() {
 #ifdef TINT
   c = mix(c, tint.rgb, tint.a);
 #endif
-  c *= 1.0 + 0.07 * sin(p.x * uLayerB.x * 1.3 + 2.0 * sin(p.y * uLayerB.x)) * sin(p.y * uLayerB.x * 1.1 + 1.3);
+  float swell = sin(p.x * uLayerB.x * 1.3 + 2.0 * sin(p.y * uLayerB.x)) * sin(p.y * uLayerB.x * 1.1 + 1.3);
+  c *= 1.0 + 0.07 * swell;
+#ifdef LOW
+  vSwell = 0.5 + 0.32 * swell;
+#endif
   float flatness = 1.0 - clamp(v.y, 0.0, 1.0);
   c = mix(c, uSky, uLayerA.w * flatness * flatness * flatness);
   // באופק הים נמס אל צבע השמיים, כולל הזוהר שמתחת לשמש: אותו חישוב של השמיים, על קו האופק (שמש גבוהה כמעט לא מאירה אותו)
@@ -224,9 +230,12 @@ uniform vec3 uShallow, uFoam, uCrest, uGlint;
 uniform vec4 uWave;
 varying vec4 vUv, vCol;
 varying vec2 vShore, vSun;
+#ifdef LOW
+varying float vSwell;
+#endif
 void main() {
 #ifdef LOW
-  vec4 a = texture2D(uTile, vUv.xy), b = a;
+  vec4 a = texture2D(uTile, vUv.xy), b = vec4(vSwell); // במקום הדגימה השנייה: גל רחב מהקודקודים, ששובר את החזרה של הדוגמה
 #else
   vec4 b = texture2D(uTile, vUv.zw);
   #if KIND == 2
@@ -296,9 +305,9 @@ export function waterMaterial(uniforms, { kind = 'water', tint = false, low = fa
   });
 }
 
-/** איכות נמוכה: שכבת גלים אחת במקום שתיים */
+/** איכות נמוכה: דגימה אחת של הטקסטורה במקום שתיים */
 export function setWaterLow(material, low) {
-  if (low === 'LOW' in material.defines) return;
+  if (low === ('LOW' in material.defines)) return;
   if (low) material.defines.LOW = ''; else delete material.defines.LOW;
   material.needsUpdate = true;
 }
