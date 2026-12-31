@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.7.0-test.5",
-  "test": 5,
-  "src": "db89e875eeb4c525579216926e5d386b590646e7",
-  "build": "1.7.0-test.5-1798754448458",
-  "buildTime": 1798754448458,
-  "date": "2026-12-31T22:00:48.458Z",
+  "version": "1.7.0-test.6",
+  "test": 6,
+  "src": "b118196f01c3711e622202d8770eb0edca87dc42",
+  "build": "1.7.0-test.6-1798755914238",
+  "buildTime": 1798755914238,
+  "date": "2026-12-31T22:25:14.238Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-test.5-1798754448458.zip",
-  "checksum": "df958e2ca7f25be9824bc8a952570d8440226f8469da799a4edfab9628205883",
+  "bundle": "update/bundle-1.7.0-test.6-1798755914238.zip",
+  "checksum": "ea69f90a0194c15b59c2d71837a73bc9b73b9000f23dbab2076ba7ae15a95aa8",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "בית ספר לשחמט: אי חדש ליד הבית, 18 שיעורים בחינם | Chess School: a new island next to home with 18 free lessons"
+  "notes": "מתחת לים: מערבולת, חמישה איים וחמישה סוגי שחמט חדשים | Under the sea: a whirlpool, five islands and five new kinds of chess"
 }
