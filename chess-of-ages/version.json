@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.6.23",
-  "build": "1.6.23-1796447295311",
-  "buildTime": 1796447295311,
-  "date": "2026-12-05T05:08:15.311Z",
+  "version": "1.7.0",
+  "build": "1.7.0-1798745674515",
+  "buildTime": 1798745674515,
+  "date": "2026-12-31T19:34:34.515Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.23-1796447295311.zip",
-  "checksum": "66ee4707073ca188cf03b60890ea5b57d3c850aa3456aee2aa5a1843fa5fa9d3",
-  "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk",
-  "notes": "איי הפרימיום מתחילים ברמה נוחה (כמו אי 15) ועולים בהדרגה | Premium islands start at a friendly level (like island 15) and rise gradually"
+  "bundle": "update/bundle-1.7.0-1798745674515.zip",
+  "checksum": "2660f924ca79ab225f847a3042cd527ec0d1f1c4e2ebee0665867b5ca08d7dbd",
+  "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
+  "notes": "מראה חדש לכל המשחק: איים ובניינים, דמויות וחיות, ממשק, מפה ומסך פתיחה. עכשיו אפשר לשחק גם בטלפון שוכב, והמשחק קל יותר לטלפון | A new look for the whole game: islands and buildings, characters and pets, interface, map and loading screen. You can now play in landscape, and the game is lighter on your phone"
 }
