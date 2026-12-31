@@ -9,7 +9,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { APP_VERSION, BUILD_TIME, APK_URL } from '../config/AppConfig.js';
-// UPDATE_BASE: ערוץ העדכונים לפי הגרסה — Play קוראת מ-chess-of-ages-play/, ה-APK מהאתר מ-chess-of-ages/
+// UPDATE_BASE: ערוץ העדכונים לפי הגרסה — Play קוראת מ-chess-of-ages-play/, הטסט מ-chess-of-ages-test/
 import { STORE, PLAY_URL, UPDATE_BASE as UPDATE_URL } from '../config/Store.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

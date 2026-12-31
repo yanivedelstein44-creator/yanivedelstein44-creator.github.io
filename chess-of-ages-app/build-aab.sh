@@ -2,7 +2,7 @@
 # בונה AAB (Android App Bundle) לא חתום של גרסת Google Play — רץ ב-GitHub Actions (chess-of-ages-aab.yml).
 #
 # ההבדלים מ-build-apk.sh (ה-APK שמורידים מהאתר):
-#  • קוד ה-web: בדיוק הגרסה שקודמה לערוץ Play (../chess-of-ages-play, scripts/publish-play.sh), לא הבטא שבאתר.
+#  • קוד ה-web: בדיוק הגרסה שקודמה לערוץ Play (../chess-of-ages-play, scripts/publish-release.sh), לא הבטא שבאתר.
 #  • מזהה חבילה נפרד: com.chessofages.islandrealms (ה-APK מהאתר נשאר com.chessofages.kingdombuilder).
 #  • סימון "CoAStore/play" ב-User-Agent — לפיו src/config/Store.js יודע שזו גרסת Play (בלי הורדת APK,
 #    עדכוני OTA מערוץ Play, קניות רק דרך Google Play Billing).
@@ -30,7 +30,7 @@ ADMOB_APP_ID="${ADMOB_APP_ID:-ca-app-pub-7781980348428898~7022902368}"   # AdMob
 AGE_SIGNALS_VERSION="${AGE_SIGNALS_VERSION:-0.0.6}"   # Play Age Signals — 0.0.6 (נובמבר 2026): getApplicableAgeFeatures + requestAgeSignalsAccess
 [ -f native/AgeSignalsPlugin.java ] || { echo "חסר native/AgeSignalsPlugin.java"; exit 1; }
 
-[ -f "$PLAY_DIR/version.json" ] || { echo "לא נמצא $PLAY_DIR/version.json — קודם מקדמים גרסה ל-Play (scripts/publish-play.sh)"; exit 1; }
+[ -f "$PLAY_DIR/version.json" ] || { echo "לא נמצא $PLAY_DIR/version.json — קודם מקדמים גרסה ל-Play (scripts/publish-release.sh)"; exit 1; }
 rm -rf www out android && mkdir -p www out
 
 # 1) קוד ה-web מחבילת ערוץ Play, אחרי אימות ה-SHA-256 שב-version.json

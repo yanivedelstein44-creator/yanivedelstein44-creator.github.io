@@ -13,7 +13,8 @@
     "cap:add": "npx cap add android",
     "cap:sync": "vite build && npx cap sync android",
     "cap:open": "npx cap open android",
-    "publish:site": "bash scripts/publish-site.sh",
+    "beta": "bash scripts/publish-test.sh",
+    "publish:release": "bash scripts/publish-release.sh",
     "test:ads": "node scripts/test-ads-switch.mjs"
   },
   "palace": {

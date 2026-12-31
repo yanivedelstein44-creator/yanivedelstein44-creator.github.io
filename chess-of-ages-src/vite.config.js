@@ -12,7 +12,10 @@ import { cspPlugin } from './scripts/vite-csp.mjs';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const BUILD_TIME = Date.now();
-const BUILD_ID = `${pkg.version}-${BUILD_TIME}`;
+// טסט (scripts/publish-test.sh): מספר טסט משלו, בלי לגעת בגרסה הרשמית שב-package.json
+const TEST_N = process.env.TEST_NUMBER || '';
+const VERSION = TEST_N ? `${pkg.version}-test.${TEST_N}` : pkg.version;
+const BUILD_ID = `${VERSION}-${BUILD_TIME}`;
 
 function walk(dir, base = dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -30,7 +33,7 @@ function chessOfAgesBuild(env) {
       const pub = (env.VITE_PUBLIC_URL || '').replace(/\/?$/, '/');
       return html
         .replace(/%PUBLIC_URL%/g, env.VITE_PUBLIC_URL ? pub : './')
-        .replace(/%APP_VERSION%/g, pkg.version);
+        .replace(/%APP_VERSION%/g, VERSION);
     },
     closeBundle() {
       if (!outDir || !fs.existsSync(outDir)) return;
@@ -49,8 +52,9 @@ function chessOfAgesBuild(env) {
       // SHA-256 של ה-zip — חובה ב-@capgo/capacitor-updater 8.x (בלעדיו ההורדה נדחית)
       const checksum = crypto.createHash('sha256').update(zipBytes).digest('hex');
       const info = {
-        name: 'Chess of Ages: Island Realms',
-        version: pkg.version,
+        name: TEST_N ? 'Chess of Ages Test' : 'Chess of Ages: Island Realms',
+        version: VERSION,
+        ...(TEST_N ? { test: Number(TEST_N), src: process.env.SRC_TREE || '' } : {}),
         build: BUILD_ID,
         buildTime: BUILD_TIME,
         date: new Date(BUILD_TIME).toISOString(),
@@ -72,7 +76,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: {
-      __APP_VERSION__: JSON.stringify(pkg.version),
+      __APP_VERSION__: JSON.stringify(VERSION),
       __BUILD_ID__: JSON.stringify(BUILD_ID),
       __BUILD_TIME__: JSON.stringify(BUILD_TIME),
     },

@@ -149,17 +149,23 @@ npm run cap:open   # פתיחה ב-Android Studio ← Build APK
 
 - **המשחק באתר:** https://yanivedelstein44-creator.github.io/chess-of-ages/ — מתוך הריפו `yanivedelstein44-creator.github.io`, בתיקייה `chess-of-ages/`.
 - **קוד המקור:** באותו ריפו, בתיקייה `chess-of-ages-src/` (הקוד הזה). המפתח לחתימת APK לא שם.
-- **הורדת ה-APK:** https://yanivedelstein44-creator.github.io/chess-of-ages/download/chess-of-ages.apk
-- **עדכון לכל השחקנים** (אתר + APK, בלי APK חדש):
-  ```bash
-  npm run publish:site -- "" "מה חדש"     # מתוך chess-of-ages-src/ בריפו האתר (או נתיב אחר לריפו במקום "")
-  ```
-  הסקריפט מעלה גרסה, בונה עם כתובת האתר ודוחף. האפליקציה מציגה "יש עדכון חדש!" עם "עדכן עכשיו" / "אחר כך" (אחר כך = מותקן בפתיחה הבאה), ויש גם כפתור "בדוק עדכונים" בהגדרות.
+- **שלוש גרסאות מאותו קוד** (31.12.2026):
+
+  | | טסט | Google Play | ווב |
+  |---|---|---|---|
+  | שם | Chess of Ages Test | Chess of Ages | Chess of Ages |
+  | חבילה | `com.chessofages.kingdombuilder` | `com.chessofages.islandrealms` | דפדפן / PWA |
+  | ערוץ | `chess-of-ages-test/` | `chess-of-ages-play/` | `chess-of-ages/` |
+  | פקודה | `npm run beta` | `npm run publish:release` | `npm run publish:release` |
+
+  - **טסט**, רק כשיניב מבקש: `npm run beta -- "מה חדש"`. המספר (`1.6.23-test.4`) עולה לבד, והגרסה הרשמית לא משתנה.
+  - **רשמית (חנות + ווב יחד)**, רק באישור יניב: `npm run publish:release -- "מה חדש"`. נעצר אם הקוד לא זהה למה שפורסם אחרון לטסט.
+  - `NO_PUSH=1` לפני הפקודה בונה ומעתיק בלי לפרסם.
 - **APK חדש** (רק לשינוי נייטיב): עטיפת Capacitor נמצאת בריפו האתר ב-`chess-of-ages-app/` (עותק כאן ב-`android-wrapper/`). שינוי שם מפעיל את `chess-of-ages-apk.yml`, שבונה APK לא חתום לענף `chess-of-ages-apk` יחד עם `apksigner.jar` הרשמי. חותמים במפתח הקבוע:
   ```bash
   java -jar apksigner.jar sign --ks chess-of-ages-release.jks --ks-key-alias chessofages --out chess-of-ages.apk chess-of-ages-unsigned.apk
   ```
-  ומעלים ל-`chess-of-ages/download/chess-of-ages.apk`. **המפתח לא נמצא בריפו** — שמור אותו אצלך; בלעדיו אי אפשר להתקין APK חדש מעל הקיים.
+  ומעלים ל-`chess-of-ages-test/download/chess-of-ages-test.apk`. **המפתח לא נמצא בריפו** — שמור אותו אצלך; בלעדיו אי אפשר להתקין APK חדש מעל הקיים.
 - **שליטה במצלמה:** אצבע אחת מזיזה את הלוח (עם גבולות, כך שהלוח לא בורח מהמסך), צביטה לזום, שתי אצבעות לסיבוב, "מרכז" מחזיר למבט המקורי.
 - **Google Play בעתיד:** צריך קובץ AAB (`./gradlew bundleRelease`), חיבור Google Play Billing ל-`PaymentProvider`, וביטול הורדת ה-APK מתוך האפליקציה בגרסת החנות (עדכוני ה-OTA של קוד ה-web מותרים).
 
