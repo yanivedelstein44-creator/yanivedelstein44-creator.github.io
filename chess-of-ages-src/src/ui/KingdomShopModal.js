@@ -19,6 +19,7 @@ import { PetCompanion3D } from '../scene/PetCompanion3D.js';
 import { FX } from '../scene/Particles.js';
 import { OPEN_TEST } from '../config/OpenTest.js';
 import { HUB_ID, allIslands, islandDef, residentPrice, petColorPrice } from '../config/Islands.js';
+import { SCHOOL_ID } from '../config/HomeIsles.js';
 import { openLegalPage } from './LegalPages.js';
 import { realPrice, realPurchase, productInfo } from './PurchaseUI.js';
 import { watchShopCards } from './A11yCards.js';
@@ -283,7 +284,12 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
       h('p', { style: { margin: 0, fontSize: '13px' } }, t('boostBody')),
       left > 0 ? h('div', { class: 'state on' }, icon('hourglass', { size: 15 }), `${t('boostActive')} · ${t('boostLeft').replace('{t}', `${days}${t('daysShort')} ${hrs}${t('hShort')}`)}`) : null,
       h('div', { class: 'p-foot' }, h('span', { class: 'p-note' }, t('gemsX2')), realBtn(GEM_BOOST, () => realBuy((c) => economy.purchaseBoost(c), () => app.ui.setBoost?.(economy.boostLeftMs()), productInfo(GEM_BOOST.id)), t('boostTitle'))));
-    return [islands, boost];
+    // בית הספר: כיתות 1–4 חינם. האקדמיה מוצגת כ"בקרוב", בלי מחיר ובלי קנייה, עד שיהיו לה שיעורים
+    const academy = h('div', { class: 'card premium academy', role: 'group', 'aria-label': tn('האקדמיה לשחמט', 'Chess Academy') },
+      h('div', { class: 'p-head' }, icon('cap', { size: 40 }), h('h3', {}, tn('האקדמיה לשחמט', 'Chess Academy'))),
+      h('ul', {}, h('li', {}, tn('כיתות 5 עד 9: טקטיקה, תוכניות, סיומים וחישוב, עד רמה תחרותית', 'Classes 5 to 9: tactics, plans, endgames and calculation, up to tournament level')), h('li', {}, tn('ניתוח של המשחקים שלך', 'A look at your own games')), h('li', { class: 'bonus' }, tn('כיתות 1 עד 4 חינם לכולם', 'Classes 1 to 4 are free for everyone'))),
+      h('div', { class: 'p-foot' }, h('span', { class: 'soon' }, tn('בקרוב', 'Coming soon')), h('button', { class: 'btn small tap', onclick: () => { app.ui.closeAll(); app.travelTo(SCHOOL_ID, { overview: true }); } }, ...withIcon('cap', tn('לבית הספר', 'Go to school'), 16))));
+    return [islands, boost, academy];
   }
 
   /** תמונה בכרטיס: תלת-ממד (מרונדר ברקע ונשמר במטמון) או אייקון להילות */

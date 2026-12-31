@@ -979,6 +979,8 @@ Object.assign(M, {
 });
 
 export const MONUMENT_TYPES = Object.keys(M);
+/** מונומנט שמוגדר בקובץ משלו (בית הספר — School.js) */
+export const addMonument = (type, fn) => { M[type] = fn; };
 export { Builder, C as MON_COLORS };
 
 // ---------- מטמון וחומרים משותפים ----------

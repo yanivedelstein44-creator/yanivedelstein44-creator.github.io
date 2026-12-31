@@ -4,6 +4,7 @@
  * לכל אי בוט ייחודי: שם, תואר, דירוג, מראה (עור / שיער / בגד), לבוש מלא וחיית מחמד בגוון משלה.
  * הכול נוצר באופן דטרמיניסטי מתוך מספר האי — כך שכל שחקן רואה את אותם 99 בוטים.
  */
+import { SCHOOL_ID } from './HomeIsles.js';
 import { WEARABLES } from './EconomyConfig.js';
 import { BOT_PET_IDS } from './Pets.js';
 import { eraOf } from './IslandEras.js';
@@ -143,6 +144,14 @@ export const repeatGems = (id) => 10 + Math.round(id * 0.8);
 export const residentPrice = (id) => 120 + id * 4 + (isBoss(id) ? 150 : 0);
 export const petColorPrice = (id) => 90 + id * 3;
 
+/** איי בית (HomeIsles.js): אין בהם בוט לכבוש. ה-bot הוא מי שמקבל את פניך */
+const HOME_DEFS = {
+  [SCHOOL_ID]: {
+    id: SCHOOL_ID, region: 0, eraId: 3, boss: false, home: true, era: { he: 'בית הספר לשחמט', en: 'Chess School', climate: 'day', monument: 'school' }, place: { he: 'בית הספר', en: 'School' },
+    bot: { name: { he: 'המורה ארז', en: 'Master Erez' }, gender: 'm', title: { he: 'המורה לשחמט', en: 'Chess teacher' }, rating: 400, strength: 0, emblem: 'rook', look: { skin: 0xe8b48a, hair: 0xb9b9b9 }, loadout: { head: 'crown_starter', armor: 'robe_celestial', weapon: 'staff_wood', aura: 'aura_none' }, pet: 'royal_owl', petHue: 0, petScale: 1 }, reward: 0,
+  },
+};
+
 const cache = new Map();
 let built = false;
 function buildAll() {
@@ -190,6 +199,7 @@ function buildAll() {
 
 /** @returns {object|null} הגדרת אי 1..99 (או null) */
 export function islandDef(id) {
+  if (id < 0) return HOME_DEFS[id] || null;
   buildAll();
   return cache.get(id) || null;
 }

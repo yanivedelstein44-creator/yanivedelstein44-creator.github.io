@@ -60,7 +60,7 @@ export class Progression {
    * איי הפרימיום (מ-PREMIUM_FIRST) והאי המרכזי תמיד פתוחים (בכפוף לקניית המשחק המלא).
    */
   isUnlocked(id) {
-    if (OPEN_TEST || id === HUB_ID || id >= PREMIUM_FIRST) return true;
+    if (OPEN_TEST || id === HUB_ID || id < 0 || id >= PREMIUM_FIRST) return true;
     if (this.isConquered(id) || this.isVisited(id)) return true;
     let top = HUB_ID;
     for (const c of this.isl.conquered) if (c < PREMIUM_FIRST && c > top) top = c;
@@ -74,7 +74,7 @@ export class Progression {
   /** איים שביקרת בהם (הערפל ירד מהם). אי כזה שעוד לא נכבש — הבוט שלו עדיין שולט בו (הילה במפה) */
   isVisited(id) { return (this.isl.visited || []).includes(id); }
   visit(id) {
-    if (id === HUB_ID || this.isVisited(id)) return;
+    if (id === HUB_ID || id < 0 || this.isVisited(id)) return;
     this.save({ visited: [...(this.isl.visited || []), id] });
   }
   /** הבוט עדיין שולט: ביקרת באי (ניסית להילחם) ועוד לא כבשת אותו */
@@ -119,7 +119,7 @@ export class Progression {
 
   // ---------- תצוגה ----------
   /** ערכת התפאורה של אי (העולם שלו). האי המרכזי — מוזיאון הזמן על ערכת השיש */
-  displayEra(id = this.currentIsland()) { return id === HUB_ID ? 2 : id >= PREMIUM_FIRST ? (PREMIUM_KIT[id - PREMIUM_FIRST] || 10) : regionOf(id); }
+  displayEra(id = this.currentIsland()) { return id === HUB_ID ? 2 : id < 0 ? 3 : id >= PREMIUM_FIRST ? (PREMIUM_KIT[id - PREMIUM_FIRST] || 10) : regionOf(id); }
   /** העולם הגבוה שבו נכבש אי כלשהו (לפתיחת חיות הבסיס) */
   maxEraReached() { let m = 1; for (const id of this.isl.conquered) m = Math.max(m, regionOf(id)); return m; }
   /** 'fullGame' — כל האיים החינמיים נכבשו וצריך לפתוח את המשחק; 'complete' — הכול נכבש */

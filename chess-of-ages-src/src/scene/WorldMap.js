@@ -11,6 +11,8 @@ import { cloudTexture } from './kit.js';
 import { isleCoast, isleTurn, isleStretch, isleShape, islandGeometry, stoneOf, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
+import { HOME_ISLES, HOME_ISLE, SCHOOL_ID } from '../config/HomeIsles.js';
+import { capGeometry } from './School.js';
 import { getEra } from '../config/Eras.js';
 import { drawIcon } from '../ui/icons.js';
 import { t, tn, islandLabel } from '../ui/i18n.js';
@@ -24,6 +26,8 @@ import { beachColor } from './Sea.js';
 import { ShoreMap, SEA_ORDER, SKY_ORDER, waterMaterial, waterUniforms, setWaterLow, flowWater, ringGrid, displayColor } from './Water.js';
 
 const TAU = Math.PI * 2;
+/** כל האיים שבמפה: 1..129 ואחריהם איי הבית (מזהה שלילי) */
+const ALL_IDS = [...Array.from({ length: ISLAND_COUNT }, (_, i) => i + 1), ...HOME_ISLES];
 const V3 = THREE.Vector3;
 /** גובה פני המים במפה, והגוון שכל עולם נותן לים שלידו */
 const WATER_Y = -0.25;
@@ -37,7 +41,7 @@ const BRIDGE = { 2: [0xf2ece0, 0x5a5040], 3: [0x8a5a30, 0x000000], 4: [0xb07a3a,
 
 /** דרכי הכניסה — לכל אי אחת, מתחלפות בין איים סמוכים */
 export const APPROACHES = ['gate', 'rings', 'skim', 'spiral', 'dive', 'bridge'];
-export const approachOf = (id) => (id === HUB_ID ? 'spiral' : isPremium(id) ? 'hop' : APPROACHES[(id * 5 + regionOf(id) * 3) % 6]);
+export const approachOf = (id) => (id === HUB_ID || id < 0 ? 'spiral' : isPremium(id) ? 'hop' : APPROACHES[(id * 5 + regionOf(id) * 3) % 6]);
 
 /** איי הפרימיום: טבעת זהב חיצונית סביב כל העולם — לא צמודים לאי המרכזי */
 const PREM_RING_R = 44;
@@ -50,6 +54,7 @@ export function premiumPos(id) {
 /** מיקום אי במפה: האי המרכזי באמצע, טבעות הפרימיום סביבו, 2–99 על ספירלה ארכימדית במרווחים שווים */
 export function islandPos(id) {
   if (id === HUB_ID) return new V3(0, 0, 0);
+  if (id < 0) return new V3(HOME_ISLE[id].x, 0, HOME_ISLE[id].z);
   if (id >= PREMIUM_FIRST) return premiumPos(id);
   const a = 8.0, b = 1.06, d = 4.3;
   const s = (id - 2) * d;
@@ -60,11 +65,11 @@ export function islandPos(id) {
 }
 /** צבעי האי במפה: אותו חול ואותה קרקע כמו באי עצמו */
 function islandColors(id) { const cl = islandDef(id)?.era?.climate || 'day'; return [beachColor(cl), GROUND[cl] ?? 0x6aa04a]; }
-const islandScale = (id) => (id === HUB_ID ? 2.3 : isPremium(id) ? (isBoss(id) ? 0.78 : 0.64) : isBoss(id) ? 1.3 : 0.95 + ((id * 37) % 7) * 0.025);
+const islandScale = (id) => (id === HUB_ID ? 2.3 : id < 0 ? HOME_ISLE[id].scale : isPremium(id) ? (isBoss(id) ? 0.78 : 0.64) : isBoss(id) ? 1.3 : 0.95 + ((id * 37) % 7) * 0.025);
 /** נקודת העמידה על האי (באי המרכזי — מול הטירה) */
-function standOf(id) { const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPremium(id) ? 0.22 : 0.3); p.z += id === HUB_ID ? 2.4 : isPremium(id) ? 0.25 : 0.38; return p; }
+function standOf(id) { if (id < 0) return islandPos(id).add(new V3(0, 0.3, 1.45)); const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPremium(id) ? 0.22 : 0.3); p.z += id === HUB_ID ? 2.4 : isPremium(id) ? 0.25 : 0.38; return p; }
 /** כיוון הכניסה לאי (מהאי הקודם בספירלה) — לשערים, לטבעות ולגשרים */
-function inDir(id) { const d = isPremium(id) ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
+function inDir(id) { const d = isPremium(id) || id < 0 ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 /** הילה רכה על המים סביב אי נבחר: קו דק ובהיר שדועך החוצה ופנימה */
@@ -182,13 +187,12 @@ export class WorldMap {
     scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x1a3a4a, 1.3));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(20, 30, -14); scene.add(sun);
     // לכל אי צורה משלו; כל האיים ממוזגים לשתי רשתות (חוף ועשב) — 2 קריאות ציור
-    const N = ISLAND_COUNT;
     this.positions = [];
     this.islandRange = []; // id → { base: [from, count], top: [from, count] } בקודקודים — לצביעה מחדש
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
     const plants = [];
     const geos = { base: [], top: [] }, offs = { base: 0, top: 0 };
-    for (let id = 1; id <= N; id++) {
+    for (const id of ALL_IDS) {
       const pos = islandPos(id);
       this.positions[id] = pos;
       const sc = islandScale(id);
@@ -212,9 +216,9 @@ export class WorldMap {
     this.scene.add(...plantIslands(plants));
     // מאיזה אי כל משולש (לבחירה בנגיעה)
     for (const k of ['base', 'top']) {
-      const mesh = k === 'base' ? this.baseMesh : this.topMesh, idx = mesh.geometry.index, triId = new Uint16Array(idx.count / 3);
-      const vId = new Uint16Array(mesh.geometry.attributes.position.count);
-      for (let id = 1; id <= N; id++) { const [from, cnt] = this.islandRange[id][k]; vId.fill(id, from, from + cnt); }
+      const mesh = k === 'base' ? this.baseMesh : this.topMesh, idx = mesh.geometry.index, triId = new Int16Array(idx.count / 3);
+      const vId = new Int16Array(mesh.geometry.attributes.position.count);
+      for (const id of ALL_IDS) { const [from, cnt] = this.islandRange[id][k]; vId.fill(id, from, from + cnt); }
       for (let t = 0; t < triId.length; t++) triId[t] = vId[idx.getX(t * 3)];
       mesh.userData.triId = triId;
     }
@@ -223,7 +227,7 @@ export class WorldMap {
       paintLand(this.topMesh.geometry, this.islandRange[id].top, grass, sand, dimmed);
     };
     const cs = new THREE.Color(), cg = new THREE.Color();
-    for (let id = 1; id <= N; id++) { const [sand, grass] = islandColors(id); this.paintIsland(id, cs.setHex(sand), cg.setHex(grass)); }
+    for (const id of ALL_IDS) { const [sand, grass] = islandColors(id); this.paintIsland(id, cs.setHex(sand), cg.setHex(grass)); }
     scene.add(this.baseMesh, this.topMesh);
     this.buildWater();
     this.buildProps();
@@ -240,6 +244,7 @@ export class WorldMap {
   clearSpot(id) {
     const p = this.positions[id], k = isPremium(id) ? 0.7 : 1;
     if (id === HUB_ID) return (v) => Math.hypot(v.x - p.x, v.z - p.z) < 2.25 || (Math.abs(v.x) < 0.9 && v.z > 0);
+    if (id < 0) return (v) => Math.hypot(v.x - p.x, (v.z - p.z) * 0.95) < 1.75;
     return (v) => { const x = (v.x - p.x) / k, z = (v.z - p.z) / k; return (Math.abs(x) < 0.52 && z > -0.95 && z < 0.12) || (Math.abs(x) < 0.4 && z > 0 && z < 0.85) || Math.hypot(Math.abs(x) - 0.56, z + 0.66) < 0.16; };
   }
 
@@ -250,7 +255,7 @@ export class WorldMap {
   buildWater() {
     const UNIT = 5.2; // יחידת עולם במפה = כמה יחידות חוף (האיים כאן קטנים, והרצועה הרדודה צרה בהתאם)
     const shore = new ShoreMap(512).begin(114);
-    for (let id = 1; id <= ISLAND_COUNT; id++) {
+    for (const id of ALL_IDS) {
       const p = this.positions[id], sc = islandScale(id), coast = isleCoast(id), [sx, sz] = isleStretch(id), turn = isleTurn(id), cs = Math.cos(turn), sn = Math.sin(turn);
       const unit = UNIT / Math.max(1, sc * 0.75); // סביב אי גדול הרצועה הרדודה והקצף רחבים יותר
       const line = 1 + 0.07 * THREE.MathUtils.clamp((WATER_Y / (id === HUB_ID ? sc * 0.8 : sc) + 0.02) / -0.18, 0, 2.2); // איפה המים חותכים את המדרון של החוף
@@ -302,6 +307,8 @@ export class WorldMap {
       if (solid) solids.push(solid.clone().applyMatrix4(mm));
       if (glow) glows.push(glow.clone().applyMatrix4(mm));
     }
+    // בית הספר: הבניין והלוח הגדול. אותם שני ציורים של המונומנטים
+    { const { solid, glow } = monumentGeometry('schoolMap'), p = this.positions[SCHOOL_ID], sc = 0.34; mm.compose(vv.set(p.x, 0.3, p.z - 0.05), qq.identity(), ss.set(sc, sc, sc)); solids.push(solid.clone().applyMatrix4(mm)); glows.push(glow.clone().applyMatrix4(mm)); }
     if (solids.length) this.scene.add(new THREE.Mesh(mergeGeometries(solids, false), MONUMENT_SOLID));
     if (glows.length) this.scene.add(new THREE.Mesh(mergeGeometries(glows, false), MONUMENT_GLOW));
     // האי המרכזי: טירה מפוסלת — 4 מגדלים מסובבים (Lathe) עם שיני חומה וגגות זהב, חומות עם שיניים,
@@ -554,6 +561,8 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.selRing.visible = false;
     this.scene.add(this.selRing);
     this.buildPuzzleBubble();
+    // כובע בוגרים מרחף מעל בית הספר
+    this.cap = new THREE.Mesh(capGeometry(), MONUMENT_SOLID); this.cap.scale.setScalar(0.62); this.scene.add(this.cap);
   }
 
   /** בועה מעל אי הבית: יש חידה יומית שעוד לא נפתרה. ציור אחד (sprite), לחיץ */
@@ -574,6 +583,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     sp.center.set(0.5, 0); sp.renderOrder = 9; sp.visible = false; sp.userData.puzzle = true; this.scene.add(sp);
   }
   updatePuzzleBubble(tt) {
+    { const p = this.positions[SCHOOL_ID]; this.cap.position.set(p.x + 0.35, 2.75 + Math.sin(tt * 1.6) * 0.1, p.z - 0.7); this.cap.rotation.set(0.42, 0.5 + Math.sin(tt * 0.7) * 0.35, 0.06); }
     const sp = this.puzzleBubble; if (!sp.visible) return;
     const p = this.positions[HUB_ID], k = Math.min(1, Math.max(0, (tt - 0.5) / 0.45)), pop = k < 1 ? k * (1 + 0.5 * Math.sin(k * Math.PI)) : 1; // קופצת פנימה פעם אחת
     // שומרת על גודל קריא גם כשהמפה רחוקה
@@ -584,13 +594,14 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
   /** תווית מספר האי. אי שניצחת: ירוקה עם וי — כדי שיהיה ברור מה כבר נכבש ומה עוד לא */
   islandLabelTex(id, won) {
     const boss = isBoss(id);
+    if (id < 0) return labelTexture(tn('בית ספר', 'School'), { bg: 'rgba(35,79,154,0.94)', w: 168, ic: 'cap' });
     if (won && id !== HUB_ID) return labelTexture(String(id), { bg: 'rgba(38,120,88,0.94)', fg: '#ffffff', w: 112, ic: 'check' });
     return labelTexture(String(id), { bg: boss ? 'rgba(122,52,40,0.92)' : 'rgba(24,38,61,0.88)', w: id === HUB_ID || boss ? 112 : 84, ic: id === HUB_ID ? 'home' : boss ? 'crown' : null });
   }
 
   buildLabels() {
     this.labels = [];
-    for (let id = 1; id <= ISLAND_COUNT; id++) {
+    for (const id of ALL_IDS) {
       const boss = isBoss(id);
       const tex = this.islandLabelTex(id, false);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
@@ -598,6 +609,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
       const prem = isPremium(id);
       sp.position.set(p.x, id === HUB_ID ? 1.6 : prem ? 1.05 : 1.4, p.z + (id === HUB_ID ? 3.9 : prem ? 1.05 : 1.6));
       sp.scale.set((id === HUB_ID || boss ? 1.68 : 1.24) * (prem ? 0.82 : 1), (id === HUB_ID || boss ? 0.84 : 0.74) * (prem ? 0.78 : 1), 1);
+      if (id < 0) { sp.position.set(p.x, 1.0, p.z + 2.5); sp.scale.set(2.5, 0.72, 1); }
       sp.userData.id = id;
       this.labels.push(sp);
       this.scene.add(sp);
@@ -608,6 +620,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
   relabel() {
     const swap = (sp, tex) => { const old = sp.material.map; sp.material.map = tex; sp.material.needsUpdate = true; old?.dispose(); };
     this.worldSigns?.forEach((sp) => swap(sp, labelTexture(worldSignText(sp.userData.world), WORLD_SIGN_STYLE)));
+    this.labels?.forEach((sp) => { if (sp.userData.id < 0) swap(sp, this.islandLabelTex(sp.userData.id)); });
     if (this.goldSign) swap(this.goldSign, labelTexture(t('lngGoldSign'), GOLD_SIGN_STYLE));
     if (this.isOpen && this.ui && !this.ui.classList.contains('flying')) {
       const sel = this.selected;
@@ -801,8 +814,8 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const gold = new THREE.Color(0xffd36a), grey = new THREE.Color(0x6a7486);
     this.updateRibbon();
     const nxL = pr.frontier() || 2;
-    this.labels?.forEach((l) => { const id = l.userData.id; l.visible = id === HUB_ID || isBoss(id) || isPremium(id) || Math.abs(id - nxL) <= 5; });
-    const cur = pr.currentIsland();
+    this.labels?.forEach((l) => { const id = l.userData.id; l.visible = id === HUB_ID || id < 0 || isBoss(id) || isPremium(id) || Math.abs(id - nxL) <= 5; });
+    const cur = this.app.mapIsland;
     const nx = pr.frontier();
     this.nextRing.visible = !!nx && nx !== cur;
     if (nx) this.nextRing.position.copy(this.positions[nx]).setY(-0.2);
@@ -876,7 +889,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.refresh();
     if (this.fogPending && !travel) setTimeout(() => this.liftFog(this.fogPending), 1100);
     this.dressTraveler();
-    const cur = this.app.progression.currentIsland();
+    const cur = this.app.mapIsland;
     this.placeTraveler(cur);
     this.isOpen = true;
     const sm = this.app.sm;
@@ -1041,7 +1054,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     // נגיעה במים ליד החוף עדיין בוחרת את האי, אבל נגיעה במים פתוחים לא בוחרת כלום
     const g = this.groundAt(cx, cy);
     let best = null, bd = Infinity;
-    for (let id = 1; id <= ISLAND_COUNT; id++) { const dd = this.positions[id].distanceTo(g); if (dd < 1.75 * islandScale(id) && dd < bd) { bd = dd; best = id; } }
+    for (const id of ALL_IDS) { const dd = this.positions[id].distanceTo(g); if (dd < 1.75 * islandScale(id) && dd < bd) { bd = dd; best = id; } }
     return best;
   }
 
@@ -1101,7 +1114,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
       if (!this.isOpen) return;
       if (this.flight) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.flight.speed = 3.2; } return; }
       if (e.key === 'Escape') { e.stopPropagation(); this.close(); }
-      const cur = this.selected || this.app.progression.currentIsland();
+      const cur = this.selected || this.app.mapIsland;
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); this.select(Math.min(ISLAND_COUNT, cur + 1)); }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); this.select(Math.max(1, cur - 1)); }
     };
@@ -1136,7 +1149,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const p = this.positions[id];
     this.selRing.visible = true;
     this.selRing.position.copy(p).setY(-0.19);
-    this.selRing.scale.setScalar(id === HUB_ID ? 1.9 : isBoss(id) ? 1.25 : 1);
+    this.selRing.scale.setScalar(id === HUB_ID ? 1.9 : id < 0 ? 1.35 : isBoss(id) ? 1.25 : 1);
     if (fly) gsap.to(this.view, { x: p.x, z: p.z, h: Math.min(this.view.h, 11), duration: 0.6, ease: 'power2.out' });
     else { this.view.x = p.x; this.view.z = p.z; }
     this.app.sound.ui?.();

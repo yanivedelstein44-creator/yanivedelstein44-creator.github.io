@@ -167,6 +167,7 @@ export const GROUND = {
 /** העידן של אי: { he, en, climate, monument }. האי המרכזי הוא מוזיאון הזמן */
 export function eraOf(id) {
   if (id === HUB_ID) return { id, he: 'מוזיאון הזמן', en: 'Time Museum', climate: 'day', monument: null };
+  if (id < 0) return { id, he: 'בית הספר לשחמט', en: 'Chess School', climate: 'day', monument: 'school' };
   const e = E[id];
   return e ? { id, he: e[0], en: e[1], climate: e[2], monument: e[3] } : { id, he: '', en: '', climate: 'day', monument: 'fireRing' };
 }

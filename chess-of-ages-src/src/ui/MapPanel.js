@@ -12,10 +12,30 @@ import { icon } from './icons.js';
 import { formatGems } from '../config/EconomyConfig.js';
 import { HUB_ID, ISLAND_COUNT, islandDef, tierOf, conquestGems, repeatGems, regionOf, PREMIUM_WORLDS } from '../config/Islands.js';
 import { getEra } from '../config/Eras.js';
+import { SCHOOL_ID } from '../config/HomeIsles.js';
 import { pirateCrew, pirateGems } from '../config/Pirates.js';
 
 const fmtDur = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); const hh = Math.floor(m / 60), mm = m % 60; return hh ? `${hh}${t('hShort')} ${mm}${t('mShort')}` : `${mm}${t('mShort')}`; };
 const starRow = (n, size = 18) => h('span', { class: 'stars', 'aria-label': `${n} / 3` }, ...[1, 2, 3].map((i) => icon('star', { size, cls: i <= n ? '' : 'off' })));
+
+/** הכרטיס של בית הספר: כמה למדת, ומה השיעור הבא */
+function schoolCard(app, map) {
+  const S = app.school, next = S.next(), here = app.mapIsland === SCHOOL_ID, b = islandDef(SCHOOL_ID).bot, n = S.doneCount();
+  const portrait = h('div', { class: 'portrait' }, icon('cap', { size: 44, cls: 'ph' }));
+  app.thumbs.avatar('teacher', b.loadout, b.look, 220).then((url) => { if (url) portrait.replaceChildren(h('img', { src: url, alt: '' })); });
+  const go = (lesson) => () => { if (here) { map.close(); if (lesson) S.start(lesson); } else app.travelTo(SCHOOL_ID, { overview: true, lesson }); };
+  return [
+    h('div', { class: 'card-top' }, portrait, h('div', { class: 'card-info' },
+      h('div', { class: 'card-chips' }, h('span', { class: 'tag done' }, ...withIcon('check', tn('חינם', 'Free'), 14)), here ? h('span', { class: 'tag here' }, ...withIcon('pin', t('youAreHere'), 14)) : null),
+      h('h3', {}, tn('בית הספר לשחמט', 'Chess School')),
+      h('div', { class: 'bot-line' }, h('b', {}, tn(b.name.he, b.name.en)), h('span', {}, ` · ${tn(b.title.he, b.title.en)}`)),
+      h('div', { class: 'era-line' }, n ? tn(`סיימת ${n} מתוך ${S.total} שיעורים`, `${n} of ${S.total} lessons done`) : tn('מהצעד הראשון ועד המט הראשון', 'From your first move to your first mate')))),
+    h('div', { class: 'sch-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': S.total, 'aria-valuenow': n }, h('i', { style: { width: `${(n / S.total) * 100}%` } })),
+    h('div', { class: 'card-actions' },
+      h('button', { class: 'btn primary go tap', onclick: go(next.id) }, ...withIcon('cap', `${n ? tn('השיעור הבא', 'Next lesson') : tn('שיעור ראשון', 'First lesson')}: ${tn(...next.t)}`, 20)),
+      h('button', { class: 'btn tap', onclick: go(null) }, tn('כל השיעורים', 'All lessons'))),
+  ];
+}
 
 export function buildMapUi(app, map) {
   const pr = app.progression;
@@ -30,9 +50,10 @@ export function buildMapUi(app, map) {
     langBtn,
     closeBtn);
   const quick = h('div', { class: 'map-quick' },
-    h('button', { class: 'btn small tap', onclick: () => map.select(pr.currentIsland()) }, ...withIcon('pin', t('myIsland'), 16)),
+    h('button', { class: 'btn small tap', onclick: () => map.select(app.mapIsland) }, ...withIcon('pin', t('myIsland'), 16)),
     pr.frontier() ? h('button', { class: 'btn small tap', onclick: () => map.select(pr.frontier()) }, ...withIcon('target', t('nextIsland'), 16)) : null,
     app.challenges.solvedToday() ? null : h('button', { class: 'btn small tap q-puzzle', onclick: () => map.select(HUB_ID) }, ...withIcon('puzzle', tn('החידה', 'Puzzle'), 16)),
+    h('button', { class: 'btn small tap q-school', onclick: () => map.select(SCHOOL_ID) }, ...withIcon('cap', tn('בית ספר', 'School'), 16)),
     h('button', { class: 'btn small tap', onclick: () => { map.close(); app.handlers().onAlbum(); } }, ...withIcon('doc', t('album'), 16)));
   const card = h('section', { class: 'island-card glass', hidden: true, 'aria-live': 'polite' });
   const root = h('div', { id: 'map-ui', role: 'dialog', 'aria-label': t('worldMap') }, head, quick, card);
@@ -44,7 +65,7 @@ export function buildMapUi(app, map) {
 
   // נגיעה כפולה באי במפה: נכנסים אליו ישר (כמו הכפתור הראשי בכרטיס). האי שאתה עליו — חוזרים אליו
   map.onEnter = (id) => {
-    if (id === pr.currentIsland()) { map.close(); return; }
+    if (id === app.mapIsland) { map.close(); return; }
     if (id === HUB_ID) app.travelTo(id, { battle: false, overview: true });
     else app.travelTo(id);
   };
@@ -52,12 +73,13 @@ export function buildMapUi(app, map) {
   map.onPuzzle = () => { app.sound.pop?.(); app.challenges.startPuzzle({ daily: true }); };
   map.onDeselect = () => { card.hidden = true; };
   map.onSelect = (id) => {
+    if (id < 0) { card.replaceChildren(...schoolCard(app, map)); card.hidden = false; return; }
     const d = islandDef(id);
     const rule = ruleOf(id);
     const b = d.bot;
     const r = regionOf(id);
     const era = PREMIUM_WORLDS[r] ? { name: PREMIUM_WORLDS[r].he, en: PREMIUM_WORLDS[r].en } : getEra(r);
-    const cur = pr.currentIsland();
+    const cur = app.mapIsland;
     const paywall = pr.needsFullGame(id);
     const conquered = pr.isConquered(id);
     const pirates = conquered && id !== HUB_ID;

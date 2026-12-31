@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { islandDef, isPremium, regionOf, HUB_ID } from '../config/Islands.js';
+import { shapeSeed } from '../config/HomeIsles.js';
 import { matte } from './Surfaces.js';
 
 const TAU = Math.PI * 2;
@@ -49,24 +50,25 @@ const BY_CLIMATE = {
 /** באקלים "יום" הסוג נקבע לפי העולם: אבן, ים תיכון, אירופה, תעשייה, …, יפן, מצרים, צפון, טרופי */
 const BY_WORLD = { 1: 'corsica', 2: 'santorini', 3: 'skye', 4: 'battery', 5: 'synth', 6: 'miyajima', 7: 'sinai', 8: 'staffa', 9: 'borabora', 10: 'santorini' };
 export function landOf(id) {
-  if (id === HUB_ID) return LANDS.corsica;
+  if (id === HUB_ID || id < 0) return LANDS.corsica;
   const cl = islandDef(id)?.era?.climate || 'day';
   return LANDS[BY_CLIMATE[cl] || BY_WORLD[regionOf(id)] || 'corsica'];
 }
 const COLD = new Set(['snow', 'snowNight', 'aurora', 'glassIce', 'tundra', 'zenith', 'porcelain']);
 
 // ---------- צורת האי (משותפת למפה, לאי עצמו ולקו החוף של המים) ----------
-export const isleSeed = (id) => 1.7 + id * 2.39996;
+export const isleSeed = (id) => 1.7 + shapeSeed(id) * 2.39996;
 /** קו החוף של אי (לפני סיבוב ומתיחה): רדיוס לכל זווית */
 export function isleCoast(id) {
+  id = shapeSeed(id);
   const seed = isleSeed(id);
   const amp = [0.1 + ((id * 7) % 5) * 0.025, 0.05 + ((id * 11) % 4) * 0.02, 0.03 + ((id * 13) % 3) * 0.015]; // לכל אי קו חוף משלו
   const lobes = [2 + (id % 3), 4 + ((id >> 1) % 3), 7 + (id % 4)];
   return (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7) + 0.022 * Math.sin(a * (11 + (id % 5)) + seed * 3.1) + 0.014 * Math.sin(a * (19 + (id % 3)) + seed * 1.3));
 }
 /** הסיבוב והמתיחה של אי במפה */
-export const isleTurn = (id) => id * 1.7;
-export const isleStretch = (id) => [0.9 + ((id * 29) % 9) * 0.025, 0.9 + ((id * 41) % 9) * 0.025];
+export const isleTurn = (id) => (id < 0 ? 0.4 : id * 1.7);
+export const isleStretch = (id) => id < 0 ? [1, 1] : [0.9 + ((id * 29) % 9) * 0.025, 0.9 + ((id * 41) % 9) * 0.025];
 export function isleShape(id) { return { id, seed: isleSeed(id), coast: isleCoast(id), turn: isleTurn(id), hub: id === HUB_ID, small: isPremium(id), kind: landOf(id) }; }
 
 /**

@@ -15,6 +15,7 @@
     "cap:open": "npx cap open android",
     "beta": "bash scripts/publish-test.sh",
     "publish:release": "bash scripts/publish-release.sh",
+    "test:school": "node scripts/test-school.mjs",
     "test:ads": "node scripts/test-ads-switch.mjs"
   },
   "palace": {
