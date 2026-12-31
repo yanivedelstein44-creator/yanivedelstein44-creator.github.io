@@ -44,13 +44,15 @@ export function landscape(shape) {
     const a = Math.atan2(lz, lx), R = coast(a) * 0.9, f = Math.hypot(lx, lz) / R, c = cliffAt(a);
     const back = (lx * st - lz * ct) / 1.3;
     const n = fbm(lx * 2.2 + 11, lz * 2.2 + 4, seed);
-    let y = 0.11 + c * 0.13 * sm(0.55, 1, f) + 0.31 * (1 - f * f) + (n - 0.5) * 0.12 * (1 - f * f);
+    // בצד החוף הקרקע יורדת עד המים; בצד הצוק היא נשארת גבוהה עד הקצה
+    const shore = (1 - c) * sm(0.45, 1, f);
+    let y = 0.16 + c * 0.1 * sm(0.55, 1, f) + 0.26 * (1 - f * f) - shore * 0.27 + (n - 0.5) * (0.12 * (1 - f * f) + 0.05 * c * f);
     // רכס: רק בטבעת החיצונית ומאחור — הדרך, המטייל והמונומנט נשארים על קרקע ישרה
     const belt = sm(0.5, 0.74, f) * (1 - sm(0.86, 1, f)), rid = ridged(lx * 2.6, lz * 2.6, seed + 3);
     const lift = hub ? 0 : belt * sm(0.05, 0.75, back + (n - 0.5) * 0.5) * (0.25 + 0.95 * rid * rid) * kind.relief * (small ? 0.7 : 1);
     y += lift;
-    const sand = (1 - c) * sm(0.8, 0.93, f + (n - 0.5) * 0.22);
-    const rock = Math.max(sm(0.1, 0.3, lift) * (0.55 + 0.45 * rid), c * sm(0.88, 1, f + (n - 0.5) * 0.1) * 0.85);
+    const sand = (1 - c) * sm(0.74, 0.97, f + (n - 0.5) * 0.3);
+    const rock = Math.max(sm(0.1, 0.3, lift) * (0.55 + 0.45 * rid), c * sm(0.9, 1.04, f + (n - 0.5) * 0.16));
     const wood = sm(0.5, 0.64, fbm(lx * 1.7 + 21, lz * 1.7 + 2, seed + 8)) * (1 - sand) * (1 - rock);
     return { y, f, rock, sand, wood, n, lift };
   };
@@ -58,17 +60,20 @@ export function landscape(shape) {
 }
 
 export function islandGeometry(shape) {
-  const { coast, seed, small } = shape, L = landscape(shape), SEG = small ? 40 : 64;
+  const { coast, seed, small } = shape, L = landscape(shape), SEG = small ? 44 : 76;
   // ---- בסיס: סלע תת-ימי → קו רטוב → חוף משופע, או פני צוק ----
-  const beach = [[1.16, -0.42, 0.4], [1.07, -0.2, 0.55], [1.0, -0.02, 0.7], [0.955, 0.05, 0.98], [0.9, 0.095, 1.06], [0.86, 0.1, 1.04]];
-  const cliff = [[1.12, -0.42, 0.34], [1.05, -0.2, 0.44], [1.005, -0.02, 0.5], [0.985, 0.1, 0.78], [0.945, 0.215, 1.0], [0.88, 0.22, 1.05]];
+  // [קנה מידה, גובה, בהירות]. קו המים נחתך בגובה ‎-0.25
+  const beach = [[1.17, -0.44, 0.7], [1.1, -0.325, 0.85], [1.05, -0.255, 0.95], [1.0, -0.2, 1.0], [0.95, -0.155, 1.0], [0.86, -0.1, 1.0]];
+  const cliff = [[1.13, -0.46, 0.4], [1.075, -0.27, 0.5], [1.05, -0.1, 0.8], [1.02, 0.05, 0.92], [0.985, 0.19, 1.05], [0.87, 0.2, 1.0]];
   const NR = beach.length, pos = [], col = [], mix = [], idx = [];
   for (let r = 0; r < NR; r++) for (let i = 0; i < SEG; i++) {
-    const a = (i / SEG) * TAU, c = L.cliffAt(a), b = beach[r], k = cliff[r], rough = (hash(i, r, seed) - 0.5) * 0.05 * c * (r > 1 && r < 5 ? 1 : 0);
-    const R = coast(a) * (b[0] + (k[0] - b[0]) * c + rough);
-    pos.push(Math.cos(a) * R, b[1] + (k[1] - b[1]) * c + rough * 0.6, Math.sin(a) * R);
-    const v = (b[2] + (k[2] - b[2]) * c) * (0.93 + 0.14 * hash(i, r + 7, seed));
-    col.push(v, v, v); mix.push(c * 0.92, 0);
+    // קפלי הסלע: בליטות ושקעים אנכיים שנמשכים לכל גובה הצוק, ועוד שבירה קטנה לכל קודקוד
+    const a = (i / SEG) * TAU, c = L.cliffAt(a), b = beach[r], k = cliff[r], mid = r > 0 && r < 5 ? 1 : 0;
+    const fold = (hash(i, 1, seed) - 0.5) * 0.11 + (hash(i >> 1, 2, seed) - 0.5) * 0.07, chip = (hash(i, r, seed) - 0.5) * 0.045;
+    const R = coast(a) * (b[0] + (k[0] - b[0]) * c + (fold + chip) * c * mid * (r === 4 ? 0.6 : 1));
+    pos.push(Math.cos(a) * R, b[1] + (k[1] - b[1]) * c + (hash(i, r + 3, seed) - 0.5) * 0.07 * c * mid, Math.sin(a) * R);
+    const v = (b[2] + (k[2] - b[2]) * c) * (0.96 + 0.08 * hash(i, r + 7, seed));
+    col.push(v, v, v); mix.push(sm(0.25, 0.6, c), 1);
   }
   for (let r = 0; r < NR - 1; r++) for (let i = 0; i < SEG; i++) { const a = r * SEG + i, b = r * SEG + ((i + 1) % SEG); idx.push(a, a + SEG, b, b, a + SEG, b + SEG); }
   const make = (p, c, m, ix) => {
@@ -86,8 +91,11 @@ export function islandGeometry(shape) {
   };
   put(0, 0);
   for (const f of RINGS) for (let i = 0; i < SEG; i++) { const a = ((i + (hash(i, f * 9, seed) - 0.5) * (f < 1 ? 0.5 : 0)) / SEG) * TAU, R = coast(a) * 0.9 * f; put(Math.cos(a) * R, Math.sin(a) * R); }
+  // חצאית: שפת הקרקע יורדת אל תוך הצוק, כדי שלא יישאר חריץ בינה לבין הסלע
+  const edge = 1 + (RINGS.length - 1) * SEG;
+  for (let i = 0; i < SEG; i++) { const v = edge + i; const c = L.cliffAt((i / SEG) * TAU) > 0.3 ? 1 : 0, o = c ? 0.99 : 1.07, k = c ? 0.7 : 1; tp.push(tp[v * 3] * o, tp[v * 3 + 1] - (c ? 0.24 : 0.085), tp[v * 3 + 2] * o); tc.push(k, k, k); tm.push(c, 1); }
   for (let i = 0; i < SEG; i++) ti.push(0, 1 + ((i + 1) % SEG), 1 + i);
-  for (let r = 1; r < RINGS.length; r++) for (let i = 0; i < SEG; i++) { const a = 1 + (r - 1) * SEG + i, b = 1 + (r - 1) * SEG + ((i + 1) % SEG); ti.push(a, b, a + SEG, b, b + SEG, a + SEG); }
+  for (let r = 1; r <= RINGS.length; r++) for (let i = 0; i < SEG; i++) { const a = 1 + (r - 1) * SEG + i, b = 1 + (r - 1) * SEG + ((i + 1) % SEG); ti.push(a, b, a + SEG, b, b + SEG, a + SEG); }
   return { base, top: make(tp, tc, tm, ti), land: L };
 }
 
@@ -103,25 +111,41 @@ function grain() {
   grainTex = new THREE.DataTexture(d, N, N); grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping; grainTex.magFilter = THREE.LinearFilter; grainTex.minFilter = THREE.LinearMipmapLinearFilter; grainTex.generateMipmaps = true; grainTex.needsUpdate = true;
   return grainTex;
 }
-export function landMaterial() {
+/** flat — פאות חדות (לבסיס: צוקים). הגבול בין עשב, חול וסלע נקבע בפיקסל לפי הרעש, ולכן הוא חד ולא סדיר */
+export function landMaterial(flat = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uGrain = { value: grain() };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand; uniform sampler2D uGrain;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.64 + 0.72 * texture2D(uGrain, (vLand.xz + vec2(vLand.y * 0.9, vLand.y * 1.3)) * 0.42).r;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 land; attribute vec4 beach; varying vec3 vLand; varying vec2 vMix; varying vec4 vBeach;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = position; vMix = land; vBeach = beach;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand; varying vec2 vMix; varying vec4 vBeach; uniform sampler2D uGrain;')
+      .replace('#include <color_fragment>', `
+        vec2 gp = vLand.xz + vec2(vLand.y * 0.9, vLand.y * 1.3);
+        float g1 = texture2D(uGrain, gp * 0.33).r, g2 = texture2D(uGrain, gp * 1.1 + 0.37).r, gn = g1 * 0.6 + g2 * 0.4;
+        vec3 ground = vColor.rgb * (0.5 + 1.0 * gn);
+        float sandK = smoothstep(0.42, 0.52, vMix.y + (gn - 0.5) * 0.7);
+        float wet = smoothstep(-0.17, -0.22, vLand.y + (g1 - 0.5) * 0.04);
+        ground = mix(ground, vBeach.rgb * (0.86 + 0.28 * g2) * (1.0 - 0.34 * wet), sandK);
+        float strata = texture2D(uGrain, vec2(vLand.y * 1.9 + g1 * 0.12, 0.5 + (vLand.x + vLand.z) * 0.02)).r;
+        vec3 rock = vec3(0.225, 0.205, 0.185) * vBeach.a * (0.45 + 0.75 * strata + 0.55 * (g2 - 0.5)) * (1.0 - 0.4 * wet);
+        float rockK = smoothstep(0.4, 0.5, vMix.x + (gn - 0.5) * 0.6);
+        diffuseColor.rgb *= mix(ground, rock, rockK);`)
+      // רק הסלע בפאות חדות; החוף נשאר חלק, בלי מדרגות
+      .replace('#include <normal_fragment_maps>', flat ? 'normal = normalize(mix(normal, normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), rockK));' : '');
   };
-  m.customProgramCacheKey = () => 'map-land';
+  m.customProgramCacheKey = () => `map-land|${flat}`;
   return m;
 }
 
-/** צבע קודקוד: קרקע ↔ חול ↔ סלע, כפול ההצללה שנאפתה */
-const ROCK = new THREE.Color(0x857c70), rk = new THREE.Color(), tmp = new THREE.Color();
+/** צובע אי: גוון הקרקע (כפול ההצללה שנאפתה), גוון החוף ובהירות הסלע. הערבוב עצמו — בשיידר */
 export function paintLand(geo, [from, count], main, sand, dimmed) {
-  const col = geo.attributes.color, sh = geo.attributes.shade, w = geo.attributes.land;
-  rk.copy(ROCK).lerp(sand, 0.22); if (dimmed) rk.multiplyScalar(0.72);
-  for (let v = from; v < from + count; v++) { tmp.copy(main).lerp(sand, w.getY(v)).lerp(rk, w.getX(v)); col.setXYZ(v, sh.getX(v) * tmp.r, sh.getY(v) * tmp.g, sh.getZ(v) * tmp.b); }
-  col.needsUpdate = true;
+  const col = geo.attributes.color, sh = geo.attributes.shade;
+  const bc = (geo.attributes.beach ||= new THREE.BufferAttribute(new Float32Array(col.count * 4), 4));
+  for (let v = from; v < from + count; v++) {
+    const k = sh.getX(v); col.setXYZ(v, k * main.r, sh.getY(v) * main.g, sh.getZ(v) * main.b);
+    bc.setXYZW(v, sand.r * k, sand.g * k, sand.b * k, k * (dimmed ? 0.72 : 1));
+  }
+  col.needsUpdate = true; bc.needsUpdate = true;
 }
 
 // ---------- צמחייה וסלעים ----------
@@ -138,15 +162,16 @@ const PLANTS = {
   palm: () => mergeGeometries([tinted(new THREE.CylinderGeometry(0.04, 0.07, 0.95, 4).rotateZ(-0.16).translate(0.07, 0.46, 0), 0xb89468), ...[0, 1, 2, 3, 4].map((i) => tinted(new THREE.ConeGeometry(0.11, 0.62, 3).rotateZ(-1.9).translate(0.29, 0, 0).rotateY(i * 1.257).translate(0.15, 0.95, 0), 0xffffff, 0.6))]),
   rock: () => tinted(lump(0.36, 4, 0.75), 0xffffff, 0.6),
 };
+const ROCK = new THREE.Color(0x7d756b);
 const LEAF = { pine: 0x3c6a3e, leaf: 0x557f38, palm: 0x6f8f3c };
 
 /** list = [{ shape, land, matrix(4x4 של האי), climate, ground }] → ארבע רשתות InstancedMesh לכל המפה */
 export function plantIslands(list) {
   const items = { pine: [], leaf: [], palm: [], rock: [] }, v = new THREE.Vector3(), c = new THREE.Color(), grd = new THREE.Color();
   for (const { shape, land, matrix, climate, ground, clear } of list) {
-    const { kind, seed, coast, small, hub } = shape, want = Math.round((small ? 5 : hub ? 26 : 13) * kind.trees), stones = small ? 1 : 3; let trees = 0, rocks = 0;
+    const { kind, seed, coast, small, hub } = shape, want = Math.round((small ? 7 : hub ? 40 : 22) * kind.trees), stones = small ? 2 : 5; let trees = 0, rocks = 0;
     const cold = COLD.has(climate); grd.setHex(ground);
-    for (let k = 0; k < 140 && (trees < want || rocks < stones); k++) {
+    for (let k = 0; k < 260 && (trees < want || rocks < stones); k++) {
       const a = hash(k, 1, seed) * TAU, f = 0.25 + 0.68 * Math.sqrt(hash(k, 2, seed)), R = coast(a) * 0.9 * f, x = Math.cos(a) * R, z = Math.sin(a) * R, p = land.at(x, z);
       v.set(x, p.y, z).applyMatrix4(matrix);
       if (clear(v)) continue;
@@ -154,7 +179,7 @@ export function plantIslands(list) {
       if (rocks < stones && (p.rock > 0.35 || p.sand > 0.5)) { items.rock.push([v.x, v.y - 0.02, v.z, s * 0.26, yaw, c.copy(ROCK).lerp(grd, 0.15).offsetHSL(0, 0, (s - 1) * 0.1).getHex()]); rocks++; continue; }
       if (trees >= want || p.rock > 0.5 || p.sand > (kind.tree === 'palm' ? 1 : 0.3) || (p.wood < 0.25 && hash(k, 5, seed) > 0.3)) continue;
       c.setHex(LEAF[kind.tree]).lerp(grd, cold ? 0.5 : 0.22).offsetHSL((s - 1) * 0.03, 0, (hash(k, 6, seed) - 0.5) * 0.07);
-      items[kind.tree].push([v.x, v.y - 0.015, v.z, s * (small ? 0.17 : hub ? 0.36 : 0.25), yaw, c.getHex()]); trees++;
+      items[kind.tree].push([v.x, v.y - 0.015, v.z, s * (small ? 0.14 : hub ? 0.29 : 0.2), yaw, c.getHex()]); trees++;
     }
   }
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), out = [];

@@ -83,7 +83,7 @@ function isleCoast(id) {
   const seed = isleSeed(id);
   const amp = [0.1 + ((id * 7) % 5) * 0.025, 0.05 + ((id * 11) % 4) * 0.02, 0.03 + ((id * 13) % 3) * 0.015]; // לכל אי קו חוף משלו
   const lobes = [2 + (id % 3), 4 + ((id >> 1) % 3), 7 + (id % 4)];
-  return (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7));
+  return (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7) + 0.022 * Math.sin(a * (11 + (id % 5)) + seed * 3.1) + 0.014 * Math.sin(a * (19 + (id % 3)) + seed * 1.3));
 }
 /** הסיבוב והמתיחה של אי במפה */
 const isleTurn = (id) => id * 1.7;
@@ -216,8 +216,8 @@ export class WorldMap {
         geos[k].push(geo);
       }
     }
-    this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), landMaterial());
-    this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), this.baseMesh.material);
+    this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), landMaterial(true));
+    this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), landMaterial());
     this.scene.add(...plantIslands(plants));
     // מאיזה אי כל משולש (לבחירה בנגיעה)
     for (const k of ['base', 'top']) {
