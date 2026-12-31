@@ -7,19 +7,20 @@ const NS = 'http://www.w3.org/2000/svg';
 const OUTLINE = '#22140a';
 
 // גרדיאנטים משותפים (מלמעלה למטה)
+// שפה אחת: שנהב לגוף, זהב לסימון. צבע מלא רק כשהוא אומר משהו — יהלום, חיים/סכנה, הצלחה
 export const GRADS = {
-  gold: ['#fff6c2', '#f5cd55', '#b5832a'],
-  gem: ['#d9fbff', '#5fd3ff', '#7b4dff'],
-  green: ['#c2ffe0', '#2ee59d', '#0b7f58'],
-  red: ['#ffc0c6', '#ff4d5e', '#a3122a'],
-  silver: ['#ffffff', '#cdd2dc', '#7c8290'],
-  blue: ['#cfe8ff', '#5aa8ff', '#2b47b8'],
-  fire: ['#fff3a8', '#ff9a40', '#cf3a1a'],
-  purple: ['#f1dcff', '#b07aff', '#5a2aa8'],
-  wood: ['#e7b986', '#9a6436', '#5a3a1e'],
-  dark: ['#6a5a86', '#3a2d52', '#1c1430'],
-  ice: ['#ffffff', '#bfefff', '#6fb8e8'],
-  ivory: ['#ffffff', '#f6efe0', '#cdbf9e'],
+  gold: ['#f0dcae', '#d9ae5a', '#a8843f'],
+  gem: ['#d6eef2', '#7cc3d0', '#3f8196'],
+  green: ['#cfeadb', '#74cfa3', '#2f7d5b'],
+  red: ['#f0b5aa', '#dd6a5d', '#9b3f36'],
+  silver: ['#fbf6ea', '#dcd6c8', '#9d9a92'],
+  blue: ['#dbe6f3', '#8fb0d4', '#4d6f99'],
+  fire: ['#f6dfa6', '#e09a4e', '#b2583a'],
+  purple: ['#e6e0d4', '#b9b3c6', '#7d7a94'],
+  wood: ['#e6c79a', '#b58a58', '#74522f'],
+  dark: ['#51658a', '#33476a', '#1f2f4a'],
+  ice: ['#ffffff', '#d3e6ee', '#8fb4c6'],
+  ivory: ['#fbf6ea', '#eae1cd', '#bdb298'],
 };
 
 // ---------- עזרי צורות ----------
