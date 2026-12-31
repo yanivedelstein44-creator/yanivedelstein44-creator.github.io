@@ -67,6 +67,22 @@ function standOf(id) { const p = islandPos(id).setY(id === HUB_ID ? 0.42 : isPre
 function inDir(id) { const d = isPremium(id) ? islandPos(id).setY(0) : islandPos(id).sub(islandPos(Math.max(1, id - 1))).setY(0); return d.lengthSq() < 1e-6 ? new V3(0, 0, -1) : d.normalize(); }
 const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
+/** הילה רכה על המים סביב אי נבחר: קו דק ובהיר שדועך החוצה ופנימה */
+let halo = null;
+function haloTexture() {
+  if (halo) return halo;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 60, 128, 128, 126);
+  for (const [o, a] of [[0, 0], [0.3, 0.05], [0.52, 0.42], [0.6, 1], [0.66, 0.5], [0.8, 0.16], [1, 0]]) g.addColorStop(o, `rgba(255,255,255,${a})`);
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256); halo = new THREE.CanvasTexture(c); return halo;
+}
+/** צל רך על המים */
+let shade = null;
+function shadeTexture() {
+  if (shade) return shade;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); shade = new THREE.CanvasTexture(c); return shade;
+}
+
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
@@ -386,6 +402,11 @@ export class WorldMap {
     hoops.forEach((hp, i) => { q.setFromEuler(new THREE.Euler(0, hp.yaw, 0)); this.hoops.setMatrixAt(i, m4.compose(hp.pos, q, one)); });
     this.hoops.count = hoops.length;
     this.hoopList = hoops;
+    // הטבעות והשערים עומדים מעל הים: צל רך מתחתיהם מחבר אותם למים
+    const casts = [...hoops.map((hp) => [hp.pos.x, hp.pos.z, hp.yaw, 1.7, 0.75]), ...Object.values(this.gates).map((g) => [g.position.x, g.position.z, g.rotation.y, 4.2, 1.5])];
+    this.casts = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), color: 0x0a2c4a, transparent: true, opacity: 0.5, depthWrite: false }), casts.length);
+    casts.forEach(([x, z, yaw, w, d], i) => { q.setFromEuler(new THREE.Euler(0, yaw, 0)); this.casts.setMatrixAt(i, m4.compose(new V3(x, WATER_Y + 0.03, z), q, new V3(w, 1, d))); });
+    this.casts.renderOrder = 1; this.scene.add(this.casts);
     this.scene.add(this.hoops);
   }
 
@@ -468,7 +489,7 @@ export class WorldMap {
     const add = (i0, i1, w, mat, y = 0, uv = 1) => { if (i1 > i0) { const m = new THREE.Mesh(this.ribbonGeo(i0, i1, w, uv), mat); m.position.y = y; m.renderOrder = 2; this.ribbons.add(m); } };
     add(0, end, 0.46, this.ribbonMats.shadow, -0.005);
     add(0, sDone, 0.4, this.ribbonMats.done, 0.004);
-    add(sDone, sNext, 0.4, this.ribbonMats.next, 0.006);
+    add(sDone, sNext, 0.62, this.ribbonMats.next, 0.006);
     add(sNext, end, 0.26, this.ribbonMats.todo, 0.004, 1 / 0.9);
     // חיצים: על הקטע אל האי הבא ועל הקטע שאחריו
     const legs = [[sDone, sNext, 0x5dffb0], [sNext, this.islandSample[Math.min(PREMIUM_FIRST - 1, nxt + 1)], 0xffffff]];
@@ -524,11 +545,11 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.fogPuffs.count = 0;
     this.scene.add(this.fogPuffs);
     this.buildBotAura();
-    this.nextRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.08, 8, 48), new THREE.MeshBasicMaterial({ color: 0x2ee59d, transparent: true, opacity: 0.85 }));
-    this.nextRing.rotation.x = Math.PI / 2;
+    this.nextRing = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0x5dffb0, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.nextRing.rotation.x = -Math.PI / 2; this.nextRing.renderOrder = 3;
     this.scene.add(this.nextRing);
-    this.selRing = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.07, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
-    this.selRing.rotation.x = Math.PI / 2;
+    this.selRing = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshBasicMaterial({ map: haloTexture(), color: 0xfff0c4, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.selRing.rotation.x = -Math.PI / 2; this.selRing.renderOrder = 3;
     this.selRing.visible = false;
     this.scene.add(this.selRing);
   }
@@ -757,7 +778,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const cur = pr.currentIsland();
     const nx = pr.frontier();
     this.nextRing.visible = !!nx && nx !== cur;
-    if (nx) this.nextRing.position.copy(this.positions[nx]).setY(0.12);
+    if (nx) this.nextRing.position.copy(this.positions[nx]).setY(-0.2);
     // כתר זהב מרחף מעל כל אי בוס שעוד לא ניצחת (במקום ההילה האדומה של "הבוט עדיין שולט", שהוסרה)
     this.auraIds = [];
     for (let id = 1; id <= ISLAND_COUNT; id++) if (isBoss(id) && !pr.isConquered(id) && id !== this.auraSkip) this.auraIds.push(id);
@@ -938,6 +959,10 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.updateAuras(dt, tt);
     if (this.selRing.visible) this.selRing.rotation.z += dt * 0.8;
     this.hubFlag.rotation.y = Math.sin(tt * 2.4) * 0.25;
+    // שלטים: מלאים מקרוב, נעלמים מרחוק (שם הם קטנים מכדי לקרוא)
+    const fade = (sp, near, far) => { sp.material.opacity = THREE.MathUtils.clamp((far - this.camera.position.distanceTo(sp.position)) / (far - near), 0, 1); };
+    this.worldSigns?.forEach((w) => fade(w, 22, 32)); if (this.goldSign) fade(this.goldSign, 24, 36);
+    this.labels?.forEach((l) => { if (l.visible) fade(l, 26, 36); });
     if (this.ribbonMats) this.ribbonMats.next.opacity = 0.55 + 0.45 * pulse;
     this.arrows?.forEach((a) => { if (a.visible) a.material.opacity = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tt * 5 - (a.userData.f || 0) * 9)); });
     const cam = this.camera.position;
@@ -1081,7 +1106,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.selected = id;
     const p = this.positions[id];
     this.selRing.visible = true;
-    this.selRing.position.copy(p).setY(0.14);
+    this.selRing.position.copy(p).setY(-0.19);
     this.selRing.scale.setScalar(id === HUB_ID ? 1.9 : isBoss(id) ? 1.25 : 1);
     if (fly) gsap.to(this.view, { x: p.x, z: p.z, h: Math.min(this.view.h, 11), duration: 0.6, ease: 'power2.out' });
     else { this.view.x = p.x; this.view.z = p.z; }

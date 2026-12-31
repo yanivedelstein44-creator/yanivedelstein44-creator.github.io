@@ -285,8 +285,10 @@ void main() {
     #endif
   // קצף: קו דק שנצמד לחוף ונושם, וגל אחד שמתגלגל אליו מהים ודועך. הקצה קרוע לפי הרעש העדין
   e = d + (a.a + b.a - 1.0) * 1.1;
-  float foam = max(clamp(1.3 - abs(e - uWave.x) * 2.4, 0.0, 1.0), clamp(1.0 - abs(e - uWave.y) * 2.0, 0.0, 1.0) * uWave.z * b.a);
-  c = mix(c, uFoam, foam * 0.9);
+  // הקצף נקרע ומתעבה לאורך החוף לפי הרעש, ומתפוגג אל המים במקום פס אחיד
+  float tear = smoothstep(0.22, 0.72, b.a);
+  float foam = max(clamp(1.15 - abs(e - uWave.x) * mix(3.4, 1.3, tear), 0.0, 1.0) * (0.3 + 0.7 * tear), clamp(1.0 - abs(e - uWave.y) * 1.5, 0.0, 1.0) * uWave.z * b.a * 0.8);
+  c = mix(c, uFoam, foam * foam * (3.0 - 2.0 * foam) * 0.82);
   #endif
 #endif
   gl_FragColor = vec4(mix(vCol.rgb, c, vCol.a), 1.0);

@@ -277,7 +277,7 @@ export function plantMeshes(items, kind, ground, seed, cold = false) {
 
 /** ענן ציורי שתמיד פונה למצלמה (הערפל שעל איים שעוד לא נפתחו) — ציור אחד לכל המפה */
 export function cloudInstances(map, count) {
-  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.95, fog: true });
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.55, fog: true });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = viewMatrix * modelMatrix * vec4(instanceMatrix[3].xyz, 1.0);
       mvPosition.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) * vec2(2.7, 3.2);
