@@ -148,8 +148,14 @@ export class HubLagoon {
       const r = rng(29);
       // חלוקי נחל מעוגלים: איקוסהדרון מעודן, משוטח ועם רעש קטן
       const rock = new THREE.IcosahedronGeometry(0.3, 1);
-      const p = rock.attributes.position;
-      for (let i = 0; i < p.count; i++) { const s = 0.9 + r() * 0.18; p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.58, p.getZ(i) * s); }
+      const p = rock.attributes.position, seen = new Map();
+      // לאיקוסהדרון אין אינדקס: אותה פינה חוזרת בכל פאה, וחייבת לזוז אותו דבר בכולן (אחרת נפתחים סדקים שרואים דרכם את המים)
+      for (let i = 0; i < p.count; i++) {
+        const j = 0.9 + r() * 0.18, k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+        if (!seen.has(k)) seen.set(k, j);
+        const s = seen.get(k);
+        p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.58, p.getZ(i) * s);
+      }
       rock.computeVertexNormals();
       const list = [];
       for (let i = 0; i < loop.length; i += 2) {
