@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.7.0",
-  "build": "1.7.0-1798745674515",
-  "buildTime": 1798745674515,
-  "date": "2026-12-31T19:34:34.515Z",
+  "version": "1.8.0",
+  "build": "1.8.0-1798758788035",
+  "buildTime": 1798758788035,
+  "date": "2026-12-31T23:13:08.035Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-1798745674515.zip",
-  "checksum": "2660f924ca79ab225f847a3042cd527ec0d1f1c4e2ebee0665867b5ca08d7dbd",
+  "bundle": "update/bundle-1.8.0-1798758788035.zip",
+  "checksum": "96566e2e773692ff5ce068f3d6a6231e673cae336c1675fe81f44524703f076d",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "מראה חדש לכל המשחק: איים ובניינים, דמויות וחיות, ממשק, מפה ומסך פתיחה. עכשיו אפשר לשחק גם בטלפון שוכב, והמשחק קל יותר לטלפון | A new look for the whole game: islands and buildings, characters and pets, interface, map and loading screen. You can now play in landscape, and the game is lighter on your phone"
+  "notes": "בית ספר לשחמט, עולם שלם מתחת לים עם חמישה סוגי שחמט, מסלול עונתי, אי פרימיום חינם בכל שבוע ומוזיקה חדשה | A chess school, a whole world under the sea with five kinds of chess, a season track, a free premium isle every week and new music"
 }
