@@ -1,0 +1,180 @@
+/**
+ * האיים של מפת העולם: תבליט אמיתי בתוך אותו קו חוף — חוף חול משופע במקומות מוגנים, צוקי סלע במקומות גלויים,
+ * רכס בצד האחורי (מאחורי המונומנט), כתמי יער ואחו, ועצים וסלעים קטנים שנותנים קנה מידה.
+ * הכול אפוי בקודקודים ומצויר בחומר מט אחד עם טקסטורת רעש אחת: פחות עבודה לפיקסל מהחומר הקודם.
+ */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const TAU = Math.PI * 2;
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hash = (x, y, s) => { const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
+function noise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return (hash(ix, iy, s) * (1 - u) + hash(ix + 1, iy, s) * u) * (1 - v) + (hash(ix, iy + 1, s) * (1 - u) + hash(ix + 1, iy + 1, s) * u) * v;
+}
+const fbm = (x, y, s) => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 5) * 0.3 + noise(x * 4.3, y * 4.3, s + 9) * 0.15;
+const ridged = (x, y, s) => 1 - Math.abs(fbm(x, y, s) * 2 - 1);
+
+/** כמה הררי, כמה צוקי, כמה יער ואיזה עץ — לפי האקלים של האי */
+const HOT = new Set(['desert', 'golden', 'starDune', 'wheat', 'marsDust', 'reef', 'underwater', 'abyssal', 'geyser']);
+const COLD = new Set(['snow', 'snowNight', 'aurora', 'glassIce', 'tundra', 'zenith', 'porcelain']);
+const BARE = new Set(['embers', 'basalt', 'magnetic', 'cyberLab', 'space', 'stars', 'vinyl', 'cobweb', 'rune', 'mirror', 'library', 'clockwork', 'cell', 'ink', 'stormCloud', 'smog', 'marsDust']);
+export function landKind(climate) {
+  if (BARE.has(climate)) return { relief: 0.62, cliff: 0.72, trees: 0.15, tree: 'pine' };
+  if (COLD.has(climate)) return { relief: 0.7, cliff: 0.6, trees: 0.7, tree: 'pine' };
+  if (HOT.has(climate)) return { relief: 0.3, cliff: 0.32, trees: 0.45, tree: 'palm' };
+  if (climate === 'jungle') return { relief: 0.6, cliff: 0.5, trees: 1.5, tree: 'leaf' };
+  if (climate === 'rain' || climate === 'fog' || climate === 'storm') return { relief: 0.6, cliff: 0.62, trees: 1.1, tree: 'pine' };
+  return { relief: 0.46, cliff: 0.45, trees: 1.05, tree: 'leaf' };
+}
+
+/**
+ * shape = { id, seed, coast(a), turn, hub, small, kind }.
+ * height(lx, lz) מחזיר גובה, ואת המשקלים של סלע / חול / יער בנקודה (במרחב האי, לפני סיבוב ומתיחה).
+ */
+export function landscape(shape) {
+  const { seed, coast, turn, hub, small, kind } = shape, ct = Math.cos(turn), st = Math.sin(turn);
+  /** צוק (1) או חוף חול (0) בזווית הזאת. בחזית יותר חוף, מאחור יותר צוק */
+  const cliffAt = (a) => {
+    const x = Math.cos(a), z = Math.sin(a), back = x * st - z * ct; // 1 = הצד האחורי במפה
+    return sm(0.42, 0.62, fbm(x * 1.6 + 7, z * 1.6 + 3, seed) + (kind.cliff - 0.5) * 0.5 + back * 0.14);
+  };
+  const at = (lx, lz) => {
+    const a = Math.atan2(lz, lx), R = coast(a) * 0.9, f = Math.hypot(lx, lz) / R, c = cliffAt(a);
+    const back = (lx * st - lz * ct) / 1.3;
+    const n = fbm(lx * 2.2 + 11, lz * 2.2 + 4, seed);
+    let y = 0.11 + c * 0.13 * sm(0.55, 1, f) + 0.31 * (1 - f * f) + (n - 0.5) * 0.12 * (1 - f * f);
+    // רכס: רק בטבעת החיצונית ומאחור — הדרך, המטייל והמונומנט נשארים על קרקע ישרה
+    const belt = sm(0.5, 0.74, f) * (1 - sm(0.86, 1, f)), rid = ridged(lx * 2.6, lz * 2.6, seed + 3);
+    const lift = hub ? 0 : belt * sm(0.05, 0.75, back + (n - 0.5) * 0.5) * (0.25 + 0.95 * rid * rid) * kind.relief * (small ? 0.7 : 1);
+    y += lift;
+    const sand = (1 - c) * sm(0.8, 0.93, f + (n - 0.5) * 0.22);
+    const rock = Math.max(sm(0.1, 0.3, lift) * (0.55 + 0.45 * rid), c * sm(0.88, 1, f + (n - 0.5) * 0.1) * 0.85);
+    const wood = sm(0.5, 0.64, fbm(lx * 1.7 + 21, lz * 1.7 + 2, seed + 8)) * (1 - sand) * (1 - rock);
+    return { y, f, rock, sand, wood, n, lift };
+  };
+  return { at, cliffAt };
+}
+
+export function islandGeometry(shape) {
+  const { coast, seed, small } = shape, L = landscape(shape), SEG = small ? 40 : 64;
+  // ---- בסיס: סלע תת-ימי → קו רטוב → חוף משופע, או פני צוק ----
+  const beach = [[1.16, -0.42, 0.4], [1.07, -0.2, 0.55], [1.0, -0.02, 0.7], [0.955, 0.05, 0.98], [0.9, 0.095, 1.06], [0.86, 0.1, 1.04]];
+  const cliff = [[1.12, -0.42, 0.34], [1.05, -0.2, 0.44], [1.005, -0.02, 0.5], [0.985, 0.1, 0.78], [0.945, 0.215, 1.0], [0.88, 0.22, 1.05]];
+  const NR = beach.length, pos = [], col = [], mix = [], idx = [];
+  for (let r = 0; r < NR; r++) for (let i = 0; i < SEG; i++) {
+    const a = (i / SEG) * TAU, c = L.cliffAt(a), b = beach[r], k = cliff[r], rough = (hash(i, r, seed) - 0.5) * 0.05 * c * (r > 1 && r < 5 ? 1 : 0);
+    const R = coast(a) * (b[0] + (k[0] - b[0]) * c + rough);
+    pos.push(Math.cos(a) * R, b[1] + (k[1] - b[1]) * c + rough * 0.6, Math.sin(a) * R);
+    const v = (b[2] + (k[2] - b[2]) * c) * (0.93 + 0.14 * hash(i, r + 7, seed));
+    col.push(v, v, v); mix.push(c * 0.92, 0);
+  }
+  for (let r = 0; r < NR - 1; r++) for (let i = 0; i < SEG; i++) { const a = r * SEG + i, b = r * SEG + ((i + 1) % SEG); idx.push(a, a + SEG, b, b, a + SEG, b + SEG); }
+  const make = (p, c, m, ix) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('land', new THREE.Float32BufferAttribute(m, 2));
+    g.setIndex(ix); g.computeVertexNormals(); return g;
+  };
+  const base = make(pos, col, mix, idx);
+  // ---- פני האי ----
+  const RINGS = small ? [0.22, 0.45, 0.62, 0.76, 0.89, 1] : [0.18, 0.36, 0.5, 0.61, 0.7, 0.78, 0.86, 0.93, 1], tp = [], tc = [], tm = [], ti = [];
+  const put = (x, z) => {
+    const p = L.at(x, z); tp.push(x, p.y, z); tm.push(p.rock, p.sand);
+    const k = (0.84 + 0.34 * p.n) * (1 - 0.22 * p.wood) * (1 + p.lift * 0.35);
+    tc.push(k * (1 - 0.1 * p.wood) * (0.97 + 0.1 * p.n), k, k * (1 - 0.14 * p.wood));
+  };
+  put(0, 0);
+  for (const f of RINGS) for (let i = 0; i < SEG; i++) { const a = ((i + (hash(i, f * 9, seed) - 0.5) * (f < 1 ? 0.5 : 0)) / SEG) * TAU, R = coast(a) * 0.9 * f; put(Math.cos(a) * R, Math.sin(a) * R); }
+  for (let i = 0; i < SEG; i++) ti.push(0, 1 + ((i + 1) % SEG), 1 + i);
+  for (let r = 1; r < RINGS.length; r++) for (let i = 0; i < SEG; i++) { const a = 1 + (r - 1) * SEG + i, b = 1 + (r - 1) * SEG + ((i + 1) % SEG); ti.push(a, b, a + SEG, b, b + SEG, a + SEG); }
+  return { base, top: make(tp, tc, tm, ti), land: L };
+}
+
+/** טקסטורת רעש חוזרת (גוני אפור) — פרטים קטנים של אדמה, עשב וסלע */
+let grainTex = null;
+function grain() {
+  if (grainTex) return grainTex;
+  const N = 128, d = new Uint8Array(N * N * 4), per = (x, y, p, s) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => hash(((a % p) + p) % p, ((b % p) + p) % p, s); return (h(ix, iy) * (1 - u) + h(ix + 1, iy) * u) * (1 - v) + (h(ix, iy + 1) * (1 - u) + h(ix + 1, iy + 1) * u) * v; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = per(x / 16, y / 16, 8, 1) * 0.4 + per(x / 6.4, y / 6.4, 20, 2) * 0.35 + hash(x, y, 3) * 0.25;
+    d.fill(Math.round(v * 255), (y * N + x) * 4, (y * N + x) * 4 + 3); d[(y * N + x) * 4 + 3] = 255;
+  }
+  grainTex = new THREE.DataTexture(d, N, N); grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping; grainTex.magFilter = THREE.LinearFilter; grainTex.minFilter = THREE.LinearMipmapLinearFilter; grainTex.generateMipmaps = true; grainTex.needsUpdate = true;
+  return grainTex;
+}
+export function landMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrain = { value: grain() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLand; uniform sampler2D uGrain;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.64 + 0.72 * texture2D(uGrain, (vLand.xz + vec2(vLand.y * 0.9, vLand.y * 1.3)) * 0.42).r;');
+  };
+  m.customProgramCacheKey = () => 'map-land';
+  return m;
+}
+
+/** צבע קודקוד: קרקע ↔ חול ↔ סלע, כפול ההצללה שנאפתה */
+const ROCK = new THREE.Color(0x857c70), rk = new THREE.Color(), tmp = new THREE.Color();
+export function paintLand(geo, [from, count], main, sand, dimmed) {
+  const col = geo.attributes.color, sh = geo.attributes.shade, w = geo.attributes.land;
+  rk.copy(ROCK).lerp(sand, 0.22); if (dimmed) rk.multiplyScalar(0.72);
+  for (let v = from; v < from + count; v++) { tmp.copy(main).lerp(sand, w.getY(v)).lerp(rk, w.getX(v)); col.setXYZ(v, sh.getX(v) * tmp.r, sh.getY(v) * tmp.g, sh.getZ(v) * tmp.b); }
+  col.needsUpdate = true;
+}
+
+// ---------- צמחייה וסלעים ----------
+function tinted(geo, hex, lo = 0.62) { // גוון + הצללה מלמטה למעלה
+  const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  g.computeBoundingBox(); const { min, max } = g.boundingBox, c = new THREE.Color(hex), p = g.attributes.position, a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = lo + (1.12 - lo) * ((p.getY(i) - min.y) / (max.y - min.y || 1)); a.set([c.r * k, c.g * k, c.b * k], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
+function lump(r, seed, sy = 1) { const g = new THREE.IcosahedronGeometry(r, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.36 * hash(Math.round(p.getX(i) * 50), Math.round(p.getZ(i) * 50) + Math.round(p.getY(i) * 50), seed); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.computeVertexNormals(); return g; }
+const PLANTS = {
+  pine: () => mergeGeometries([tinted(new THREE.ConeGeometry(0.42, 0.75, 6).translate(0, 0.55, 0), 0xffffff, 0.45), tinted(new THREE.ConeGeometry(0.29, 0.66, 6).rotateY(0.5).translate(0, 0.98, 0), 0xffffff, 0.62)]),
+  leaf: () => mergeGeometries([tinted(lump(0.4, 1).translate(0, 0.52, 0), 0xffffff, 0.5), tinted(lump(0.29, 2).translate(0.26, 0.74, 0.08), 0xffffff, 0.68)]),
+  palm: () => mergeGeometries([tinted(new THREE.CylinderGeometry(0.04, 0.07, 0.95, 4).rotateZ(-0.16).translate(0.07, 0.46, 0), 0xb89468), ...[0, 1, 2, 3, 4].map((i) => tinted(new THREE.ConeGeometry(0.11, 0.62, 3).rotateZ(-1.9).translate(0.29, 0, 0).rotateY(i * 1.257).translate(0.15, 0.95, 0), 0xffffff, 0.6))]),
+  rock: () => tinted(lump(0.36, 4, 0.75), 0xffffff, 0.6),
+};
+const LEAF = { pine: 0x3c6a3e, leaf: 0x557f38, palm: 0x6f8f3c };
+
+/** list = [{ shape, land, matrix(4x4 של האי), climate, ground }] → ארבע רשתות InstancedMesh לכל המפה */
+export function plantIslands(list) {
+  const items = { pine: [], leaf: [], palm: [], rock: [] }, v = new THREE.Vector3(), c = new THREE.Color(), grd = new THREE.Color();
+  for (const { shape, land, matrix, climate, ground, clear } of list) {
+    const { kind, seed, coast, small, hub } = shape, want = Math.round((small ? 5 : hub ? 26 : 13) * kind.trees), stones = small ? 1 : 3; let trees = 0, rocks = 0;
+    const cold = COLD.has(climate); grd.setHex(ground);
+    for (let k = 0; k < 140 && (trees < want || rocks < stones); k++) {
+      const a = hash(k, 1, seed) * TAU, f = 0.25 + 0.68 * Math.sqrt(hash(k, 2, seed)), R = coast(a) * 0.9 * f, x = Math.cos(a) * R, z = Math.sin(a) * R, p = land.at(x, z);
+      v.set(x, p.y, z).applyMatrix4(matrix);
+      if (clear(v)) continue;
+      const s = 0.75 + 0.6 * hash(k, 3, seed), yaw = hash(k, 4, seed) * TAU;
+      if (rocks < stones && (p.rock > 0.35 || p.sand > 0.5)) { items.rock.push([v.x, v.y - 0.02, v.z, s * 0.26, yaw, c.copy(ROCK).lerp(grd, 0.15).offsetHSL(0, 0, (s - 1) * 0.1).getHex()]); rocks++; continue; }
+      if (trees >= want || p.rock > 0.5 || p.sand > (kind.tree === 'palm' ? 1 : 0.3) || (p.wood < 0.25 && hash(k, 5, seed) > 0.3)) continue;
+      c.setHex(LEAF[kind.tree]).lerp(grd, cold ? 0.5 : 0.22).offsetHSL((s - 1) * 0.03, 0, (hash(k, 6, seed) - 0.5) * 0.07);
+      items[kind.tree].push([v.x, v.y - 0.015, v.z, s * (small ? 0.17 : hub ? 0.36 : 0.25), yaw, c.getHex()]); trees++;
+    }
+  }
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), out = [];
+  for (const [k, l] of Object.entries(items)) {
+    if (!l.length) continue;
+    const im = new THREE.InstancedMesh(PLANTS[k](), mat, l.length);
+    l.forEach(([x, y, z, s, a, hex], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s))); im.setColorAt(i, c.setHex(hex)); });
+    out.push(im);
+  }
+  return out;
+}
+
+/** ענן ציורי שתמיד פונה למצלמה (הערפל שעל איים שעוד לא נפתחו) — ציור אחד לכל המפה */
+export function cloudInstances(map, count) {
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.95, fog: true });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = viewMatrix * modelMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+      mvPosition.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) * vec2(2.7, 3.2);
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => 'map-cloud';
+  return new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, count);
+}

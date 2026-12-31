@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { cloudTexture } from './kit.js';
-import { matte } from './Surfaces.js';
+import { landKind, islandGeometry, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { getEra } from '../config/Eras.js';
@@ -89,53 +89,9 @@ function isleCoast(id) {
 const isleTurn = (id) => id * 1.7;
 const isleStretch = (id) => [0.9 + ((id * 29) % 9) * 0.025, 0.9 + ((id * 41) % 9) * 0.025];
 
-function islandGeo(id = 0) {
-  const seed = isleSeed(id), coast = isleCoast(id);
-  const SEG = 56;
-  // ---- בסיס: סלע תת-ימי → חוף רטוב → חוף יבש ----
-  const rings = [[1.16, -0.42, 0.42], [1.07, -0.2, 0.58], [1.0, -0.02, 0.8], [0.95, 0.08, 1.0], [0.88, 0.14, 1.04]]; // [קנה מידה, גובה, בהירות]
-  const pos = [], col = [], idx = [];
-  for (let r = 0; r < rings.length; r++) {
-    for (let i = 0; i < SEG; i++) {
-      const a = (i / SEG) * TAU, R = coast(a) * rings[r][0];
-      pos.push(Math.cos(a) * R, rings[r][1] - 0.04 * Math.sin(a * 4 + seed) * (r < 2 ? 1 : 0), Math.sin(a) * R);
-      const k = rings[r][2] * (0.94 + 0.06 * Math.sin(a * 7 + seed));
-      col.push(k, k, k);
-    }
-  }
-  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < SEG; i++) {
-    const a = r * SEG + i, b = r * SEG + ((i + 1) % SEG), c2 = a + SEG, d = b + SEG;
-    idx.push(a, c2, b, b, c2, d);
-  }
-  const base = new THREE.BufferGeometry();
-  base.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  base.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  base.setIndex(idx); base.computeVertexNormals();
-  // ---- עשב: דיסקה שעוקבת אחרי קו החוף, עם גבעות רכות וכתמים בהירים/כהים ----
-  const RR = 7, tp = [], tc = [], ti = [];
-  tp.push(0, 0.44, 0); tc.push(1, 1, 1);
-  for (let r = 1; r <= RR; r++) {
-    const f = r / RR;
-    for (let i = 0; i < SEG; i++) {
-      const a = (i / SEG) * TAU, R = coast(a) * 0.9 * f; // נכנס מעט מתחת לחול, בלי חריץ שרואים דרכו את הים
-      const x = Math.cos(a) * R, z = Math.sin(a) * R;
-      const hill = 0.07 * Math.sin(x * 2.3 + seed) * Math.cos(z * 1.9 - seed) + 0.05 * Math.sin(x * 4.1 - z * 3.3 + seed);
-      const y = 0.13 + (0.31 + hill) * (1 - f * f) + (f > 0.96 ? -0.02 : 0);
-      tp.push(x, y, z);
-      const k = 0.86 + 0.16 * Math.sin(x * 3.7 + z * 2.9 + seed) * Math.cos(z * 4.3 - seed) + hill * 0.8 - f * 0.06;
-      tc.push(k, k * 1.01, k * 0.96);
-    }
-  }
-  for (let i = 0; i < SEG; i++) ti.push(0, 1 + ((i + 1) % SEG), 1 + i);
-  for (let r = 1; r < RR; r++) for (let i = 0; i < SEG; i++) {
-    const a = 1 + (r - 1) * SEG + i, b = 1 + (r - 1) * SEG + ((i + 1) % SEG), c2 = a + SEG, d = b + SEG;
-    ti.push(a, b, c2, b, d, c2);
-  }
-  const top = new THREE.BufferGeometry();
-  top.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
-  top.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
-  top.setIndex(ti); top.computeVertexNormals();
-  return { base, top };
+/** תיאור האי למודול התבליט (MapIsland.js) */
+function isleShape(id) {
+  return { id, seed: isleSeed(id), coast: isleCoast(id), turn: isleTurn(id), hub: id === HUB_ID, small: isPremium(id), kind: landKind(islandDef(id)?.era?.climate) };
 }
 
 function skyDome() {
@@ -240,6 +196,7 @@ export class WorldMap {
     this.positions = [];
     this.islandRange = []; // id → { base: [from, count], top: [from, count] } בקודקודים — לצביעה מחדש
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
+    const plants = [];
     const geos = { base: [], top: [] }, offs = { base: 0, top: 0 };
     for (let id = 1; id <= N; id++) {
       const pos = islandPos(id);
@@ -248,7 +205,8 @@ export class WorldMap {
       const [sx, sz] = isleStretch(id); // מתיחה קלה שונה לכל אי
       q.setFromAxisAngle(new V3(0, 1, 0), isleTurn(id));
       m4.compose(pos, q, s.set(sc * sx, sc * (id === HUB_ID ? 0.8 : 1), sc * sz));
-      const g = islandGeo(id);
+      const shape = isleShape(id), g = islandGeometry(shape);
+      plants.push({ shape, land: g.land, matrix: m4.clone(), climate: islandDef(id)?.era?.climate, ground: islandColors(id)[1], clear: this.clearSpot(id) });
       this.islandRange[id] = {};
       for (const k of ['base', 'top']) {
         const geo = g[k].applyMatrix4(m4);
@@ -258,8 +216,9 @@ export class WorldMap {
         geos[k].push(geo);
       }
     }
-    this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), new THREE.MeshStandardMaterial({ roughness: 0.92, vertexColors: true }));
-    this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), new THREE.MeshStandardMaterial({ roughness: 0.88, vertexColors: true }));
+    this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), landMaterial());
+    this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), this.baseMesh.material);
+    this.scene.add(...plantIslands(plants));
     // מאיזה אי כל משולש (לבחירה בנגיעה)
     for (const k of ['base', 'top']) {
       const mesh = k === 'base' ? this.baseMesh : this.topMesh, idx = mesh.geometry.index, triId = new Uint16Array(idx.count / 3);
@@ -268,12 +227,9 @@ export class WorldMap {
       for (let t = 0; t < triId.length; t++) triId[t] = vId[idx.getX(t * 3)];
       mesh.userData.triId = triId;
     }
-    this.paintIsland = (id, sand, grass) => {
-      for (const [k, hex] of [['base', sand], ['top', grass]]) {
-        const geo = (k === 'base' ? this.baseMesh : this.topMesh).geometry, col = geo.attributes.color, sh = geo.attributes.shade, [from, cnt] = this.islandRange[id][k];
-        for (let v = from; v < from + cnt; v++) col.setXYZ(v, sh.getX(v) * hex.r, sh.getY(v) * hex.g, sh.getZ(v) * hex.b);
-        col.needsUpdate = true;
-      }
+    this.paintIsland = (id, sand, grass, dimmed = false) => {
+      paintLand(this.baseMesh.geometry, this.islandRange[id].base, sand, sand, dimmed);
+      paintLand(this.topMesh.geometry, this.islandRange[id].top, grass, sand, dimmed);
     };
     const cs = new THREE.Color(), cg = new THREE.Color();
     for (let id = 1; id <= N; id++) { const [sand, grass] = islandColors(id); this.paintIsland(id, cs.setHex(sand), cg.setHex(grass)); }
@@ -287,6 +243,13 @@ export class WorldMap {
     this.buildWorldSigns();
     this.buildClouds();
     this.buildTraveler();
+  }
+
+  /** מקומות שנשארים פנויים מצמחייה: המונומנט, המטייל, הדגלים והטירה */
+  clearSpot(id) {
+    const p = this.positions[id], k = isPremium(id) ? 0.7 : 1;
+    if (id === HUB_ID) return (v) => Math.hypot(v.x - p.x, v.z - p.z) < 2.25 || (Math.abs(v.x) < 0.9 && v.z > 0);
+    return (v) => { const x = (v.x - p.x) / k, z = (v.z - p.z) / k; return (Math.abs(x) < 0.52 && z > -0.95 && z < 0.12) || (Math.abs(x) < 0.4 && z > 0 && z < 0.85) || Math.hypot(Math.abs(x) - 0.56, z + 0.66) < 0.16; };
   }
 
   /**
@@ -334,22 +297,6 @@ export class WorldMap {
   /** קישוטים לפי עולם — InstancedMesh לכל סוג */
   buildProps() {
     const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...extra });
-    const P = {
-      rock: [new THREE.DodecahedronGeometry(0.28, 0), std(0x8a8478)],
-      hut: [new THREE.ConeGeometry(0.32, 0.5, 6).translate(0, 0.25, 0), std(0x9a7a4a)],
-      tree: [mergeGeometries([[0.27, 0.36, 0.26], [0.21, 0.34, 0.47], [0.13, 0.3, 0.68]].map(([r, h, y], i) => new THREE.ConeGeometry(r, h, 7).rotateY(i).rotateZ((i - 1) * 0.05).translate(0, y, 0))), matte({ color: 0x3f7d3c })],
-      column: [new THREE.CylinderGeometry(0.09, 0.1, 0.8, 8).translate(0, 0.4, 0), std(0xf2ece0)],
-      tower: [new THREE.CylinderGeometry(0.2, 0.24, 0.9, 8).translate(0, 0.45, 0), std(0xa8a4a0)],
-      roof: [new THREE.ConeGeometry(0.28, 0.4, 8).translate(0, 1.1, 0), std(0x8a2a2a)],
-      chimney: [new THREE.CylinderGeometry(0.1, 0.13, 1.0, 8).translate(0, 0.5, 0), std(0x5a4a40)],
-      neon: [new THREE.BoxGeometry(0.22, 1.1, 0.22).translate(0, 0.55, 0), std(0x1a2a4a, { emissive: 0x33e0ff, emissiveIntensity: 0.9 })],
-      pagoda: [new THREE.ConeGeometry(0.36, 0.3, 4).translate(0, 0.55, 0), std(0xb8282a)],
-      pyramid: [new THREE.ConeGeometry(0.5, 0.75, 4).translate(0, 0.37, 0), std(0xe0c080)],
-      longhouse: [new THREE.ConeGeometry(0.3, 0.5, 3).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.25, 0), std(0x7a5a3a)],
-      coral: [new THREE.ConeGeometry(0.12, 0.6, 5).translate(0, 0.3, 0), std(0xff8a7a, { emissive: 0x6a1a10, emissiveIntensity: 0.4 })],
-      dome: [new THREE.SphereGeometry(0.34, 10, 6, 0, TAU, 0, Math.PI / 2), std(0x9af0ff, { emissive: 0x2a8a9a, emissiveIntensity: 0.5, transparent: true, opacity: 0.8 })],
-      crystal: [new THREE.OctahedronGeometry(0.26, 0).translate(0, 0.65, 0), std(0xe8dcff, { emissive: 0xb89aff, emissiveIntensity: 1.1 })],
-    };
     // המונומנט של כל אי (בקטן, בחלק האחורי) — כל אי במפה נראה אחרת; הכול מאוחד ל-2 רשתות
     const solids = [], glows = [];
     const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new V3(), ss = new V3();
@@ -366,21 +313,6 @@ export class WorldMap {
     }
     if (solids.length) this.scene.add(new THREE.Mesh(mergeGeometries(solids, false), MONUMENT_SOLID));
     if (glows.length) this.scene.add(new THREE.Mesh(mergeGeometries(glows, false), MONUMENT_GLOW));
-    // מעט עצים וסלעים לגיוון
-    const items = { tree: [], rock: [] };
-    for (let id = 2; id <= ISLAND_COUNT; id++) {
-      if (isPremium(id)) continue;
-      const base = this.positions[id];
-      const a = id * 2.3;
-      items[id % 3 ? 'tree' : 'rock'].push([base.x + Math.cos(a) * 0.85, 0.18, base.z + Math.sin(a) * 0.35 - 0.1, 0.7, a]);
-    }
-    const P2 = { tree: P.tree, rock: P.rock };
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new V3(), s = new V3();
-    for (const [k, list] of Object.entries(items)) {
-      const im = new THREE.InstancedMesh(P2[k][0], P2[k][1], list.length);
-      list.forEach(([x, y, z, sc, a], i) => { q.setFromAxisAngle(new V3(0, 1, 0), a); im.setMatrixAt(i, m4.compose(v.set(x, y, z), q, s.set(sc, sc, sc))); });
-      this.scene.add(im);
-    }
     // האי המרכזי: טירה מפוסלת — 4 מגדלים מסובבים (Lathe) עם שיני חומה וגגות זהב, חומות עם שיניים,
     // מבצר עם שער מקושת וחלונות זוהרים, שולחן שחמט ודגל מתנופף. החלקים הסטטיים ממוזגים לשתי רשתות (גוף / זוהר)
     const hub = new THREE.Group();
@@ -502,7 +434,7 @@ export class WorldMap {
     const dx = dash.getContext('2d'); dx.fillStyle = '#ffffff'; dx.fillRect(0, 0, 30, 8);
     const dashTex = new THREE.CanvasTexture(dash); dashTex.wrapS = THREE.RepeatWrapping;
     this.ribbonMats = {
-      shadow: new THREE.MeshBasicMaterial({ color: 0x0b2a4a, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
+      shadow: new THREE.MeshBasicMaterial({ color: 0x0b2a4a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
       done: new THREE.MeshBasicMaterial({ color: 0xffd25a, transparent: true, opacity: 0.98, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
       next: new THREE.MeshBasicMaterial({ color: 0x5dffb0, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
       todo: new THREE.MeshBasicMaterial({ color: 0xffffff, map: dashTex, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
@@ -560,7 +492,7 @@ export class WorldMap {
     const last = Math.max(1, nxt - 1);
     const sDone = this.islandSample[last], sNext = this.islandSample[nxt], end = this.pathSamples.length - 1;
     const add = (i0, i1, w, mat, y = 0, uv = 1) => { if (i1 > i0) { const m = new THREE.Mesh(this.ribbonGeo(i0, i1, w, uv), mat); m.position.y = y; m.renderOrder = 2; this.ribbons.add(m); } };
-    add(0, end, 0.62, this.ribbonMats.shadow, -0.005);
+    add(0, end, 0.46, this.ribbonMats.shadow, -0.005);
     add(0, sDone, 0.4, this.ribbonMats.done, 0.004);
     add(sDone, sNext, 0.4, this.ribbonMats.next, 0.006);
     add(sNext, end, 0.26, this.ribbonMats.todo, 0.004, 1 / 0.9);
@@ -614,7 +546,7 @@ export class WorldMap {
     this.pirateFlags.count = 0;
     this.scene.add(this.pirateFlags);
     // ערפל מעל איים שעוד לא נפתחו
-    this.fogPuffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc8d4e2, emissiveIntensity: 0.6, transparent: true, opacity: 0.78, depthWrite: false }), ISLAND_COUNT * 3);
+this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.fogPuffs.count = 0;
     this.scene.add(this.fogPuffs);
     this.buildBotAura();
@@ -812,7 +744,7 @@ export class WorldMap {
     for (let id = 1; id <= ISLAND_COUNT; id++) {
       const [sand, grass] = islandColors(id);
       const locked = pr.needsFullGame(id) || (pr.isUnlocked ? !pr.isUnlocked(id) : false);
-      this.paintIsland(id, c.setHex(sand).lerp(dim, locked ? 0.45 : 0), c2.setHex(grass).lerp(dim, locked ? 0.5 : 0));
+      this.paintIsland(id, c.setHex(sand).lerp(dim, locked ? 0.45 : 0), c2.setHex(grass).lerp(dim, locked ? 0.5 : 0), locked);
       const p = this.positions[id];
       // תווית ירוקה עם וי לאי שניצחת (מתחלפת רק כשהמצב משתנה)
       const won = id !== HUB_ID && pr.isConquered(id), sp = this.labels?.[id - 1];
