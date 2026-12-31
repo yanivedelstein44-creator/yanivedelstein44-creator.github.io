@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.7.0-test.4",
-  "test": 4,
-  "src": "37e57f7e46d28585c80106bd06821116cb414537",
-  "build": "1.7.0-test.4-1798750621382",
-  "buildTime": 1798750621382,
-  "date": "2026-12-31T20:57:01.382Z",
+  "version": "1.7.0-test.5",
+  "test": 5,
+  "src": "db89e875eeb4c525579216926e5d386b590646e7",
+  "build": "1.7.0-test.5-1798754448458",
+  "buildTime": 1798754448458,
+  "date": "2026-12-31T22:00:48.458Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-test.4-1798750621382.zip",
-  "checksum": "1b114b0b39af1db25d3332044953829e46e36de38727618462948affca541d0c",
+  "bundle": "update/bundle-1.7.0-test.5-1798754448458.zip",
+  "checksum": "df958e2ca7f25be9824bc8a952570d8440226f8469da799a4edfab9628205883",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "סמל חדש: מלך הזהב על האי. בועת חידה יומית מעל אי הבית במפה | New icon: the gold king on the island. Daily puzzle bubble above the home island on the map"
+  "notes": "בית ספר לשחמט: אי חדש ליד הבית, 18 שיעורים בחינם | Chess School: a new island next to home with 18 free lessons"
 }
