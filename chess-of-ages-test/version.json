@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.7.0-test.6",
-  "test": 6,
-  "src": "b118196f01c3711e622202d8770eb0edca87dc42",
-  "build": "1.7.0-test.6-1798755914238",
-  "buildTime": 1798755914238,
-  "date": "2026-12-31T22:25:14.238Z",
+  "version": "1.7.0-test.7",
+  "test": 7,
+  "src": "728fb51da873c672af849486e0d5d41dda250dfc",
+  "build": "1.7.0-test.7-1798758612671",
+  "buildTime": 1798758612671,
+  "date": "2026-12-31T23:10:12.671Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-test.6-1798755914238.zip",
-  "checksum": "ea69f90a0194c15b59c2d71837a73bc9b73b9000f23dbab2076ba7ae15a95aa8",
+  "bundle": "update/bundle-1.7.0-test.7-1798758612671.zip",
+  "checksum": "88b95006d2b733298f5c9ff8a42a3212078e703d8140cc5bacb1b4a710bbab2a",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "מתחת לים: מערבולת, חמישה איים וחמישה סוגי שחמט חדשים | Under the sea: a whirlpool, five islands and five new kinds of chess"
+  "notes": "חבילות, מסלול עונתי, אי חינם בכל שבוע, קישוטים לאי ומוזיקה חדשה | Packs, a season track, a free isle every week, island decorations and new music"
 }
