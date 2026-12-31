@@ -33,6 +33,8 @@ function starSpeckle(key, base, star) {
   return speckleTex(key, base, star, { density: 0.993, seed: 21, glow: true });
 }
 
+/** מתכת סאטן בהירה לכלים ה"לבנים": חלק מהאור מפוזר, ולכן הכלי בהיר גם כשאין לו מה לשקף */
+const satin = (color, rough = 0.32, extra = {}) => std({ color, metalness: 0.45, roughness: rough, ...extra });
 const gold = (rough = 0.25) => std({ color: 0xe8b84a, metalness: 1, roughness: rough });
 
 const BUILDERS = {
@@ -61,7 +63,7 @@ const BUILDERS = {
       trim: gold(0.22),
       dais: phys({ map: marbleTex('daisMarble', 0xdcd6ca, 0x9c958a, { seed: 7 }), roughness: 0.3, clearcoat: 0.3 }),
       white: { body: phys({ map: carrara, roughness: 0.15, clearcoat: 0.85, clearcoatRoughness: 0.1 }), accent: gold(0.2) },
-      black: { body: std({ color: 0xb8803e, metalness: 1, roughness: 0.27, map: bronzeMap }), accent: std({ color: 0x6e4420, metalness: 1, roughness: 0.35 }) },
+      black: { body: std({ color: 0x7d5226, metalness: 1, roughness: 0.27, map: bronzeMap }), accent: std({ color: 0x6e4420, metalness: 1, roughness: 0.35 }) },
       glow: 0xfff0c8,
     };
   },
@@ -75,7 +77,7 @@ const BUILDERS = {
       frame: std({ color: 0xd9a94a, metalness: 1, roughness: 0.35, map: hg }),
       trim: std({ color: 0xc9ced8, metalness: 1, roughness: 0.3, map: silver }),
       dais: std({ map: stoneTex('darkStone', 0x4c4852, 0x222028, { freq: 4, seed: 6 }), roughness: 0.9 }),
-      white: { body: std({ color: 0xdde2ea, metalness: 1, roughness: 0.28, map: silver }), accent: std({ color: 0xe0ad48, metalness: 1, roughness: 0.32, map: hg }) },
+      white: { body: satin(0xeef1f6, 0.3, { map: silver }), accent: std({ color: 0xe0ad48, metalness: 1, roughness: 0.32, map: hg }) },
       black: { body: phys({ map: obs, roughness: 0.08, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 }), accent: std({ color: 0xe0ad48, metalness: 1, roughness: 0.32, map: hg }) },
       glow: 0xffc27a,
     };
@@ -85,13 +87,13 @@ const BUILDERS = {
     const steelMap = brushedTex('steel', 0xffffff, { streak: 0.2, seed: 8 });
     const mahog = woodTex('mahogany', 0x6e2c1a, 0x260c06, { rings: 11, seed: 8 });
     return {
-      light: std({ color: 0xd08a5c, metalness: 1, roughness: 0.38, map: copperMap }),
+      light: std({ color: 0xd9a077, metalness: 0.35, roughness: 0.45, map: copperMap }),
       dark: std({ map: mahog, roughness: 0.42 }),
       frame: std({ color: 0x9aa2ac, metalness: 1, roughness: 0.36, map: steelMap }),
       trim: std({ color: 0xd0a040, metalness: 1, roughness: 0.3 }),
       dais: std({ map: stoneTex('soot', 0x4a3a30, 0x221812, { freq: 5, seed: 9 }), roughness: 0.95 }),
-      white: { body: std({ color: 0xd07a4c, metalness: 1, roughness: 0.32, map: copperMap }), accent: std({ color: 0xa8b0ba, metalness: 1, roughness: 0.3, map: steelMap }) },
-      black: { body: std({ map: mahog, roughness: 0.38 }), accent: std({ color: 0xd4a444, metalness: 1, roughness: 0.28 }) },
+      white: { body: satin(0xffd9ae, 0.34, { map: copperMap }), accent: std({ color: 0xa8b0ba, metalness: 1, roughness: 0.3, map: steelMap }) },
+      black: { body: std({ color: 0x2c313b, metalness: 0.5, roughness: 0.36 }), accent: std({ color: 0xd4a444, metalness: 1, roughness: 0.28 }) },
       glow: 0xffb36b,
     };
   },
@@ -109,14 +111,14 @@ const BUILDERS = {
         accent: std({ color: 0xffffff, emissive: 0xaaffff, emissiveIntensity: 1.5 }),
       },
       black: {
-        body: addRim(std({ color: 0x3e2c08, emissive: 0xffb020, emissiveIntensity: 0.5, roughness: 0.22, metalness: 0.4 }), 0xffe28a, 2.0, 1.6),
+        body: addRim(std({ color: 0x3a2204, emissive: 0xff9410, emissiveIntensity: 0.2, roughness: 0.22, metalness: 0.4 }), 0xffe28a, 2.0, 1.6),
         accent: std({ color: 0xffffff, emissive: 0xffd060, emissiveIntensity: 1.5 }),
       },
       glow: 0x33f0ff,
     };
   },
   samurai() {
-    const jade = marbleTex('jade', 0x6cbf98, 0x1c5440, { freq: 2, turb: 3, sharp: 3, seed: 9 });
+    const jade = marbleTex('jade', 0xd2f0df, 0x6bb593, { freq: 2, turb: 3, sharp: 3, seed: 9 });
     return {
       light: phys({ map: marbleTex('jadeLight', 0xb8e4cc, 0x4f9a78, { freq: 2, turb: 3, sharp: 3, seed: 10 }), roughness: 0.16, clearcoat: 0.8 }),
       dark: phys({ color: 0x9c121a, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 }),
@@ -124,7 +126,7 @@ const BUILDERS = {
       trim: gold(0.22),
       dais: std({ map: woodTex('walnut', 0x4a3220, 0x1e120a, { rings: 6, seed: 11 }), roughness: 0.6 }),
       white: { body: phys({ map: jade, roughness: 0.14, clearcoat: 0.9, clearcoatRoughness: 0.08 }), accent: gold(0.2) },
-      black: { body: phys({ color: 0xa3121a, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }), accent: gold(0.2) },
+      black: { body: phys({ color: 0x560a12, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }), accent: gold(0.2) },
       glow: 0xffd9c0,
     };
   },
@@ -136,8 +138,8 @@ const BUILDERS = {
       frame: std({ color: 0xf2c14e, metalness: 1, roughness: 0.2 }),
       trim: std({ map: lapis, roughness: 0.3 }),
       dais: std({ map: stoneTex('sandstone', 0xd8b880, 0xa07848, { freq: 4, seed: 13 }), roughness: 0.9 }),
-      white: { body: std({ color: 0xf5c451, metalness: 1, roughness: 0.16 }), accent: std({ map: lapis, roughness: 0.3 }) },
-      black: { body: std({ map: lapis, roughness: 0.28, metalness: 0.1 }), accent: std({ color: 0xf5c451, metalness: 1, roughness: 0.18 }) },
+      white: { body: satin(0xffdc7e, 0.24), accent: std({ map: lapis, roughness: 0.3 }) },
+      black: { body: std({ map: lapis, color: 0x6f7688, roughness: 0.28, metalness: 0.1 }), accent: std({ color: 0xf5c451, metalness: 1, roughness: 0.18 }) },
       glow: 0xffd27a,
     };
   },
@@ -163,7 +165,7 @@ const BUILDERS = {
       trim: gold(0.25),
       dais: std({ map: stoneTex('seaStone', 0x4a7a7a, 0x1a3a40, { freq: 5, seed: 18 }), roughness: 0.85 }),
       white: { body: phys({ color: 0xf8f2ec, roughness: 0.22, iridescence: 1, iridescenceIOR: 1.35, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 650, clearcoat: 0.8 }), accent: gold(0.2) },
-      black: { body: addRim(phys({ color: 0x2ccfcf, roughness: 0.06, clearcoat: 1, emissive: 0x0a5a5a, emissiveIntensity: 0.45 }), 0xaafff4, 2.2, 1.0), accent: phys({ color: 0xffffff, roughness: 0.2, iridescence: 1 }) },
+      black: { body: addRim(phys({ color: 0x0d5163, roughness: 0.08, clearcoat: 1, emissive: 0x063a44, emissiveIntensity: 0.25 }), 0xaafff4, 2.2, 1.0), accent: phys({ color: 0xffffff, roughness: 0.2, iridescence: 1 }) },
       glow: 0x7fffe8,
     };
   },
@@ -320,7 +322,7 @@ Object.assign(BUILDERS, {
   i100() { // מגנטים מרחפים
     const br = brushedTex('magBrush', 0xffffff, { streak: 0.22, seed: 51 });
     return kitSet(metal(0xc9d1dc, 0.3, { map: br }), metal(0x5b6474, 0.32, { map: br }), std({ color: 0xa8b4c4, metalness: 1, roughness: 0.2, emissive: 0x4aa8ff, emissiveMap: frameLineTex('frameBlue', '#4aa8ff'), emissiveIntensity: 1.1 }), lit(0x8ad0ff, 0x4aa8ff, 1.3),
-      metal(0x3a4250, 0.4), metal(0xe8eef6, 0.15, { map: br }), lit(0xb8e4ff, 0x4aa8ff, 1.2), metal(0x3a404c, 0.25, { map: br }), lit(0x4aa8ff, 0x2a88ff, 1.4), 0x8ad0ff);
+      metal(0x3a4250, 0.4), satin(0xf4f8fd, 0.22, { map: br }), lit(0xb8e4ff, 0x4aa8ff, 1.2), metal(0x3a404c, 0.25, { map: br }), lit(0x4aa8ff, 0x2a88ff, 1.4), 0x8ad0ff);
   },
   i101() { // קרח זכוכית
     const ice = (color, o = {}) => phys({ color, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.86, ...o });
@@ -331,7 +333,7 @@ Object.assign(BUILDERS, {
     const cr = speckleTex('basaltCracks', 0x18181b, 0xff6a20, { density: 0.982, seed: 52, glow: true });
     return kitSet(std({ map: stoneTex('basaltL', 0x4a4a4f, 0x2a2a2e, { freq: 6, seed: 53 }), roughness: 0.9 }), std({ color: 0x18181b, roughness: 0.75, emissive: 0xff6a20, emissiveMap: cr, emissiveIntensity: 1.1 }),
       std({ map: stoneTex('basaltF', 0x26262a, 0x101012, { freq: 4, seed: 54 }), roughness: 0.95, emissive: 0xff4a10, emissiveMap: cr, emissiveIntensity: 0.6 }), lit(0xff6a20, 0xff4a10, 1.3), std({ color: 0x141416, roughness: 0.95 }),
-      addRim(std({ color: 0xff8a30, emissive: 0xff5a10, emissiveIntensity: 0.85, roughness: 0.45 }), 0xffd060, 2, 1.3), lit(0xffe080, 0xffc040, 1.3), std({ map: stoneTex('basaltP', 0x2a2a2e, 0x0e0e10, { freq: 7, seed: 55 }), roughness: 0.7 }), lit(0xff6a20, 0xff4a10, 1.2), 0xff8a40);
+      addRim(std({ color: 0xff8a30, emissive: 0xff5a10, emissiveIntensity: 0.85, roughness: 0.45 }), 0xffd060, 2, 1.3), lit(0xffe080, 0xffc040, 1.3), std({ map: stoneTex('basaltP', 0x6a625e, 0x35302e, { freq: 7, seed: 55 }), roughness: 0.7 }), lit(0xff6a20, 0xff4a10, 1.2), 0xff8a40);
   },
   i103() { // פטיפון ויניל
     return kitSet(gloss(0x3a3a3c), gloss(0x0e0e10), std({ map: woodTex('vinylWalnut', 0x5a3820, 0x24140a, { rings: 8, seed: 56 }), roughness: 0.45 }), gold(0.22), std({ color: 0x1a1414, roughness: 0.6 }),
@@ -345,12 +347,12 @@ Object.assign(BUILDERS, {
   i105() { // אטלנטיס השקועה
     return kitSet(phys({ map: marbleTex('atlL', 0xd8f2ea, 0x6ab8a8, { freq: 2, seed: 61 }), roughness: 0.18, clearcoat: 0.7 }), phys({ map: marbleTex('atlD', 0x1f6f7a, 0x08303a, { freq: 2, seed: 62 }), roughness: 0.12, clearcoat: 0.9 }),
       metal(0x3a8a70, 0.45), gold(0.25), std({ map: stoneTex('atlDais', 0x4a7a7a, 0x1a3a40, { freq: 5, seed: 63 }), roughness: 0.85 }),
-      phys({ color: 0xf8f2ec, roughness: 0.22, iridescence: 1, iridescenceIOR: 1.35, clearcoat: 0.8 }), gold(0.2), addRim(phys({ color: 0x2ccfcf, roughness: 0.06, clearcoat: 1, emissive: 0x0a5a5a, emissiveIntensity: 0.4 }), 0xaafff4, 2.2, 1.0), gold(0.2), 0x7fffe8);
+      phys({ color: 0xf8f2ec, roughness: 0.22, iridescence: 1, iridescenceIOR: 1.35, clearcoat: 0.8 }), gold(0.2), addRim(phys({ color: 0x0c4a60, roughness: 0.08, clearcoat: 1, emissive: 0x06343e, emissiveIntensity: 0.25 }), 0xaafff4, 2.2, 1.0), gold(0.2), 0x7fffe8);
   },
   i106() { // מנגנון השעונים
     const br = brushedTex('brassBrush', 0xffffff, { streak: 0.24, seed: 64 });
     return kitSet(metal(0xd0a040, 0.32, { map: br }), metal(0x9a5a30, 0.36, { map: br }), metal(0x3a3a40, 0.45), metal(0xe0b048, 0.28), std({ map: stoneTex('clockDais', 0x4a3a30, 0x221812, { freq: 5, seed: 65 }), roughness: 0.95 }),
-      metal(0xe8c060, 0.22, { map: br }), metal(0xb07a3a, 0.3), metal(0x2a2a30, 0.35), metal(0xc87a40, 0.3), 0xffc070);
+      satin(0xffe2a0, 0.26, { map: br }), metal(0xb07a3a, 0.3), metal(0x2a2a30, 0.35), metal(0xc87a40, 0.3), 0xffc070);
   },
   i107() { // ממתקי קריסטל
     return kitSet(phys({ color: 0xf7e3c3, roughness: 0.35, clearcoat: 0.6 }), gloss(0x6b3a1e), gloss(0xff8ac8), lit(0xffd8ee, 0xff9ad8, 0.9), phys({ color: 0xfff0f6, roughness: 0.4, clearcoat: 0.5 }),
@@ -358,7 +360,7 @@ Object.assign(BUILDERS, {
   },
   i108() { // ממד המראות
     return kitSet(metal(0xdfe6ee, 0.05), metal(0x6d7784, 0.08), metal(0xf0f4f8, 0.06), lit(0xe8e0ff, 0xb8a8ff, 0.9), metal(0x9aa2ae, 0.12),
-      metal(0xf4f6fa, 0.04), metal(0xb8a8ff, 0.1), metal(0x3a404a, 0.06), metal(0xe8e0ff, 0.08), 0xd8d0ff);
+      satin(0xf6f8fc, 0.1), metal(0xb8a8ff, 0.1), metal(0x3a404a, 0.06), metal(0xe8e0ff, 0.08), 0xd8d0ff);
   },
   i109() { // מדבר אור הכוכבים
     return kitSet(std({ map: stoneTex('starSandL', 0xb48fd6, 0x7a5aa0, { freq: 6, seed: 66, pits: 0.1 }), roughness: 0.8 }), std({ map: stoneTex('starSandD', 0x6c4a8f, 0x3a2458, { freq: 6, seed: 67, pits: 0.1 }), roughness: 0.75 }),
@@ -370,7 +372,7 @@ Object.assign(BUILDERS, {
     return kitSet(phys({ color: 0x2a3a5a, roughness: 0.08, clearcoat: 1, emissive: 0x33ff8a, emissiveMap: eg, emissiveIntensity: 1.0 }), phys({ color: 0x0a0f1a, roughness: 0.06, clearcoat: 1, emissive: 0x33f0ff, emissiveMap: ec, emissiveIntensity: 0.9 }),
       std({ color: 0x10141c, metalness: 0.9, roughness: 0.3, emissive: 0x33ff8a, emissiveMap: frameLineTex('frameGreen', '#33ff8a'), emissiveIntensity: 1.2 }), lit(0x33ff8a, 0x33ff8a, 1.4), std({ color: 0x0b0e16, metalness: 0.8, roughness: 0.35, emissive: 0x0a3a2a, emissiveIntensity: 0.4 }),
       addRim(std({ color: 0x0b483e, emissive: 0x33ff8a, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.3 }), 0x9fffd0, 2, 1.7), lit(0xffffff, 0xaaffd8, 1.5),
-      addRim(std({ color: 0x0b3e48, emissive: 0x33f0ff, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.3 }), 0x9ffcff, 2, 1.7), lit(0xffffff, 0xaaffff, 1.5), 0x33ff8a);
+      addRim(std({ color: 0x2a0f52, emissive: 0x8a4aff, emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.3 }), 0xd0a8ff, 2, 1.4), lit(0xffffff, 0xd8b8ff, 1.5), 0x33ff8a);
   },
   i111() { // הספרייה המרחפת
     return kitSet(std({ map: stoneTex('parchment', 0xe8d8b0, 0xc8b088, { freq: 3, seed: 68, pits: 0.05 }), roughness: 0.9 }), std({ map: stoneTex('leather', 0x6a3a1e, 0x3a1a0a, { freq: 8, seed: 69, pits: 0.4 }), roughness: 0.7 }),
@@ -379,7 +381,7 @@ Object.assign(BUILDERS, {
   },
   i112() { // ענן הסערה (המסגרת מהבהבת בברקים — ExpansionStage)
     return kitSet(std({ color: 0xd8dce4, roughness: 0.7 }), std({ color: 0x4a5468, roughness: 0.6 }), std({ color: 0x2a3040, metalness: 0.8, roughness: 0.35, emissive: 0x6ab8ff, emissiveIntensity: 0.3 }), lit(0xb8e0ff, 0x6ab8ff, 1.2), std({ color: 0x3a4250, roughness: 0.8 }),
-      metal(0xe8ecf4, 0.25), lit(0xb8e0ff, 0x6ab8ff, 1.2), std({ color: 0x2a3448, metalness: 0.5, roughness: 0.4 }), lit(0xb8e0ff, 0x6ab8ff, 1.3), 0x9ad0ff);
+      satin(0xf0f4fa, 0.3), lit(0xb8e0ff, 0x6ab8ff, 1.2), std({ color: 0x2a3448, metalness: 0.5, roughness: 0.4 }), lit(0xb8e0ff, 0x6ab8ff, 1.3), 0x9ad0ff);
   },
   i113() { // דיו ומשי
     return kitSet(std({ map: stoneTex('ricePaper', 0xf2efe6, 0xd8d2c4, { freq: 3, seed: 71, pits: 0.02 }), roughness: 0.9 }), gloss(0x2b2b2b), gloss(0xa01a1a), gold(0.25), std({ color: 0x2a2420, roughness: 0.7 }),
@@ -393,12 +395,12 @@ Object.assign(BUILDERS, {
   i115() { // כוורת הזהב
     const hx = hexTex('honeyHexL', '#f6d36b', '#c8962a'), hx2 = hexTex('honeyHexD', '#b5821c', '#7a5208');
     return kitSet(phys({ map: hx, roughness: 0.18, clearcoat: 0.9, emissive: 0x8a5a0a, emissiveIntensity: 0.12 }), phys({ map: hx2, roughness: 0.15, clearcoat: 1 }), std({ color: 0xe8b84a, roughness: 0.5 }), gold(0.2), std({ color: 0x6a4a10, roughness: 0.6 }),
-      metal(0xf2c14e, 0.18), gloss(0xb5821c), gloss(0x7a4a08, { emissive: 0x3a1a00, emissiveIntensity: 0.3 }), gold(0.2), 0xffd060);
+      phys({ color: 0xfff4d2, roughness: 0.2, clearcoat: 0.8 }), gloss(0xb5821c), gloss(0x3f2206, { emissive: 0x3a1a00, emissiveIntensity: 0.3 }), gold(0.2), 0xffd060);
   },
   i116() { // פסלי השיש
     const carrara = marbleTex('carrara', 0xf6f3ec, 0x8a8e96, { freq: 2, turb: 4.5, sharp: 7, seed: 5 }), grey = marbleTex('greyMarble', 0x8a8e96, 0x3a3e46, { freq: 2, turb: 5, sharp: 6, seed: 75 });
     return kitSet(phys({ map: carrara, roughness: 0.2, clearcoat: 0.6 }), phys({ map: grey, roughness: 0.22, clearcoat: 0.6 }), phys({ map: carrara, roughness: 0.3, clearcoat: 0.3 }), gold(0.22), phys({ map: grey, roughness: 0.35 }),
-      phys({ map: carrara, roughness: 0.15, clearcoat: 0.85 }), gold(0.2), phys({ map: grey, roughness: 0.15, clearcoat: 0.85 }), gold(0.2), 0xfff0c8);
+      phys({ map: carrara, roughness: 0.15, clearcoat: 0.85 }), gold(0.2), phys({ map: grey, color: 0x4a4f5c, roughness: 0.15, clearcoat: 0.85 }), gold(0.2), 0xfff0c8);
   },
   i117() { // חלל עמוק
     const s1 = starSpeckle('spaceStarsA', 0x3b3f6b, 0xffffff), s2 = starSpeckle('spaceStarsB', 0x15172e, 0x9ad8ff);
@@ -409,7 +411,7 @@ Object.assign(BUILDERS, {
   i118() { // גייזרים וקיטור
     return kitSet(std({ map: stoneTex('terraL', 0xe3a77a, 0xb87a50, { freq: 6, seed: 76 }), roughness: 0.85 }), std({ map: stoneTex('terraD', 0x9b5532, 0x5a2a12, { freq: 6, seed: 77 }), roughness: 0.85 }),
       std({ map: stoneTex('terraF', 0x7a4228, 0x3a1a0a, { freq: 4, seed: 78 }), roughness: 0.9 }), lit(0x5ad8c8, 0x2ab8a8, 0.9), std({ color: 0x5a3a28, roughness: 0.9 }),
-      phys({ color: 0xf2e6d0, roughness: 0.3, clearcoat: 0.6 }), lit(0x5ad8c8, 0x2ab8a8, 1.0), std({ color: 0x7a3a1a, roughness: 0.5 }), lit(0x5ad8c8, 0x2ab8a8, 1.0), 0xffd0a0);
+      phys({ color: 0xf2e6d0, roughness: 0.3, clearcoat: 0.6 }), lit(0x5ad8c8, 0x2ab8a8, 1.0), std({ color: 0x43190a, roughness: 0.5 }), lit(0x5ad8c8, 0x2ab8a8, 1.0), 0xffd0a0);
   },
   i119() { // יער הפטריות
     return kitSet(std({ map: stoneTex('mossL', 0x5a8a4a, 0x2e5a26, { freq: 7, seed: 79 }), roughness: 0.9 }), std({ map: speckleTex('capD', 0x8a3a2a, 0xf2e6d0, { density: 0.985, seed: 80 }), roughness: 0.6 }),
@@ -463,7 +465,7 @@ Object.assign(BUILDERS, {
   i129() { // פסגת הזניט
     const cr = (color, o = {}) => phys({ color, roughness: 0.04, iridescence: 0.8, iridescenceIOR: 1.4, clearcoat: 1, flatShading: true, ...o });
     return kitSet(cr(0xf3fbff), cr(0x8fb4e0), metal(0xfff6e0, 0.15, { emissive: 0xffe8b0, emissiveIntensity: 0.4 }), lit(0xffffff, 0xfff0c8, 1.4), cr(0xe8f2fa),
-      addRim(cr(0xffffff), 0xffffff, 2.2, 1.0), lit(0xffffff, 0xfff0c8, 1.4), addRim(cr(0x3a64b0), 0xe8f4ff, 2.2, 1.0), lit(0xffffff, 0xfff0c8, 1.4), 0xfff6e0);
+      addRim(cr(0xffffff), 0xffffff, 2.2, 1.0), lit(0xffffff, 0xfff0c8, 1.4), addRim(cr(0x1c3a7c), 0xe8f4ff, 2.2, 1.0), lit(0xffffff, 0xfff0c8, 1.4), 0xfff6e0);
   },
 });
 

@@ -202,8 +202,10 @@ export class ChessBoard3D {
     this.capGeo = new THREE.TorusGeometry(0.44, 0.045, 8, 48);
 
     const tint = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.lastFrom = mesh(G.plane(0.98, 0.98), tint(0xffc848, 0.22), { rot: [-Math.PI / 2, 0, 0] });
-    this.lastTo = mesh(G.plane(0.98, 0.98), tint(0xffc848, 0.32), { rot: [-Math.PI / 2, 0, 0] });
+    // סימון המהלך האחרון צובע את המשבצת (ולא מוסיף אור): נראה גם על משבצת לבנה
+    const wash = (o) => new THREE.MeshBasicMaterial({ color: 0xf0a818, transparent: true, opacity: o, depthWrite: false, toneMapped: false });
+    this.lastFrom = mesh(G.plane(0.98, 0.98), wash(0.36), { rot: [-Math.PI / 2, 0, 0] });
+    this.lastTo = mesh(G.plane(0.98, 0.98), wash(0.52), { rot: [-Math.PI / 2, 0, 0] });
     this.lastFrom.visible = this.lastTo.visible = false;
     this.checkGlow = mesh(G.plane(1.8, 1.8), new THREE.MeshBasicMaterial({ map: ringTex, color: 0xff2030, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), { rot: [-Math.PI / 2, 0, 0] });
     this.checkGlow.visible = false;

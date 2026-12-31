@@ -20,38 +20,40 @@ const COLLAR = { p: [0.155, 0.5], r: [0.245, 0.64], n: [0.27, 0.24], b: [0.165, 
 
 let geos = null;
 
-function knightHead() {
-  // צללית של סוס: צוואר מקושת, לוע ארוך שיורד קדימה, מצח, ואוזן מחודדת — מזוהה גם מלמעלה
-  const s = new THREE.Shape();
-  s.moveTo(-0.23, 0);
-  s.lineTo(0.21, 0);
-  s.bezierCurveTo(0.26, 0.12, 0.2, 0.24, 0.27, 0.34);
-  s.lineTo(0.46, 0.4);
-  s.bezierCurveTo(0.55, 0.43, 0.54, 0.54, 0.45, 0.57);
-  s.lineTo(0.2, 0.68);
-  s.lineTo(0.15, 0.86);
-  s.lineTo(0.06, 0.74);
-  s.lineTo(0.0, 0.84);
-  s.lineTo(-0.05, 0.71);
-  s.bezierCurveTo(-0.18, 0.66, -0.27, 0.5, -0.26, 0.3);
-  s.lineTo(-0.23, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.055, bevelSegments: 3, curveSegments: 12 });
-  g.translate(-0.02, 0, -0.12);
+/** מתיחה של חתכים אליפטיים לאורך עקומה במישור XY: [x, y, חצי עובי במישור, חצי רוחב ב-Z]. כך לראש יש נפח מכל זווית */
+function loft(sections, rings, segs) {
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+  const at = (u, k) => { const n = sections.length - 1, f = Math.min(n - 1e-6, u * n), i = Math.floor(f), g = (j) => sections[Math.max(0, Math.min(n, j))][k]; return cr(g(i - 1), g(i), g(i + 1), g(i + 2), f - i); };
+  const pos = [], uv = [], idx = [];
+  for (let r = 0; r <= rings; r++) {
+    const u = r / rings, x = at(u, 0), y = at(u, 1), e = 0.01, tx = at(Math.min(1, u + e), 0) - at(Math.max(0, u - e), 0), ty = at(Math.min(1, u + e), 1) - at(Math.max(0, u - e), 1), l = Math.hypot(tx, ty) || 1;
+    const nx = -ty / l, ny = tx / l, h = Math.max(0.004, at(u, 2)), w = Math.max(0.004, at(u, 3));
+    for (let s = 0; s <= segs; s++) { const a = (s / segs) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a); pos.push(x + nx * h * c, y + ny * h * c, w * q); uv.push(s / segs, u); }
+  }
+  const row = segs + 1;
+  for (let r = 0; r < rings; r++) for (let s = 0; s < segs; s++) { const p = r * row + s; idx.push(p, p + 1, p + row, p + 1, p + row + 1, p + row); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   g.computeVertexNormals();
+  // התפר (עמודה ראשונה ואחרונה) באותו נורמל
+  const n = g.attributes.normal;
+  for (let r = 0; r <= rings; r++) { const p = r * row, q = p + segs, x = n.getX(p) + n.getX(q), y = n.getY(p) + n.getY(q), z = n.getZ(p) + n.getZ(q), l = Math.hypot(x, y, z) || 1; n.setXYZ(p, x / l, y / l, z / l); n.setXYZ(q, x / l, y / l, z / l); }
   return g;
 }
 
+/** ראש סוס מפוסל: צוואר מקושת, לחי עגולה, לוע שיורד קדימה ואוזניים. נקרא כסוס גם מלמעלה */
+function knightHead() {
+  const strip = (g) => { const f = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(f.attributes)) if (!['position', 'normal', 'uv'].includes(k)) f.deleteAttribute(k); return f; };
+  const head = loft([[0, 0, 0.225, 0.215], [-0.05, 0.14, 0.2, 0.175], [-0.075, 0.3, 0.185, 0.145], [-0.035, 0.46, 0.18, 0.135], [0.075, 0.565, 0.175, 0.145], [0.2, 0.545, 0.145, 0.13], [0.32, 0.475, 0.105, 0.098], [0.42, 0.405, 0.095, 0.092], [0.49, 0.355, 0.08, 0.078], [0.515, 0.335, 0.004, 0.004]], 30, 20);
+  const ears = [-1, 1].map((s) => new THREE.ConeGeometry(0.062, 0.25, 8).scale(1, 1, 0.7).rotateZ(0.22).rotateX(s * 0.24).translate(-0.015, 0.8, s * 0.09));
+  return mergeGeometries([head, ...ears].map(strip));
+}
+
+/** רעמה: רכס גלי לאורך גב הצוואר, מהמצח ועד הבסיס */
 function maneGeo() {
-  const s = new THREE.Shape();
-  s.moveTo(-0.23, 0.08);
-  s.bezierCurveTo(-0.27, 0.35, -0.2, 0.58, 0.02, 0.7);
-  s.lineTo(-0.02, 0.62);
-  s.bezierCurveTo(-0.17, 0.52, -0.2, 0.35, -0.17, 0.08);
-  s.lineTo(-0.23, 0.08);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.025, bevelSegments: 2 });
-  g.translate(-0.05, 0, -0.06);
-  g.scale(1.08, 1.12, 1);
-  return g;
+  const pts = [], N = 12, back = [[0.1, 0.755], [-0.06, 0.73], [-0.19, 0.62], [-0.255, 0.44], [-0.262, 0.28], [-0.25, 0.1]];
+  for (let i = 0; i <= N; i++) { const f = (i / N) * (back.length - 1.0001), k = Math.floor(f), t = f - k, end = Math.min(i, N - i) / 2; pts.push([back[k][0] + (back[k + 1][0] - back[k][0]) * t, back[k][1] + (back[k + 1][1] - back[k][1]) * t, (i % 2 ? 0.05 : 0.03) * Math.min(1, 0.35 + end), 0.04 * Math.min(1, 0.4 + end)]); }
+  return loft(pts, 24, 8);
 }
 
 function buildGeos() {
@@ -127,13 +129,13 @@ function mergedPiece(type, color) {
       break;
     case 'n': {
       // הראש בפרופיל של שלושה רבעים, כך ששני השחקנים רואים צללית של סוס (ולא לוח צר)
-      const P = new THREE.Matrix4().compose(new THREE.Vector3(0, 0.27, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, color === 'w' ? -0.5 : Math.PI + 0.5, 0)), S);
+      const P = new THREE.Matrix4().compose(new THREE.Vector3(0, 0.27, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, color === 'w' ? 0.62 : Math.PI + 0.62, 0)), S);
       add(geos.knight, 'body', [0, 0, 0], [0, 0, 0], P);
       add(geos.mane, 'accent', [0, 0, 0], [0, 0, 0], P);
-      add(geos.eye, 'accent', [0.25, 0.56, 0.15], [0, 0, 0], P);
-      add(geos.eye, 'accent', [0.25, 0.56, -0.15], [0, 0, 0], P);
-      add(geos.nostril, 'accent', [0.5, 0.47, 0.08], [0, 0, 0], P);
-      add(geos.nostril, 'accent', [0.5, 0.47, -0.08], [0, 0, 0], P);
+      add(geos.eye, 'accent', [0.17, 0.6, 0.118], [0, 0, 0], P);
+      add(geos.eye, 'accent', [0.17, 0.6, -0.118], [0, 0, 0], P);
+      add(geos.nostril, 'accent', [0.475, 0.395, 0.055], [0, 0, 0], P);
+      add(geos.nostril, 'accent', [0.475, 0.395, -0.055], [0, 0, 0], P);
       break;
     }
     case 'b':
