@@ -1,5 +1,5 @@
 /**
- * דמות או חיה בקריאת ציור אחת או שתיים, במקום עשרות: כל הרשתות הקשיחות של הדמות נאפות לרשת אחת עם עצמות,
+ * דמות, חיה או סט מבנים בקריאות ציור בודדות, במקום עשרות: כל הרשתות הקשיחות של הדמות נאפות לרשת אחת עם עצמות,
  * וכל רשת מקורית היא העצם של עצמה. השלד, האנימציות, החריצים והפריטים מהחנות לא משתנים בכלל —
  * הם ממשיכים להזיז את אותם אובייקטים, ורק הציור עובר לכאן.
  *  - צבע, חספוס, מתכת וזוהר של כל חלק נשמרים בקודקודים, יחד עם צל רך צבוע (כהה למטה, חם למעלה).
@@ -29,8 +29,8 @@ function paintedMaterial() {
   return paint;
 }
 
-const plain = (m) => !m.map && !m.transparent && !m.alphaMap && !m.emissiveMap && !m.wireframe && m.blending === THREE.NormalBlending && !(m.iridescence > 0) && !(m.clearcoat > 0.3) && (m.isMeshStandardMaterial || (m.isMeshBasicMaterial && !m.vertexColors));
-const eligible = (o) => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.visible !== false && !o.userData.contact && !o.userData.live && (o.material.isMeshStandardMaterial || plain(o.material)) && o.geometry.attributes.normal;
+const plain = (m) => !m.userData.liveColor && !m.map && !m.vertexColors && !m.transparent && !m.alphaMap && !m.emissiveMap && !m.wireframe && m.blending === THREE.NormalBlending && !(m.iridescence > 0) && !(m.clearcoat > 0.3) && (m.isMeshStandardMaterial || m.isMeshBasicMaterial);
+const eligible = (o) => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.visible !== false && !o.userData.contact && !o.userData.live && (o.material.isMeshStandardMaterial || o.material.isMeshLambertMaterial || o.material.isMeshBasicMaterial) && !(o.material.isMeshBasicMaterial && !plain(o.material)) && o.geometry.attributes.normal && o.geometry.morphAttributes.position === undefined;
 
 export class RigBatch {
   /** root — הדמות. רשתות שהצורה שלהן משתנה בכל פריים (דגל מתנופף) מסומנות userData.live ונשארות בחוץ */
@@ -38,6 +38,7 @@ export class RigBatch {
     this.root = root;
     this.meshes = [];
     this.sig = '';
+    this.seen = new Map();
     this.tick = (Math.random() * 6) | 0;
     this.holder = new THREE.Object3D();
     this.holder.userData.rigBatch = this;
@@ -62,7 +63,14 @@ export class RigBatch {
     if (this.meshes.length && ++this.tick % 6) return;
     const list = this.collect();
     let sig = '';
-    for (const o of list) { const m = o.material; sig += `${o.id}.${m.id}.${m.color.getHex()}.${m.emissive ? (m.emissiveIntensity * 8) | 0 : 0};`; }
+    for (const o of list) {
+      const m = o.material;
+      // חומר שצבעו או זוהרו משתנים שוב ושוב (לבה, ניאון) הוא "חי": נשאר החומר המקורי, ולא נאפה בכל פעם מחדש
+      const val = m.color.getHex() + (m.emissiveIntensity || 0);
+      if (this.seen.has(m) && this.seen.get(m) !== val && (m.userData.changes = (m.userData.changes || 0) + 1) > 2) m.userData.liveColor = true;
+      this.seen.set(m, val);
+      sig += m.userData.liveColor ? `${o.id}.${m.id};` : `${o.id}.${m.id}.${m.color.getHex()}.${m.emissive ? (m.emissiveIntensity * 8) | 0 : 0};`;
+    }
     if (sig === this.sig) return;
     this.sig = sig;
     this.build(list);
@@ -77,6 +85,7 @@ export class RigBatch {
     list.forEach((o) => { const k = plain(o.material) ? 'paint' : o.material.uuid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
     for (const [key, items] of groups) {
       const isPaint = key === 'paint', bones = [], pos = [], nor = [], col = [], srf = [], glo = [], uv = [], si = [];
+      const vc = !isPaint && items[0].material.vertexColors;
       let cast = false, recv = false;
       for (const o of items) {
         const m = o.material, bi = bones.push(o) - 1;
@@ -89,7 +98,7 @@ export class RigBatch {
         const er = m.emissive ? m.emissive.r * m.emissiveIntensity : basic ? m.color.r : 0, eg = m.emissive ? m.emissive.g * m.emissiveIntensity : basic ? m.color.g : 0, eb = m.emissive ? m.emissive.b * m.emissiveIntensity : basic ? m.color.b : 0;
         const put = (i, f) => {
           pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i) * f, n.getY(i) * f, n.getZ(i) * f); si.push(bi, 0, 0, 0);
-          if (!isPaint) { uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0); return; }
+          if (!isPaint) { uv.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0); if (vc) { const c = g.attributes.color; col.push(c.getX(i), c.getY(i), c.getZ(i)); } return; }
           V.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(N3).normalize();
           const up = V.y * f, k = basic ? 0 : 1 + matte * (0.24 * up - 0.07), w = 0.05 * up * matte;
           C.copy(m.color);
@@ -105,7 +114,7 @@ export class RigBatch {
       }
       const geo = new THREE.BufferGeometry(), F = (name, a, s) => geo.setAttribute(name, new THREE.Float32BufferAttribute(a, s));
       F('position', pos, 3); F('normal', nor, 3);
-      if (isPaint) { F('color', col, 3); F('aSurf', srf, 2); F('aGlow', glo, 3); } else F('uv', uv, 2);
+      if (isPaint) { F('color', col, 3); F('aSurf', srf, 2); F('aGlow', glo, 3); } else { F('uv', uv, 2); if (vc) F('color', col, 3); }
       geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
       const wt = new Float32Array(si.length); for (let i = 0; i < wt.length; i += 4) wt[i] = 1;
       geo.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));

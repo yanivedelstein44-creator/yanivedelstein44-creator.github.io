@@ -245,7 +245,7 @@ export class SceneManager {
       for (let k = 0; k < trees; k++) {
         const ta = rand(0, TAU), tr = rand(0, s * 0.5), th = rand(1.1, 1.8);
         g.add(mesh(new THREE.CylinderGeometry(0.1 * th, 0.14 * th, 0.8 * th, 6), trunk, { pos: [Math.cos(ta) * tr, 0.37 + 0.4 * th, Math.sin(ta) * tr], cast: true }));
-        g.add(mesh(new THREE.ConeGeometry(0.6 * th, 1.4 * th, 7), leaves, { pos: [Math.cos(ta) * tr, 0.37 + 1.4 * th, Math.sin(ta) * tr], cast: true }));
+        for (const [cr, ch, cy] of [[0.62, 0.8, 1.05], [0.47, 0.74, 1.5], [0.3, 0.62, 1.92]]) g.add(mesh(new THREE.ConeGeometry(cr * th, ch * th, 7), leaves, { pos: [Math.cos(ta) * tr, 0.37 + cy * th, Math.sin(ta) * tr], rot: [rand(-0.05, 0.05), rand(0, 3), rand(-0.05, 0.05)], cast: true }));
       }
       g.position.set(Math.cos(a) * r, SEA_Y, Math.sin(a) * r);
       g.rotation.y = rand(0, TAU);

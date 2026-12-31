@@ -100,14 +100,13 @@ function labelSprite(text, ic) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 96;
   const x = c.getContext('2d');
   const r = 40;
-  x.fillStyle = 'rgba(16,10,32,0.86)'; x.beginPath(); x.moveTo(8 + r, 8); x.arcTo(312, 8, 312, 88, r); x.arcTo(312, 88, 8, 88, r); x.arcTo(8, 88, 8, 8, r); x.arcTo(8, 8, 312, 8, r); x.fill();
-  x.lineWidth = 4; x.strokeStyle = 'rgba(242,201,76,0.95)'; x.stroke();
+  x.fillStyle = 'rgba(24,38,61,0.9)'; x.beginPath(); x.moveTo(8 + r, 8); x.arcTo(312, 8, 312, 88, r); x.arcTo(312, 88, 8, 88, r); x.arcTo(8, 88, 8, 8, r); x.arcTo(8, 8, 312, 8, r); x.fill();
   drawIcon(x, ic, 62, 48, 54);
-  x.fillStyle = '#fff3c8'; x.font = '800 40px Rubik, Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
+  x.fillStyle = '#f5eddd'; x.font = '700 40px Rubik, Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
   x.fillText(text, 100, 50);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthWrite: false, transparent: true }));
-  sp.scale.set(5.2, 1.56, 1); // גדול יותר: קריא בטלפון (ביקורת הסקיל)
+  sp.scale.set(4.5, 1.35, 1); // גדול יותר: קריא בטלפון (ביקורת הסקיל)
   sp.userData.isLabel = true; // משתתף ב"פיזור התגיות" (declutterLabels)
   return sp;
 }
@@ -552,8 +551,18 @@ function chunkGeometry(id, slot) {
   const b = new Builder();
   const local = (g) => g.translate(-cx, 0, -cz);
   // פני הקרקע (מעט מעל לוח הסלע)
-  const top = new THREE.RingGeometry(rIn, rOut, 14, 1, -(a + span / 2), span).rotateX(-Math.PI / 2);
+  const top = new THREE.RingGeometry(rIn, rOut, 14, 5, -(a + span / 2), span).rotateX(-Math.PI / 2);
   b.add(local(top), GROUND[cl] ?? C.grass);
+  // השוליים נמוגים אל גוון משותף, עם קצה גלי וכתמים: אריח ליד אריח נראה כמו נוף, ולא כמו פרוסות עוגה
+  {
+    const g = b.solid[b.solid.length - 1], p = g.attributes.position, c = g.attributes.color, soft = new THREE.Color(0x7d9250), k = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const wx = p.getX(i) + cx, wz = p.getZ(i) + cz, r = Math.hypot(wx, wz), da = Math.abs(Math.atan2(Math.sin(Math.atan2(wz, wx) - a), Math.cos(Math.atan2(wz, wx) - a))) * r, side = (span * r) / 2 - da;
+      const edge = Math.min(side * 0.8, (r - rIn) * 0.9, 9), n = Math.sin(wx * 1.7 + wz * 0.9) * 0.5 + Math.sin(wz * 2.3 - wx * 1.1) * 0.5;
+      k.fromBufferAttribute(c, i).lerp(soft, Math.min(0.78, Math.max(0, 0.72 - edge * 0.62 + n * 0.12))).multiplyScalar(1 + n * 0.07);
+      c.setXYZ(i, k.r, k.g, k.b);
+    }
+  }
   // לוח סלע עבה
   const sh = new THREE.Shape();
   sh.moveTo(Math.cos(a - span / 2) * rIn, Math.sin(a - span / 2) * rIn);
@@ -577,7 +586,7 @@ function chunkGeometry(id, slot) {
     if (cl === 'underwater') b.cone(0.14, 0.8, veg, [x, 0.4, z], 6);
     else if (cl === 'desert' || cl === 'marsDust') b.dod(0.3, ROCK[cl], [x, 0.16, z]);
     else if (glowVeg) b.oct(0.22, veg, [x, 0.4, z], [1, 1.6, 1], true);
-    else { b.cyl(0.07, 0.08, 0.55, C.wood, [x, 0.27, z], 5); b.cone(0.38, 1.0, veg, [x, 0.9, z], 7); }
+    else b.tree(x, z, 1.12, veg);
   }
   const { solid, glow } = b.build();
   const out = { solid: [solid], glow: glow ? [glow] : [] };

@@ -3,6 +3,7 @@
  * ומנקה אותם (כולל החומרים) כשעוברים אי.
  */
 import * as THREE from 'three';
+import { RigBatch } from './RigBatch.js';
 import { seamDecor } from './SeamDecor.js';
 import gsap from 'gsap';
 import { ERAS, getEra } from '../config/Eras.js';
@@ -36,7 +37,7 @@ export function footprints(root) {
   root.updateMatrixWorld(true);
   const out = [], b = new THREE.Box3();
   root.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.material.blending === THREE.AdditiveBlending) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.material.transparent || o.material.blending === THREE.AdditiveBlending) return;
     b.setFromObject(o);
     const w = (b.max.x - b.min.x) / 2, d = (b.max.z - b.min.z) / 2;
     if (b.min.y > 0.5 || b.max.y < 0.12 || Math.max(w, d) < 0.25 || Math.max(w, d) > 9) return;
@@ -93,6 +94,7 @@ export class KingdomBuilder {
     for (let i = 0; i < built; i++) {
       const set = this.buildSet(eraId, i);
       this.root.add(set.group);
+      set.batch = new RigBatch(set.group); // עשרות חלקים → ציור אחד לכל חומר; ההנפשות וההסתרה ממשיכות לעבוד על החלקים עצמם
       this.claimLights(set);
       this.sets.push(set);
     }

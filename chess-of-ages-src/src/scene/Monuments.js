@@ -17,7 +17,7 @@ const C = {
   violet: 0x8a5ad8, black: 0x1a1a22, white: 0xffffff, bone: 0xeee6d0, fur: 0x7a5030, cream: 0xf2e6c8, jade: 0x3aa87a, slate: 0x4a5260,
   rose: 0xd08a70, green: 0x2e8a4a, purple: 0x6a2a8a, navy: 0x1a2a4a, silver: 0xc8ccd4, dark: 0x23262e, sky: 0x8ad8ff, mars: 0xc8603a,
 };
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color();
 const UNIT = { box: new THREE.BoxGeometry(1, 1, 1) };
 /** תיבה עם פינות שבורות: פאות מוקטנות, רצועה על כל צלע ומשולש בכל פינה (44 משולשים). b — גודל השבר בכל ציר */
 function chamferBox(w, h, d, b) {
@@ -91,6 +91,8 @@ function prismGeo() {
   const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -0.5); return g;
 }
 
+const FIRE = new Set([C.fire, C.flame, C.lava, 0xff7a20, 0xff8a20, 0xffa040, 0xff9a30]);
+
 class Builder {
   /** fine — פינות שבורות: רק למה שעומד על האי עצמו (באופק ובמפה לא רואים אותן) */
   constructor(fine = false) { this.solid = []; this.glow = []; this.fine = fine; }
@@ -112,7 +114,20 @@ class Builder {
     return this.add(UNIT.box, c, pos, rot, [w, h, d], glow);
   }
   cyl(rt, rb, h, c, pos, seg = 10, rot, glow) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), c, pos, rot, undefined, glow); }
-  cone(r, h, c, pos, seg = 10, rot, glow) { return this.add(new THREE.ConeGeometry(r, h, seg), c, pos, rot, undefined, glow); }
+  cone(r, h, c, pos, seg = 10, rot, glow) {
+    if (glow && seg >= 5 && FIRE.has(c)) return this.flame(r, h, c, pos, rot);
+    return this.add(new THREE.ConeGeometry(r, h, seg), c, pos, rot, undefined, glow);
+  }
+  /** להבה: טיפה מתפתלת, צהובה בבסיס ואדומה בקצה — במקום חרוט אחיד */
+  flame(r, h, c, pos, rot) {
+    const g = new THREE.LatheGeometry([[0, -0.5], [0.62, -0.42], [1, -0.2], [0.86, 0.04], [0.5, 0.28], [0.2, 0.46], [0, 0.58]].map(([x, y]) => new THREE.Vector2(x * r, y * h)), 9), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const t = p.getY(i) / h + 0.5; p.setX(i, p.getX(i) + Math.sin(t * 5) * r * 0.28 * t); p.setZ(i, p.getZ(i) + Math.cos(t * 4) * r * 0.2 * t); }
+    g.computeVertexNormals();
+    this.add(g, c, pos, rot, undefined, true);
+    const last = this.glow[this.glow.length - 1], q = last.attributes.position, col = last.attributes.color, lo = pos[1] - h / 2, a = _c2.set(0xffe48a), b = _c3.set(c).lerp(new THREE.Color(0xf0480e), 0.55), m = new THREE.Color();
+    for (let i = 0; i < q.count; i++) { m.lerpColors(a, b, Math.min(1, Math.max(0, (q.getY(i) - lo) / h))); col.setXYZ(i, m.r, m.g, m.b); }
+    return this;
+  }
   sph(r, c, pos, sc = [1, 1, 1], seg = 10, glow) { return this.add(new THREE.SphereGeometry(r, seg, Math.max(5, seg * 0.6 | 0)), c, pos, undefined, sc, glow); }
   hemi(r, c, pos, sc = [1, 1, 1], seg = 14) { return this.add(new THREE.SphereGeometry(r, seg, 7, 0, TAU, 0, Math.PI / 2), c, pos, undefined, sc); }
   tor(r, t, c, pos, rot, arc = TAU, glow, seg = 24) { return this.add(new THREE.TorusGeometry(r, t, 6, seg, arc), c, pos, rot, undefined, glow); }
@@ -122,7 +137,19 @@ class Builder {
   // ---------- צורות מורכבות ----------
   columns(n, r, h, rad, c, y = 0, cx = 0, cz = 0, a0 = 0) { for (let i = 0; i < n; i++) { const a = a0 + (i / n) * TAU; this.cyl(r, r * 1.1, h, c, [cx + Math.cos(a) * rad, y + h / 2, cz + Math.sin(a) * rad], 8); } return this; }
   row(n, x0, x1, z, r, h, c, y = 0) { for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / Math.max(1, n - 1); this.cyl(r, r * 1.1, h, c, [x, y + h / 2, z], 8); } return this; }
-  tree(x, z, h = 1, c = C.leaf, trunk = C.wood) { this.cyl(0.06 * h, 0.08 * h, 0.5 * h, trunk, [x, 0.25 * h, z], 6); this.cone(0.32 * h, 0.9 * h, c, [x, 0.85 * h, z], 7); return this; }
+  /** עץ מצויר: אורן בשלוש שכבות מוטות מעט, או צמרת עגולה מגושים — לפי המיקום, כדי שלא יהיו שני עצים זהים צמודים */
+  tree(x, z, h = 1, c = C.leaf, trunk = C.wood) {
+    const k = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1, dark = _c2.set(c).multiplyScalar(0.8).getHex(), light = _c2.set(c).lerp(_c3.set(0xfff0b0), 0.14).getHex();
+    this.cyl(0.05 * h, 0.085 * h, 0.5 * h, trunk, [x, 0.25 * h, z], 6);
+    if (k < 0.62) {
+      this.cone(0.36 * h, 0.52 * h, dark, [x, 0.62 * h, z], 7, [0.05, k * 6, 0.04]);
+      this.cone(0.28 * h, 0.48 * h, c, [x + 0.015 * h, 0.92 * h, z], 7, [-0.05, k * 9, 0.03]);
+      return this.cone(0.18 * h, 0.42 * h, light, [x, 1.2 * h, z], 6, [0.03, k * 4, -0.04]);
+    }
+    const ico = (r, col, dx, y, dz) => this.add(new THREE.IcosahedronGeometry(r * h, 0), col, [x + dx * h, y * h, z + dz * h], [k * 5, k * 3, 0], [1, 0.86, 1]);
+    ico(0.3, dark, 0.1, 0.68, 0.06); ico(0.31, c, -0.11, 0.78, 0.03);
+    return ico(0.25, light, 0.03, 1.02, -0.03);
+  }
   palm(x, z, h = 1) { this.cyl(0.05 * h, 0.07 * h, 1.2 * h, C.wood, [x, 0.6 * h, z], 6, [0, 0, 0.08]); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; this.box(0.6 * h, 0.04, 0.16 * h, C.leaf, [x + Math.cos(a) * 0.25 * h, 1.2 * h, z + Math.sin(a) * 0.25 * h], [0, -a, -0.35]); } return this; }
   plinth(r = 1.3, h = 0.18, c = C.lstone) { this.cyl(r, r * 1.05, h, c, [0, h / 2, 0], 16); return this; }
   roof4(w, h, c, y, x = 0, z = 0) { this.cone(w * 0.72, h, c, [x, y + h / 2, z], 4, [0, Math.PI / 4, 0]); return this; }

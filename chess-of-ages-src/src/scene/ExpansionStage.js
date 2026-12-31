@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { glowTexture, rand, TAU } from './kit.js';
+import { RigBatch } from './RigBatch.js';
 import { matte, layer, LAYER } from './Surfaces.js';
 import { M, GEO } from './expansion/stagekit.js';
 import { PAINT_SCALE } from './Ground.js';
@@ -103,7 +104,7 @@ class StageKit {
     const mat = floorMat(tex, { color, rough, metal, map: t, max: 0.3 }, emissive != null ? { emissive, emissiveMap: t, emissiveIntensity: ei } : {}, this.paint);
     const m = this.mesh(new THREE.CircleGeometry(26.6, 72), mat, { rot: [-Math.PI / 2, 0, 0], pos: [0, 0.012, 0] });
     m.receiveShadow = true;
-    layer(m, LAYER.GROUND);
+    layer(m, LAYER.GROUND); m.userData.live = true;
     this.add(m);
     return { mesh: m, mat, tex: t };
   }
@@ -113,7 +114,7 @@ class StageKit {
     const mat = floorMat(tex, { color, rough, metal, map: t, max: 0.36 }, emissive != null ? { emissive, emissiveMap: t, emissiveIntensity: ei } : {}, this.paint);
     const m = this.mesh(new THREE.CircleGeometry(12.4, 64), mat, { rot: [-Math.PI / 2, 0, 0], pos: [0, 0.03, 0] });
     m.receiveShadow = true;
-    layer(m, LAYER.FLOOR);
+    layer(m, LAYER.FLOOR); m.userData.live = true;
     this.add(m);
     if (rim != null) this.add(this.mesh(GEO.tor(12.4, 0.16, 96), M.std(rim, 0.3, 0.8), { rot: [Math.PI / 2, 0, 0], pos: [0, 0.06, 0] }));
     return { mesh: m, mat, tex: t };
@@ -166,9 +167,11 @@ export class ExpansionStage {
     try { theme(kit); } catch (e) { console.warn('expansion stage failed', id, e); }
     this.kit = kit;
     this.root.visible = true;
+    this.batch = new RigBatch(this.root); // מאות חלקים (ספרים, צריפים) → ציור אחד לכל חומר
   }
 
   clear() {
+    this.batch?.dispose(); this.batch = null;
     this.root.traverse((o) => {
       if (o.isMesh || o.isPoints || o.isLine) {
         o.geometry?.dispose?.();

@@ -486,7 +486,7 @@ export class WorldMap {
         HOOP_K.forEach((k, i) => { const at = p.clone().addScaledVector(d, -k); hoops.push({ id, pos: new V3(at.x, HOOP_Y[i], at.z), yaw: Math.atan2(d.x, d.z) }); });
       }
     }
-    this.hoops = new THREE.InstancedMesh(new THREE.TorusGeometry(0.8, 0.07, 8, 32), new THREE.MeshStandardMaterial({ color: 0xffd36a, emissive: 0xffa020, emissiveIntensity: 1.1, roughness: 0.3 }), Math.max(1, hoops.length));
+    this.hoops = new THREE.InstancedMesh(new THREE.TorusGeometry(0.62, 0.05, 8, 32), new THREE.MeshStandardMaterial({ color: 0xe8b85a, emissive: 0xb87a20, emissiveIntensity: 0.55, roughness: 0.35 }), Math.max(1, hoops.length));
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new V3(1, 1, 1);
     hoops.forEach((hp, i) => { q.setFromEuler(new THREE.Euler(0, hp.yaw, 0)); this.hoops.setMatrixAt(i, m4.compose(hp.pos, q, one)); });
     this.hoops.count = hoops.length;
@@ -641,8 +641,8 @@ export class WorldMap {
   /** תווית מספר האי. אי שניצחת: ירוקה עם וי — כדי שיהיה ברור מה כבר נכבש ומה עוד לא */
   islandLabelTex(id, won) {
     const boss = isBoss(id);
-    if (won && id !== HUB_ID) return labelTexture(String(id), { bg: 'rgba(22,112,64,0.92)', fg: '#ffffff', w: 112, ic: 'check' });
-    return labelTexture(String(id), { bg: boss ? 'rgba(90,40,10,0.85)' : 'rgba(12,8,24,0.78)', w: id === HUB_ID || boss ? 112 : 84, ic: id === HUB_ID ? 'home' : boss ? 'crown' : null });
+    if (won && id !== HUB_ID) return labelTexture(String(id), { bg: 'rgba(38,120,88,0.94)', fg: '#ffffff', w: 112, ic: 'check' });
+    return labelTexture(String(id), { bg: boss ? 'rgba(122,52,40,0.92)' : 'rgba(24,38,61,0.88)', w: id === HUB_ID || boss ? 112 : 84, ic: id === HUB_ID ? 'home' : boss ? 'crown' : null });
   }
 
   buildLabels() {
@@ -654,7 +654,7 @@ export class WorldMap {
       const p = this.positions[id];
       const prem = isPremium(id);
       sp.position.set(p.x, id === HUB_ID ? 1.6 : prem ? 1.05 : 1.4, p.z + (id === HUB_ID ? 3.9 : prem ? 1.05 : 1.6));
-      sp.scale.set((id === HUB_ID || boss ? 2.1 : 1.6) * (prem ? 0.78 : 1), (id === HUB_ID || boss ? 1.05 : 0.95) * (prem ? 0.78 : 1), 1);
+      sp.scale.set((id === HUB_ID || boss ? 1.68 : 1.24) * (prem ? 0.82 : 1), (id === HUB_ID || boss ? 0.84 : 0.74) * (prem ? 0.78 : 1), 1);
       sp.userData.id = id;
       this.labels.push(sp);
       this.scene.add(sp);
@@ -685,7 +685,7 @@ export class WorldMap {
       const tex = labelTexture(worldSignText(w), WORLD_SIGN_STYLE);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
       sp.position.set(p.x + out.x * 3.2, 2.6, p.z + out.z * 3.2);
-      sp.scale.set(5.4, 1.0, 1);
+      sp.scale.set(4.6, 0.85, 1);
       sp.userData.world = w;
       this.scene.add(sp);
       this.worldSigns.push(sp);
