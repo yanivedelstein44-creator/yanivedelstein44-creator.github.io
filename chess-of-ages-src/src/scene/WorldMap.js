@@ -18,6 +18,7 @@ import { isFlyer } from '../config/Pets.js';
 import { FX } from './Particles.js';
 import { monumentGeometry, MONUMENT_SOLID, MONUMENT_GLOW } from './Monuments.js';
 import { GROUND } from '../config/IslandEras.js';
+import { ShoreMap, SEA_ORDER, SKY_ORDER, waterMaterial, waterUniforms, flowWater, ringGrid, displayColor } from './Water.js';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
@@ -27,6 +28,9 @@ const REGION_COLORS = {
   // איי הפרימיום: חוף זהוב
   11: [0xf2d68a, 0x9a7ae0], 12: [0xf0d080, 0x5ac8c8], 13: [0xffe2a0, 0xf2c94c],
 };
+/** גובה פני המים במפה, והגוון שכל עולם נותן לים שלידו */
+const WATER_Y = -0.25;
+const WORLD_WATER = { 1: 0x3f9f9a, 2: 0x3f9fce, 3: 0x2f9a80, 4: 0x5a7f98, 5: 0x3f74c4, 6: 0x8c7ab8, 7: 0x62ac9c, 8: 0x86bdd6, 9: 0x25a596, 10: 0x5f63b4 };
 // חיות שעפות ברכיבה (כולל כל החיות של קן השמיים) — ראה isFlyer ב-Pets.js
 const GATE_SCALE = 1.6;
 const GATE_CENTER = { 1: 0.75, 2: 0.75, 3: 0.75, 4: 1.05, 5: 1.1, 6: 0.85, 7: 0.8, 8: 0.5, 9: 0.5, 10: 1.15 };
@@ -71,12 +75,21 @@ const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a 
  * במקום גליל ומשושה. לכל אי צורה משלו (לפי המספר שלו). כל האיים ממוזגים לשתי רשתות (חוף, עשב),
  * כך שזה עולה 2 קריאות ציור בלבד. הצבעים: גוון האי × הצללה של הקודקוד (רטוב/יבש, כתמים).
  */
-function islandGeo(id = 0) {
-  const seed = 1.7 + id * 2.39996;
+const isleSeed = (id) => 1.7 + id * 2.39996;
+/** קו החוף של אי (לפני סיבוב ומתיחה): רדיוס לכל זווית. משמש גם את הרשת של האי וגם את מפת החוף של המים */
+function isleCoast(id) {
+  const seed = isleSeed(id);
   const amp = [0.1 + ((id * 7) % 5) * 0.025, 0.05 + ((id * 11) % 4) * 0.02, 0.03 + ((id * 13) % 3) * 0.015]; // לכל אי קו חוף משלו
   const lobes = [2 + (id % 3), 4 + ((id >> 1) % 3), 7 + (id % 4)];
+  return (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7));
+}
+/** הסיבוב והמתיחה של אי במפה */
+const isleTurn = (id) => id * 1.7;
+const isleStretch = (id) => [0.9 + ((id * 29) % 9) * 0.025, 0.9 + ((id * 41) % 9) * 0.025];
+
+function islandGeo(id = 0) {
+  const seed = isleSeed(id), coast = isleCoast(id);
   const SEG = 56;
-  const coast = (a) => 1.38 * (1 + amp[0] * Math.sin(a * lobes[0] + seed) + amp[1] * Math.sin(a * lobes[1] + seed * 2.1) + amp[2] * Math.sin(a * lobes[2] + seed * 0.7));
   // ---- בסיס: סלע תת-ימי → חוף רטוב → חוף יבש ----
   const rings = [[1.16, -0.42, 0.42], [1.07, -0.2, 0.58], [1.0, -0.02, 0.8], [0.95, 0.08, 1.0], [0.88, 0.14, 1.04]]; // [קנה מידה, גובה, בהירות]
   const pos = [], col = [], idx = [];
@@ -102,7 +115,7 @@ function islandGeo(id = 0) {
   for (let r = 1; r <= RR; r++) {
     const f = r / RR;
     for (let i = 0; i < SEG; i++) {
-      const a = (i / SEG) * TAU, R = coast(a) * 0.86 * f;
+      const a = (i / SEG) * TAU, R = coast(a) * 0.9 * f; // נכנס מעט מתחת לחול, בלי חריץ שרואים דרכו את הים
       const x = Math.cos(a) * R, z = Math.sin(a) * R;
       const hill = 0.07 * Math.sin(x * 2.3 + seed) * Math.cos(z * 1.9 - seed) + 0.05 * Math.sin(x * 4.1 - z * 3.3 + seed);
       const y = 0.13 + (0.31 + hill) * (1 - f * f) + (f > 0.96 ? -0.02 : 0);
@@ -123,27 +136,6 @@ function islandGeo(id = 0) {
   return { base, top };
 }
 
-function waterMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uDeep: { value: new THREE.Color(0x0a2a4c) }, uShallow: { value: new THREE.Color(0x2b95c0) }, uFoam: { value: new THREE.Color(0xe6fbff) }, uSky: { value: new THREE.Color(0xa8d8ff) } },
-    vertexShader: 'varying vec2 vXZ; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vXZ = w.xz; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 vXZ; varying vec3 vW; uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFoam; uniform vec3 uSky;
-      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-      void main(){
-        float r = length(vXZ);
-        float w = n(vXZ*0.35 + vec2(uTime*0.12, uTime*0.08)) * 0.6 + n(vXZ*0.9 - vec2(uTime*0.2, 0.0)) * 0.4;
-        vec3 c = mix(uShallow, uDeep, smoothstep(6.0, 48.0, r) * 0.75 + w * 0.25);
-        vec3 V = normalize(cameraPosition - vW);
-        float fr = pow(1.0 - max(V.y, 0.0), 3.0);
-        c = mix(c, uSky, fr * 0.6);
-        c += uFoam * smoothstep(0.84, 0.97, n(vXZ*2.4 + uTime*0.7)) * 0.4;
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 function skyDome() {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
@@ -157,7 +149,7 @@ function skyDome() {
       }`,
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 12), mat);
-  m.renderOrder = -10;
+  m.renderOrder = SKY_ORDER;
   return m;
 }
 
@@ -254,10 +246,6 @@ export class WorldMap {
     scene.add(skyDome());
     scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x1a3a4a, 1.3));
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(20, 30, -14); scene.add(sun);
-    this.water = new THREE.Mesh(new THREE.CircleGeometry(170, 72), waterMaterial());
-    this.water.rotation.x = -Math.PI / 2; this.water.position.y = -0.25;
-    scene.add(this.water);
-
     // לכל אי צורה משלו; כל האיים ממוזגים לשתי רשתות (חוף ועשב) — 2 קריאות ציור
     const N = ISLAND_COUNT;
     this.positions = [];
@@ -268,8 +256,8 @@ export class WorldMap {
       const pos = islandPos(id);
       this.positions[id] = pos;
       const sc = islandScale(id);
-      const sx = 0.9 + ((id * 29) % 9) * 0.025, sz = 0.9 + ((id * 41) % 9) * 0.025; // מתיחה קלה שונה לכל אי
-      q.setFromAxisAngle(new V3(0, 1, 0), id * 1.7);
+      const [sx, sz] = isleStretch(id); // מתיחה קלה שונה לכל אי
+      q.setFromAxisAngle(new V3(0, 1, 0), isleTurn(id));
       m4.compose(pos, q, s.set(sc * sx, sc * (id === HUB_ID ? 0.8 : 1), sc * sz));
       const g = islandGeo(id);
       this.islandRange[id] = {};
@@ -301,7 +289,7 @@ export class WorldMap {
     const cs = new THREE.Color(), cg = new THREE.Color();
     for (let id = 1; id <= N; id++) { const [sand, grass] = islandColors(id); this.paintIsland(id, cs.setHex(sand), cg.setHex(grass)); }
     scene.add(this.baseMesh, this.topMesh);
-    this.buildFoam();
+    this.buildWater();
     this.buildProps();
     this.buildLandmarks();
     this.buildPath();
@@ -312,18 +300,46 @@ export class WorldMap {
     this.buildTraveler();
   }
 
-  /** קצף גלים סביב כל אי */
-  buildFoam() {
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(64, 64, 34, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.35, 'rgba(255,255,255,0.75)'); g.addColorStop(0.6, 'rgba(220,250,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(c);
-    this.foam = new THREE.InstancedMesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9 }), ISLAND_COUNT);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
-    for (let id = 1; id <= ISLAND_COUNT; id++) { const sc = islandScale(id); this.foam.setMatrixAt(id - 1, m4.compose(this.positions[id].clone().setY(-0.22), q, s.set(sc, 1, sc))); }
-    this.scene.add(this.foam);
+  /**
+   * הים של המפה: משטח אטום אחד באותו חומר של הים שמסביב לאיים (Water.js).
+   * מפת חוף אחת לכל 129 האיים נותנת מים רדודים וקצף שעוקבים אחרי קו החוף של כל אי, והגוון של כל עולם צבוע בקודקודי המים.
+   */
+  buildWater() {
+    const UNIT = 5.2; // יחידת עולם במפה = כמה יחידות חוף (האיים כאן קטנים, והרצועה הרדודה צרה בהתאם)
+    const shore = new ShoreMap(512).begin(114);
+    for (let id = 1; id <= ISLAND_COUNT; id++) {
+      const p = this.positions[id], sc = islandScale(id), coast = isleCoast(id), [sx, sz] = isleStretch(id), turn = isleTurn(id), cs = Math.cos(turn), sn = Math.sin(turn);
+      const unit = UNIT / Math.max(1, sc * 0.75); // סביב אי גדול הרצועה הרדודה והקצף רחבים יותר
+      const line = 1 + 0.07 * THREE.MathUtils.clamp((WATER_Y / (id === HUB_ID ? sc * 0.8 : sc) + 0.02) / -0.18, 0, 2.2); // איפה המים חותכים את המדרון של החוף
+      shore.land(p.x, p.z, 2.1 * sc + 2.4, (x, z) => {
+        const dx = x - p.x, dz = z - p.z, lx = (dx * cs - dz * sn) / (sc * sx), lz = (dx * sn + dz * cs) / (sc * sz), r = Math.hypot(lx, lz);
+        return (r - coast(Math.atan2(lz, lx)) * line) * sc * 0.95 * unit;
+      });
+    }
+    shore.end(30);
+    const u = (this.waterU = waterUniforms({ shore, scale: [6.5, 17], reflect: 0.55 }));
+    const set = (k, hex) => u[k].value.copy(displayColor(new THREE.Color(hex)));
+    set('uDeep', 0x1f5f92); set('uMid', 0x2f8dbb); set('uSky', 0xa8d8ff); set('uShallow', 0x86dfd2); set('uFoam', 0xf4fcfa); set('uGlint', 0xfff2d0);
+    set('uHaze', 0xc4e4ff); set('uHazeSun', 0x2a2722); set('uCrest', 0x33454a);
+    u.uSunDir.value.set(0.5, 0.35, -0.8).normalize();
+    const geo = ringGrid(0.01, 170, 110, 2, 1.02);
+    const pos = geo.attributes.position, tint = new Float32Array(pos.count * 4), c = new THREE.Color(), sum = new THREE.Color();
+    const hues = Object.fromEntries(Object.entries(WORLD_WATER).map(([r, hex]) => [r, displayColor(new THREE.Color(hex))]));
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      let w = 0; sum.setRGB(0, 0, 0);
+      for (let id = 2; id < PREMIUM_FIRST; id++) {
+        const p = this.positions[id], d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+        if (d2 > 64) continue;
+        const k = Math.exp(-d2 / 11); w += k; c.copy(hues[regionOf(id)]); sum.r += c.r * k; sum.g += c.g * k; sum.b += c.b * k;
+      }
+      if (w > 1e-4) tint.set([sum.r / w, sum.g / w, sum.b / w, Math.min(0.62, w * 0.8)], i * 4);
+    }
+    geo.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
+    this.water = new THREE.Mesh(geo, waterMaterial(u, { tint: true, low: this.app.sm.quality?.level === 'low' }));
+    this.water.position.y = WATER_Y;
+    this.water.renderOrder = SEA_ORDER;
+    this.scene.add(this.water);
   }
 
   /** קישוטים לפי עולם — InstancedMesh לכל סוג */
@@ -492,22 +508,6 @@ export class WorldMap {
       this.pathSamples.forEach((q, i) => { const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (d < bd) { bd = d; best = i; } });
       this.islandSample[id] = best;
     }
-    // הילות צבע על המים — כל עולם בצבע משלו
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.55, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-    const tint = { 1: 0xffa94a, 2: 0xfff0c8, 3: 0x7dff4f, 4: 0xe0805a, 5: 0x3fe0ff, 6: 0xff6f9a, 7: 0xffd02a, 8: 0xd8ecff, 9: 0x2fe0b6, 10: 0xb48aff };
-    this.halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.85, toneMapped: false }), PREMIUM_FIRST - 1);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), col = new THREE.Color();
-    for (let id = 1; id < PREMIUM_FIRST; id++) {
-      const p = this.positions[id];
-      m4.compose(new V3(p.x, -0.2, p.z), q, sc.setScalar(id === HUB_ID ? 9 : 7.2));
-      this.halos.setMatrixAt(id - 1, m4);
-      this.halos.setColorAt(id - 1, col.setHex(id === HUB_ID ? 0xffffff : tint[regionOf(id)]));
-    }
-    this.halos.renderOrder = -1;
-    this.scene.add(this.halos);
     // קווי השביל (נבנים מחדש ב-refresh לפי ההתקדמות)
     const dash = document.createElement('canvas'); dash.width = 64; dash.height = 8;
     const dx = dash.getContext('2d'); dx.fillStyle = '#ffffff'; dx.fillRect(0, 0, 30, 8);
@@ -533,6 +533,7 @@ export class WorldMap {
         for (let k = 1; k < 4; k++) ring.push(a.clone().lerp(b, k / 4));
       }
       this.ringStones = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 8), new THREE.MeshStandardMaterial({ color: 0xf2c94c, emissive: 0x7a5410, emissiveIntensity: 0.5, roughness: 0.5 }), ring.length);
+      const m4 = new THREE.Matrix4();
       ring.forEach((pt, i) => { m4.makeTranslation(pt.x, -0.12, pt.z); this.ringStones.setMatrixAt(i, m4); });
       this.scene.add(this.ringStones);
     }
@@ -1033,7 +1034,7 @@ export class WorldMap {
     }
     this.avatar.lookAt(this.camera.position);
     this.updaters.forEach((fn) => fn(dt, tt));
-    this.water.material.uniforms.uTime.value = tt;
+    flowWater(this.waterU, tt, 1.4);
     this.flagTime.value = tt;
     const pulse = 0.5 + 0.5 * Math.sin(tt * 4);
     this.nextRing.scale.setScalar(1 + pulse * 0.08);

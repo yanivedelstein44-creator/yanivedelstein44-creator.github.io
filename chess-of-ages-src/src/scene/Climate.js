@@ -267,7 +267,7 @@ export class Weather {
   /** קרני אור מלמעלה (מתחת למים) */
   addShafts() {
     const c = document.createElement('canvas'); c.width = 8; c.height = 64;
-    const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(200,255,255,0.5)'); g.addColorStop(1, 'rgba(200,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
+    const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(200,255,255,0)'); g.addColorStop(0.35, 'rgba(200,255,255,0.3)'); g.addColorStop(1, 'rgba(200,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
     const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, opacity: 0.55 });
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 3.5, 30, 10, 1, true), mat);

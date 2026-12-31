@@ -5,16 +5,16 @@
  *
  * איך זה בנוי:
  *  - באי המרכזי מסתירים את פני הדשא של האי הכללי (SceneManager.islandParts.top) ומציגים במקומם אותם פני
- *    דשא (אותו חומר, אותו UV) עם חור בצורת הלגונה. מבעד לחור רואים את הים עצמו (המישור של Sea.js
- *    בגובה SEA_Y): אותם צבעים, אותם גלים, אותו נצנוץ — כמו מים שמחוברים לים מתחת לאי.
- *  - קירות גדה (אבן בהירה למעלה, חול רטוב למטה), פס חול גלי ושורת אבנים בהירות על שפת הדשא,
- *    וקצף ומים רדודים לאורך הגדה (שכבה שקופה שנושמת לאט).
+ *    דשא (אותו חומר, אותו UV) עם חור בצורת הלגונה. בתוך החור מים קטנים בגובה הים (SEA_Y), באותו חומר ובאותם
+ *    צבעים של הים (Sea.poolMaterial): אותם גלים, מים רדודים וקצף לאורך הגדה — כמו מים שמחוברים לים מתחת לאי.
+ *  - קירות גדה (אבן בהירה למעלה, חול רטוב למטה), פס חול גלי ושורת אבנים בהירות על שפת הדשא.
  *
- * ממשק: new HubLagoon(hub, R)  setActive(on)  update(dt, tt)  contains(x, z, m)   LAGOON.spot — מקום הדולפין
- * הכול בקואורדינטות העולם של האי המרכזי (החזית = ‎+z, מול המצלמה). 5 קריאות ציור.
+ * ממשק: new HubLagoon(hub, R)  setActive(on)  contains(x, z, m)   LAGOON.spot — מקום הדולפין
+ * הכול בקואורדינטות העולם של האי המרכזי (החזית = ‎+z, מול המצלמה). 5 קריאות ציור, כולן אטומות.
  */
 import * as THREE from 'three';
 import { SEA_Y } from './Sea.js';
+import { ShoreMap, SEA_ORDER } from './Water.js';
 
 const TAU = Math.PI * 2;
 
@@ -31,7 +31,6 @@ const COL = {
   wallTop: new THREE.Color(0xeee5cf), wallLow: new THREE.Color(0x8f7d5c),
   band: new THREE.Color(0xeadbb1), bandEdge: new THREE.Color(0xcfbb8c),
   stones: [0xc9bfa9, 0xbdb198, 0xafa186, 0xa19277], // גוון אבן חם: בהיר מספיק לשפת המים, בלי "שלג" על הדשא
-  foam: [0.97, 0.99, 1.0], shallow: [0.66, 0.92, 0.86], deep: [0.24, 0.66, 0.74], middle: [0.06, 0.36, 0.52],
 };
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -63,18 +62,18 @@ function landNormals(pts) {
   });
 }
 
-/** רצועה סגורה משתי שורות נקודות (a, b) באותו אורך; צבע RGB או RGBA לכל נקודה */
-function ringStrip(rowA, rowB, colA, colB, itemSize = 3) {
-  const n = rowA.length, pos = new Float32Array(n * 6), col = new Float32Array(n * 2 * itemSize), idx = [];
+/** רצועה סגורה משתי שורות נקודות (a, b) באותו אורך; צבע RGB לכל נקודה */
+function ringStrip(rowA, rowB, colA, colB) {
+  const n = rowA.length, pos = new Float32Array(n * 6), col = new Float32Array(n * 6), idx = [];
   for (let i = 0; i < n; i++) {
     pos.set(rowA[i], i * 6); pos.set(rowB[i], i * 6 + 3);
-    col.set(colA[i], i * 2 * itemSize); col.set(colB[i], i * 2 * itemSize + itemSize);
+    col.set(colA[i], i * 6); col.set(colB[i], i * 6 + 3);
     const a = i * 2, b = ((i + 1) % n) * 2;
     idx.push(a, a + 1, b, a + 1, b + 1, b);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, itemSize));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -173,29 +172,21 @@ export class HubLagoon {
       this.group.add(stones);
     }
 
-    // ----- קצף ומים רדודים לאורך הגדה: לבן בקו המים → חול-טורקיז → שקוף -----
+    // ----- המים: משטח אטום אחד בצורת הלגונה. מפת חוף קטנה משלה נותנת את הרדוד ואת הקצף לאורך הגדה -----
     {
-      const A = [], B = [], C = [], cA = [], cB = [], cC = [];
-      const y = SEA_Y + 0.008;
-      loop.forEach(([x, z], i) => {
-        const n = nrm[i];
-        A.push([x, y, z]); B.push([x - n[0] * 0.22, y, z - n[1] * 0.22]); C.push([x - n[0] * 1.0, y, z - n[1] * 1.0]);
-        cA.push([...COL.foam, 0.72]); cB.push([...COL.shallow, 0.42]); cC.push([...COL.deep, 0]);
-      });
-      this.shallowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-      const m1 = new THREE.Mesh(ringStrip(A, B, cA, cB, 4), this.shallowMat), m2 = new THREE.Mesh(ringStrip(B, C, cB, cC, 4), this.shallowMat);
-      // עומק: האמצע כהה יותר (מניפה מהטבעת הפנימית אל מרכז הלגונה)
-      const [mx, mz] = LAGOON.spot, n = C.length, pos = new Float32Array((n + 1) * 3), col = new Float32Array((n + 1) * 4), idx = [];
-      C.forEach((q, i) => { pos.set(q, i * 3); col.set([...COL.deep, 0], i * 4); idx.push(i, (i + 1) % n, n); });
-      pos.set([mx, y, mz], n * 3); col.set([...COL.middle, 0.34], n * 4);
-      const fan = new THREE.BufferGeometry();
-      fan.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      fan.setAttribute('color', new THREE.BufferAttribute(col, 4));
-      fan.setIndex(idx);
-      const m3 = new THREE.Mesh(fan, this.shallowMat);
-      m3.material.side = THREE.DoubleSide;
-      m1.renderOrder = m2.renderOrder = m3.renderOrder = -4;
-      this.group.add(m1, m2, m3);
+      const { zf, rx, rz } = LAGOON, cz = zf + rz / 2;
+      const shore = new ShoreMap(64).begin(rx * 2 + 1.4, 0, cz).land(0, cz, rx + 1, (x, z) => {
+        const ex = x / rx, ez = (z - zf) / rz, e = Math.hypot(ex, ez) || 1e-3;
+        return 5 * Math.min(z - zf, ((1 - e) * e) / Math.hypot(ex / rx, ez / rz));
+      }).end(100);
+      const pos = [LAGOON.spot[0], SEA_Y, LAGOON.spot[1]], idx = [];
+      loop.forEach(([x, z], i) => { pos.push(x, SEA_Y, z); idx.push(0, 1 + i, 1 + ((i + 1) % loop.length)); });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      const water = new THREE.Mesh(g, sm.sea.poolMaterial(shore));
+      water.renderOrder = SEA_ORDER;
+      this.group.add(water);
     }
     this.setActive(false);
   }
@@ -224,10 +215,6 @@ export class HubLagoon {
       }
       if (dirty) o.instanceMatrix.needsUpdate = true;
     });
-  }
-
-  update(dt, tt) {
-    if (this.shallowMat) this.shallowMat.opacity = 0.86 + 0.14 * Math.sin(tt * 1.3);
   }
 
   /** נקודה בתוך הלגונה, עם שוליים m — לתושבים ולקישוטים שלא יעמדו במים */

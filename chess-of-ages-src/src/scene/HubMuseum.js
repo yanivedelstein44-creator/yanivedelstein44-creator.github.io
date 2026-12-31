@@ -906,7 +906,7 @@ export class HubMuseum {
     if (glows.length) this.chunksGroup.add(new THREE.Mesh(mergeGeometries(glows, false), MONUMENT_GLOW));
     this.extent = outer;
     this.shape = this.shapePoints();
-    if (this.active) this.sm.setIslandRadius(outer, HUB_BASE_R, this.shape);
+    if (this.active) this.sm.setIslandRadius(outer, HUB_BASE_R, this.shape, this.pieces.map((p) => p.slot));
     this.buildMicro();
   }
 
@@ -1144,7 +1144,6 @@ export class HubMuseum {
     this.updateDragon(dt, tt);
     this.updateSkyPet(dt, tt);
     this.updateWalkers(dt, tt);
-    this.lagoon?.update(dt, tt);
     this.dolphin?.update(dt, tt);
     this.arenaRing?.update(dt, tt);
     for (const l of this.micro || []) {
@@ -1203,7 +1202,7 @@ export class HubMuseum {
     this.group.add(piece);
     const target = to.clone().setY(1);
     // האי גדל לקראת האריח החדש, והמצלמה מסתכלת עליו מתוך האי
-    this.sm.setIslandRadius(Math.max(this.extent || HUB_BASE_R, slot.rOut), HUB_BASE_R, this.shapePoints(slot));
+    this.sm.setIslandRadius(Math.max(this.extent || HUB_BASE_R, slot.rOut), HUB_BASE_R, this.shapePoints(slot), this.pieces.map((p) => p.slot));
     const camPos = to.clone().multiplyScalar(0.3).add(new V3(0, 12 + slot.ring * 2.5, 0)).addScaledVector(new V3(-slot.z, 0, slot.x).normalize(), 8);
     await this.sm.animateCamera(camPos, target, 1.3);
     this.app.sound.whoosh?.(2);

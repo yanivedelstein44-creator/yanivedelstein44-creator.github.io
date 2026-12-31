@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import gsap from 'gsap';
 import { grassTex, stoneTex, glowTexture, mesh, G, rand, TAU } from './kit.js';
 import { Sea, SEA_Y } from './Sea.js';
+import { SKY_ORDER } from './Water.js';
 
 const V3 = THREE.Vector3;
 /** זווית מבט המשחק (מעלות מהאנך). 55 = לוח גדול יותר; 60 = יותר אדריכלות בחלק העליון */
@@ -121,7 +122,7 @@ export class SceneManager {
     const mat = new THREE.ShaderMaterial({ uniforms: this.skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), mat);
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -10;
+    this.sky.renderOrder = SKY_ORDER; // אחרון בין האטומים: מחשבים שמיים רק איפה שבאמת רואים אותם
     this.scene.add(this.sky);
   }
 
@@ -203,7 +204,7 @@ export class SceneManager {
     island.add(rim);
     // הים מסביב (במקום שמיים מתחת לאי) + חוף שמשתפל אל המים
     this.sea = new Sea(this.world);
-    const beach = this.sea.beach(27);
+    const beach = this.sea.beach();
     island.add(beach);
     this.world.add(island);
     this.island = island;
@@ -229,6 +230,7 @@ export class SceneManager {
       }
       g.position.set(Math.cos(a) * r, SEA_Y, Math.sin(a) * r);
       g.rotation.y = rand(0, TAU);
+      g.userData.shoreR = s * 1.33; // רדיוס קו המים (לקצף שמסביב)
       this.world.add(g);
       this.islets.push(g);
     }
@@ -249,11 +251,10 @@ export class SceneManager {
 
   /**
    * גודל האי: base — רדיוס האי הבסיסי (האי המרכזי מתחיל קטן), extent — עד איפה הוא הגיע
-   * עם האריחים שהצטרפו. משפיע על מסגור המבט הרחב, על טווח הטיול ועל האיונים מסביב.
+   * עם האריחים שהצטרפו (tiles). משפיע על מסגור המבט הרחב, על טווח הטיול, על האיונים מסביב ועל קו החוף של הים.
    */
-  setIslandRadius(extent = 27, base = extent, shape = null) {
+  setIslandRadius(extent = 27, base = extent, shape = null, tiles = []) {
     this.islandR = extent;
-    this.sea.setRadius(base * (28.3 / 27)); // קו המים על החוף של האי הבסיסי
     this.islandShape = shape; // נקודות קו החוף (אי לא עגול — האי המרכזי עם האריחים)
     this.island.scale.setScalar(base / 27);
     this.roamRadius = Math.max(ROAM_RADIUS, extent * 0.72);
@@ -263,6 +264,7 @@ export class SceneManager {
       const k = r / Math.hypot(g.position.x, g.position.z);
       g.position.x *= k; g.position.z *= k;
     }
+    this.sea.setCoast(base, tiles, this.islets.filter((g) => g.visible).map((g) => ({ x: g.position.x, z: g.position.z, r: g.userData.shoreR })));
   }
 
   // ---------- פלטת עידן ----------
@@ -284,7 +286,8 @@ export class SceneManager {
       kd: new V3(...p.keyDir).normalize().multiplyScalar(30),
     };
     if (p.climate) this.seaClimate = p.climate;
-    const seaTarget = this.sea.target(this.seaClimate || 'day', p);
+    const exposure = p.exposure * 0.92; // ‎0.92: פחות שרוף על משטחים לבנים
+    const seaTarget = this.sea.target(this.seaClimate || 'day', p, exposure);
     const seaTo = this.sea.blend(seaTarget);
     // האיונים: מתחת למים (קרקעית) אין איונים; עצים מושלגים בים של קרח, חרוכים בים של לבה
     this.islets.forEach((g) => { g.visible = seaTarget.kind !== 'bed'; });
@@ -312,7 +315,7 @@ export class SceneManager {
       this.fog.color.lerpColors(from.fog, to.fog, t);
       this.fog.near = from.fn + (p.fogNear - from.fn) * t;
       this.fog.far = from.ff + (p.fogFar - from.ff) * t;
-      this.renderer.toneMappingExposure = from.exp + (p.exposure * 0.92 - from.exp) * t; // ‎0.92: פחות שרוף על משטחים לבנים
+      this.renderer.toneMappingExposure = from.exp + (exposure - from.exp) * t;
       // (הניגודיות בין הצד המואר לצד המוצל עולה: אור הסביבה נחלש מעט)
       this.scene.environmentIntensity = from.env + (p.env - from.env) * t;
       this.groundMat.color.lerpColors(from.ground, to.ground, t);
@@ -856,6 +859,7 @@ export class SceneManager {
   setQuality(level) {
     this.quality.level = level;
     this.applyShadowContrast();
+    this.sea.setLow(level === 'low');
     ParticleSystem.qualityScale = level === 'low' ? 0.4 : level === 'medium' ? 0.6 : 1;
     document.documentElement.classList.toggle('q-low', level === 'low');
     const dpr = level === 'low' ? Math.min(1.25, this.dprCap) : level === 'medium' ? Math.min(1.6, this.dprCap) : this.dprCap;
