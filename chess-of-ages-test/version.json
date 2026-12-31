@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.6.23-test.2",
-  "test": 2,
-  "src": "4628b8087442ccbf94fa055350cf9540411d4e09",
-  "build": "1.6.23-test.2-1798745509582",
-  "buildTime": 1798745509582,
-  "date": "2026-12-31T19:31:49.582Z",
+  "version": "1.7.0-test.3",
+  "test": 3,
+  "src": "ee44cc2d3b178a564e5cc74f4d430489128f567a",
+  "build": "1.7.0-test.3-1798749533363",
+  "buildTime": 1798749533363,
+  "date": "2026-12-31T20:38:53.363Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.6.23-test.2-1798745509582.zip",
-  "checksum": "9523bce7dca31bac70a03350fb222882b89acaed2f52794a251b2de1ef475c94",
+  "bundle": "update/bundle-1.7.0-test.3-1798749533363.zip",
+  "checksum": "58713150a41c3e7bbda4aa54381e2e9bd8587174e1f29776aa5078f3fe338bfd",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "מראה חדש לכל המשחק: איים, דמויות, ממשק, מפה וטלפון שוכב. קל ב-60% לכרטיס המסך | A new look for the whole game: islands, characters, interface, map and landscape phones. 60% lighter on the GPU"
+  "notes": "בטסט הכול פתוח: כל האיים, הפרימיום, הסקינים והיהלומים. נוספו חידה יומית, קרב של 3 דקות, איים עם חוקים מיוחדים, ביטול מהלך ואיים חדשים במפה | Test build fully open, plus daily puzzle, 3-minute battles, special-rule islands, take-back and new map islands"
 }
