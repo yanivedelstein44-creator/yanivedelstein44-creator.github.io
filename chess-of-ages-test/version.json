@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.7.0-test.3",
-  "test": 3,
-  "src": "ee44cc2d3b178a564e5cc74f4d430489128f567a",
-  "build": "1.7.0-test.3-1798749533363",
-  "buildTime": 1798749533363,
-  "date": "2026-12-31T20:38:53.363Z",
+  "version": "1.7.0-test.4",
+  "test": 4,
+  "src": "37e57f7e46d28585c80106bd06821116cb414537",
+  "build": "1.7.0-test.4-1798750621382",
+  "buildTime": 1798750621382,
+  "date": "2026-12-31T20:57:01.382Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-test.3-1798749533363.zip",
-  "checksum": "58713150a41c3e7bbda4aa54381e2e9bd8587174e1f29776aa5078f3fe338bfd",
+  "bundle": "update/bundle-1.7.0-test.4-1798750621382.zip",
+  "checksum": "1b114b0b39af1db25d3332044953829e46e36de38727618462948affca541d0c",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "בטסט הכול פתוח: כל האיים, הפרימיום, הסקינים והיהלומים. נוספו חידה יומית, קרב של 3 דקות, איים עם חוקים מיוחדים, ביטול מהלך ואיים חדשים במפה | Test build fully open, plus daily puzzle, 3-minute battles, special-rule islands, take-back and new map islands"
+  "notes": "סמל חדש: מלך הזהב על האי. בועת חידה יומית מעל אי הבית במפה | New icon: the gold king on the island. Daily puzzle bubble above the home island on the map"
 }
