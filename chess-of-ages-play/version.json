@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.8.0",
-  "build": "1.8.0-1798758790117",
-  "buildTime": 1798758790117,
-  "date": "2026-12-31T23:13:10.117Z",
+  "version": "1.8.1",
+  "build": "1.8.1-1798791736808",
+  "buildTime": 1798791736808,
+  "date": "2027-01-01T08:22:16.808Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.8.0-1798758790117.zip",
-  "checksum": "00302718c6971d07c09444fde6aa89ed03a38ce2a530c5378c07227b29826713",
+  "bundle": "update/bundle-1.8.1-1798791736808.zip",
+  "checksum": "817e3f82dc4dfb49b9c35807564adade81d67d0714891c8b48eba2d7fa03411b",
   "apk": "",
-  "notes": "בית ספר לשחמט, עולם שלם מתחת לים עם חמישה סוגי שחמט, מסלול עונתי, אי פרימיום חינם בכל שבוע ומוזיקה חדשה | A chess school, a whole world under the sea with five kinds of chess, a season track, a free premium isle every week and new music"
+  "notes": "משחק חלק יותר אחרי שעות של משחק, יריב חכם יותר בערפל מלחמה, וצלילים שנטענים מהר יותר | Smoother long sessions, a smarter Fog of War opponent and faster loading sounds"
 }
