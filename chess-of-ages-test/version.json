@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.7.0-test.7",
-  "test": 7,
-  "src": "728fb51da873c672af849486e0d5d41dda250dfc",
-  "build": "1.7.0-test.7-1798758612671",
-  "buildTime": 1798758612671,
-  "date": "2026-12-31T23:10:12.671Z",
+  "version": "1.8.0-test.8",
+  "test": 8,
+  "src": "3465a308a5bbb22d1410ba9b04f87ae6e1f98855",
+  "build": "1.8.0-test.8-1798790998448",
+  "buildTime": 1798790998448,
+  "date": "2027-01-01T08:09:58.448Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.7.0-test.7-1798758612671.zip",
-  "checksum": "88b95006d2b733298f5c9ff8a42a3212078e703d8140cc5bacb1b4a710bbab2a",
+  "bundle": "update/bundle-1.8.0-test.8-1798790998448.zip",
+  "checksum": "83c74f2c3ce7ff87a2b42878408dd1c1f63fc6ed9ff903dc4fe266dacc0ac7a0",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "חבילות, מסלול עונתי, אי חינם בכל שבוע, קישוטים לאי ומוזיקה חדשה | Packs, a season track, a free isle every week, island decorations and new music"
+  "notes": "משחק חלק יותר אחרי שעות של משחק, יריב חכם יותר בערפל מלחמה, וצלילים שנטענים מהר יותר | Smoother long sessions, a smarter Fog of War opponent and faster loading sounds"
 }
