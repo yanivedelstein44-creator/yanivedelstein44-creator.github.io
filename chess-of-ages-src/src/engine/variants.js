@@ -132,7 +132,11 @@ function evaluate(st) {
     else if (men > 5) x += r === 0 ? (f < 3 || f > 5 ? 34 : 0) : -r * 26; else x += mid(k) * 10;
     if (men > 3) for (const o of [15, 16, 17]) { const s = k + o * sg; if (!(s & 0x88) && b[s] === P * sg) x += 9; }
     if (mode === 'atomic') for (const o of KO) { const s = k + o; if (!(s & 0x88) && attacked(st, s, -sg)) x -= b[s] ? 60 : 12; }
-    if (mode === 'fog' && attacked(st, k, -sg)) x -= 120;
+    if (mode === 'fog') {
+      if (attacked(st, k, -sg)) x -= 120;
+      // האויב נסתר: כל קו פתוח אל המלך הוא סכנה, גם כשלא רואים מי עומד בסופו
+      if (st.care && sg === st.side) { let open = 0; for (const o of KO) for (let s = k + o; !(s & 0x88) && !b[s]; s += o) open++; x -= open * 9 * st.care; }
+    }
     v += sg * x;
   }
   if (mode === 'checks') { const w = [0, 150, 480, 5000]; v += w[st.chk[0]] - w[st.chk[1]]; }
@@ -154,7 +158,7 @@ export function search(st, { depth = 3, ms = 700, noise = 0, seen = null, rnd = 
     if ((++nodes & 1023) === 0 && Date.now() - t0 > ms) throw new Stop(); const o = over(st); if (o) return (o.w === st.t ? 1 : -1) * (WIN - ply); if (st.half >= 100) return 0;
     const ck = checked(st); if (ck && ply < 12) d++; if (d <= 0) return quiet(al, be, ply); let best = -Infinity;
     for (const m of order(pseudo(st))) { const t = st.t; if (st.mode === 'atomic' && m.x >= 0 && st.b[m.f] * t === K) continue; const u = make(st, m); if (!fine(st, t)) { unmake(st, u); continue; } const v = -go(d - 1, -be, -al, ply + 1); unmake(st, u); if (v > best) best = v; if (v > al) al = v; if (al >= be) { if (m.x < 0) hist.set(key(m), (hist.get(key(m)) || 0) + d * d); break; } }
-    return best === -Infinity ? (ck ? -(WIN - ply) : 0) : best;
+    return best === -Infinity ? (ck ? -(WIN - ply) : st.mode === 'fog' ? evaluate(st) : 0) : best; // בערפל אין ליריב מהלכים שרואים: זה לא פט
   };
   let root = legal(st); if (!root.length) return null; let pick = { move: root[0], score: 0, depth: 0 };
   const save = { b: st.b.slice(), c: st.c, ep: st.ep, half: st.half, full: st.full, k: [...st.k], chk: [...st.chk], t: st.t };
@@ -171,8 +175,9 @@ export const LEVELS = [{ depth: 1, ms: 200, noise: 260 }, { depth: 2, ms: 500, n
 /** המהלך של הבוט. בערפל הוא מקבל לוח בלי מה שהוא לא רואה: הוא לא מציץ */
 export function thinkVariant({ fen, mode, level = 1, seen = null }) {
   const st = parse(fen, mode); let view = st;
-  if (mode === 'fog') { view = parse(fen, mode); const v = visible(st, st.t); for (let i = 0; i < 128; i++) if (!(i & 0x88) && view.b[i] * st.t < 0 && !v.has(i)) { view.b[i] = 0; } const e = st.t > 0 ? 1 : 0; if (!v.has(st.k[e])) view.k[e] = -2; }
-  const r = search(view, { ...LEVELS[level], seen: seen ? new Map(seen) : null }); if (!r) return null; let m = r.move;
+  if (mode === 'fog') { view = parse(fen, mode); const v = visible(st, st.t); for (let i = 0; i < 128; i++) if (!(i & 0x88) && view.b[i] * st.t < 0 && !v.has(i)) { view.b[i] = 0; } const e = st.t > 0 ? 1 : 0; if (!v.has(st.k[e])) view.k[e] = -2; view.care = Math.min(1, level); view.side = st.t; }
+  // בערפל חישוב עמוק על לוח חלקי רק מטעה, לכן הרמה הגבוהה מחשבת 3 חצאי מהלכים
+  const r = search(view, { ...LEVELS[level], ...(mode === 'fog' && level === 2 ? { depth: 3 } : {}), seen: seen ? new Map(seen) : null }); if (!r) return null; let m = r.move;
   // בערפל המהלך נבחר על לוח חלקי; הוא תמיד חוקי, כי כל מה שחוסם אותו נראה
   if (mode === 'fog') m = legal(st).find((x) => x.f === m.f && x.t === m.t && x.p === m.p) || legal(st)[0];
   return { move: { from: sqName(m.f), to: sqName(m.t), promotion: m.p ? L[m.p] : undefined }, score: r.score, depth: r.depth };

@@ -14,11 +14,13 @@ const V = (mode, fen) => new VariantChess(mode, fen);
 { const g = V('fog'), s = g.seen('w'); ok(s.has('e4') && !s.has('e5') && !s.has('e7'), 'ערפל: רואים רק לאן שמגיעים'); }
 { const g = V('fog', '4k3/8/8/8/8/8/4R3/4K3 w - - 0 1'); g.move({ from: 'e2', to: 'e8' }); ok(g.verdict()?.reason === 'kingtaken', 'ערפל: אכילת המלך'); }
 { const S = new Set(); let good = true; for (let i = 0; i < 400; i++) { const r = start960().split('/')[0], a = [...r]; S.add(r); const b = a.map((x, k) => (x === 'b' ? k : -1)).filter((k) => k >= 0), R = [a.indexOf('r'), a.lastIndexOf('r')], k = a.indexOf('k'); if ((b[0] + b[1]) % 2 === 0 || k < R[0] || k > R[1] || a.length !== 8) good = false; } ok(good && S.size > 250, `960: ${S.size} סידורים חוקיים`); }
+// אקראיות קבועה, כדי שהבדיקה תיתן אותה תשובה בכל ריצה
+{ let s = 20270101; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // הבוט: כל מצב, רמה גבוהה מול נמוכה, כל מהלך חוקי
 for (const mode of MODES) {
   let win = 0, n = 0, plies = 0, slow = 0; const why = {};
-  for (let k = 0; k < 4; k++) { const g = V(mode), strong = k % 2 ? 'b' : 'w'; let r = null, i = 0; for (; i < 160 && !(r = g.verdict()); i++) { const t = Date.now(), x = thinkVariant({ fen: g.fen(), mode, level: g.turn() === strong ? 1 : 0, seen: [...g.keys] }); slow = Math.max(slow, Date.now() - t); g.move(x.move); } plies += i; n++; if (r?.winner === strong) win++; why[r?.reason || 'ארוך'] = (why[r?.reason || 'ארוך'] || 0) + 1; }
-  ok(win >= 2 && slow < 1500, `${mode}: הרמה הגבוהה ניצחה ${win}/${n}, ${Math.round(plies / n)} חצאי מהלכים, הכי איטי ${slow}ms, ${JSON.stringify(why)}`);
+  const G = mode === 'fog' ? 24 : 12; for (let k = 0; k < G; k++) { const g = V(mode), strong = k % 2 ? 'b' : 'w'; let r = null, i = 0; for (; i < 160 && !(r = g.verdict()); i++) { const t = Date.now(), x = thinkVariant({ fen: g.fen(), mode, level: g.turn() === strong ? 1 : 0, seen: [...g.keys] }); slow = Math.max(slow, Date.now() - t); g.move(x.move); } plies += i; n++; if (r?.winner === strong) win++; why[r?.reason || 'ארוך'] = (why[r?.reason || 'ארוך'] || 0) + 1; }
+  ok(win >= G / 2 && slow < 1500, `${mode}: הרמה הגבוהה ניצחה ${win}/${n}, ${Math.round(plies / n)} חצאי מהלכים, הכי איטי ${slow}ms, ${JSON.stringify(why)}`);
 }
 { const t = Date.now(), r = thinkVariant({ fen: START, mode: 'atomic', level: 2 }); console.log('  רמה 3 אטומי:', r.move, 'עומק', r.depth, Date.now() - t, 'ms'); }
 console.log(bad ? `✘ ${bad} בעיות` : '✔ הכול תקין'); process.exit(bad ? 1 : 0);
