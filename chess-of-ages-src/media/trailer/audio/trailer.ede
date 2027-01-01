@@ -1,0 +1,21 @@
+# הטריילר של Chess of Ages 1.8: שלושה חלקים לפי העלילה. מסע, שקט מתחת לים, סיום. מיקס: mix.sh
+identity chess-of-ages key=D lydian bright=0.55 verb=0.25 seed=21
+song journey mood=heroic style=fantasy key=D lydian bpm=120 bars=10 lufs=-15
+inst lead=flute bass=bass_round pad=strings arp=harp counter=horn harm=strings_stacc
+chords I II I V | I iii IV V
+sect intro 2: arp pad
+sect A 2: M>lead arp pad bass perc.soft
+sect B 3: M2>lead harm=3rd arp pad bass counter perc.groove
+sect C 3: M>lead harm=3rd arp pad bass counter perc.epic
+song below mood=mystery style=ambient key=D lydian bpm=60 bars=3 lufs=-22
+inst lead=glass_bell pad=choir arp=bell_fm bass=bass_sub
+chords I II I
+sect A 3: pad drone arp
+song triumph mood=heroic style=epic key=D major bpm=120 bars=4 lufs=-13
+inst lead=horn bass=bass_round pad=strings_stacc arp=strings_stacc counter=flute harm=horn
+chords I V vi IV
+sect A 4: M>lead harm=3rd arp bass pad counter perc.epic hits
+sfx down base=downer
+sfx rise base=riser
+sfx hit base=trailer_hit
+sfx whoo base=whoosh_trans

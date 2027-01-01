@@ -200,3 +200,7 @@ public/                    מניפסטים, אייקונים, privacy.html
 - מינימום מהלכים כדי שניצחון מול חבר ייתן יהלומים: `RULES.antiFarmPlies` ב-`src/config/AppConfig.js`.
 - זמן החזרה של פיראטי הזמן: `PIRATE_RESPAWN_MS` ב-`src/config/Pirates.js`.
 - עידן, אקלים ומונומנט של כל אי: `src/config/IslandEras.js`.
+
+## מעגל הבדיקות
+`npm run gate` (כ-10 דקות) רץ לבד לפני כל טסט, ו-`npm run gate:full` לפני כל גרסה רשמית. אם משהו נכשל, לא מתפרסם כלום.
+הקובץ: `qa/gate.py`. מה שנבדק כתוב בראש הקובץ. דבר חדש במשחק = בדיקה חדשה שם, באותו קומיט.

@@ -15,7 +15,8 @@ WEB="$(mktemp -d)"; PLAY="$(mktemp -d)"; trap 'rm -rf "$WEB" "$PLAY"' EXIT
 
 TESTED="$(node -p "try{require('$SITE/chess-of-ages-test/version.json').src}catch{''}")"
 [ "$TESTED" = "$(git rev-parse "HEAD:$SRC")" ] || { echo "✘ הקוד שונה ממה שבטסט. קודם npm run beta ובדיקה בטלפון."; exit 1; }
-npm run -s test:engine && npm run -s test:ads
+# מעגל הבדיקות המלא (כל האיים, השיעורים, הקניות והזיכרון) על הקוד הזה בדיוק
+bash scripts/need-gate.sh full
 
 npm version "${BUMP:-patch}" --no-git-tag-version >/dev/null
 VER="$(node -p "require('./package.json').version")"

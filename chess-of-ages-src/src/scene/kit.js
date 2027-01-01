@@ -248,6 +248,8 @@ const cached = (key, make) => {
   if (!geoCache.has(key)) { const g = make(); g.userData.cached = true; geoCache.set(key, g); }
   return geoCache.get(key);
 };
+/** משחרר את הגאומטריות של עצם שהוחלף (בגד, חיה). מה שבמטמון המשותף נשאר */
+export const freeOwn = (obj) => obj?.traverse?.((o) => { if (o.geometry && !o.geometry.userData.cached) o.geometry.dispose(); });
 export const G = {
   box: (w, h, d) => cached(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)),
   cyl: (rt, rb, h, s = 16, open = false) => cached(`c${rt},${rb},${h},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, s, 1, open)),

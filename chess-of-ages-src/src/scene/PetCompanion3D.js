@@ -5,7 +5,7 @@
 import { RigBatch } from './RigBatch.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { mesh, G, glowTexture, drawnTexture, addRim, rand, TAU, addCharacterRim, contactShadow, loft } from './kit.js';
+import { mesh, G, glowTexture, drawnTexture, addRim, rand, TAU, addCharacterRim, contactShadow, loft, freeOwn } from './kit.js';
 import { isFlyer } from '../config/Pets.js';
 
 const std = (color, rough = 0.6, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
@@ -649,7 +649,7 @@ export class PetCompanion3D {
     if (this.key === key && this.rig) return;
     this.key = key;
     this.id = id;
-    if (this.rig) { this.holder.remove(this.rig.root); }
+    if (this.rig) { this.holder.remove(this.rig.root); freeOwn(this.rig.root); }
     const rig = buildPetRig(id, variant);
     const sc = 1.15 * (variant.scale || 1);
     this.holder.add(rig.root);

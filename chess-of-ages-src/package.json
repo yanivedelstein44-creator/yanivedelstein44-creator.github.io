@@ -9,6 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "release": "npm version patch --no-git-tag-version && vite build",
+    "gate": "python3 qa/gate.py quick",
+    "gate:full": "python3 qa/gate.py full",
     "test:engine": "node scripts/test-engine.mjs",
     "cap:add": "npx cap add android",
     "cap:sync": "vite build && npx cap sync android",

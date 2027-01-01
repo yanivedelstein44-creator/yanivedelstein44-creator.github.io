@@ -1,0 +1,176 @@
+"""מעגל הבדיקות של Chess of Ages. רץ לפני כל טסט (quick) ולפני כל גרסה (full), ועוצר אותם כשמשהו נשבר.
+  python3 qa/gate.py quick | full [--only שם,שם]
+מה נבדק: screens (מסכים, עברית ואנגלית, טלפון, שוכב וטאבלט, גלישה), play (קרב, שח, מט, סיכום, חידה, ביטול מהלך), school (18 השיעורים עד הסוף),
+deep (מערבולת, חמשת סוגי השחמט, נעילות ופרסים), shop (חבילות, החזרים, מסלול עונתי, קישוטים, בועות, ורצף אקראי של קניות), sound (כל הקבצים והמעברים),
+official (הבנייה הרשמית: נעילות, חבילות מוסתרות בלי מוצר, אי השבוע), islands (כל האיים: שגיאות ומספר ציורים), memory (לא גדל אחרי ביקורים חוזרים).
+הלוגיקה רצה על שעון וירטואלי בלי ציור, לכן 18 שיעורים לוקחים שניות. התוצאה נשמרת ב-.git/coa-gate.json לפי טביעת האצבע של הקוד."""
+import sys, os, json, time, subprocess, threading, http.server, tempfile, shutil, traceback
+H = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(H); sys.path.insert(0, H); import coa
+from playwright.sync_api import sync_playwright
+LEVEL = sys.argv[1] if len(sys.argv) > 1 else 'quick'; ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+LIMIT = {'draws': 230}; fails = []; T0 = time.time()
+ARGS = ['--use-angle=d3d11', '--ignore-gpu-blocklist'] if os.name == 'nt' else ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+def fail(name, msg): fails.append(f'{name}: {msg}'); print(f'  ✘ {name}: {msg}', flush=True)
+def ok(name, cond, msg=''):
+    if not cond: fail(name, msg or 'נכשל')
+    return bool(cond)
+def sh(cmd, env=None): return subprocess.run(cmd, cwd=SRC, shell=True, capture_output=True, text=True, encoding='utf-8', env={**os.environ, **(env or {})})
+def build(out, env):
+    r = sh(f'npx vite build --outDir "{out}" --emptyOutDir', env)
+    if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('✘ הבנייה נכשלה')
+def serve(root):
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def __init__(s, *a, **k): super().__init__(*a, directory=root, **k)
+        def log_message(s, *a): pass
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Q); threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_port
+class Page:
+    """דף משחק אחד. blind=True: שעון וירטואלי בלי ציור, הכול רץ מהר"""
+    def __init__(s, b, port, name, w=412, h=860, lang='he', blind=False, **st):
+        s.name = name; s.pg = coa.open_page(b, f'http://127.0.0.1:{port}/?fastfx', coa.save_state(lang=lang, **{'current': 1, **st}), w=w, h=h, dpr=1, init_js=open(f'{H}/clock.js', encoding='utf-8').read())
+        coa.wait_ready(s.pg); coa.skip_intro(s.pg); time.sleep(1.5); s.E = s.pg.evaluate; s.blind = blind
+        if blind: s.E("()=>{const r=__chessOfAges.sm.renderer;r.render=()=>{};__vc.freeze()}")
+    def run(s, sec, step=0.05): s.E('async([n,d])=>{for(let i=0;i<n;i++)await __vc.step(d)}', [int(sec / step), step])
+    def until(s, js, sec=60):
+        for _ in range(int(sec / 0.5)):
+            if s.E(js): return True
+            if s.blind: s.run(0.5)
+            else: time.sleep(0.5)
+        return False
+    def done(s):
+        bad = [l for l in s.pg._logs if (l.startswith('[pageerror]') or l.startswith('[error]')) and not any(x in l for x in ('GL Driver', 'favicon', 'net::ERR', 'Failed to load resource', 'Service Worker', 'blocked by CORS'))]
+        for l in bad[:4]: fail(s.name, f'שגיאה בקונסול: {l[:220]}')
+        s.pg.context.close()
+IDLE = "()=>{const a=__chessOfAges;return !a.busy&&!a.traveling&&!a.thinking&&!a.introPlaying&&!a.school.starting&&!a.deep.moving}"
+OVER = """()=>{const W=innerWidth,out=[];for(const e of document.querySelectorAll('#app button,#app h2,#app h3,#app .card,#app .btn,.modal button,.modal h2')){if(!e.offsetParent||e.closest('.shop-stage,.subtabs,.cloud-wipe'))continue;const r=e.getBoundingClientRect();if(r.width&&(r.left<-2||r.right>W+2)){let p=e.parentElement,sc=false;while(p){const o=getComputedStyle(p).overflowX;if(o==='auto'||o==='scroll'){sc=true;break}p=p.parentElement}if(!sc)out.push((e.className||e.tagName)+':'+e.textContent.trim().slice(0,24))}}return out.slice(0,5)}"""
+
+def screens(b, P):
+    for tag, w, h, lang in [('phone-he', 412, 860, 'he'), ('phone-en', 360, 740, 'en'), ('land-en', 844, 390, 'en'), ('tablet-he', 800, 1280, 'he')]:
+        g = Page(b, P['open'], f'screens/{tag}', w, h, lang, conquered=range(1, 21))
+        for n, js in [('hub', '()=>0'), ('shop', "()=>__chessOfAges.openShop()"), ('boards', "()=>__chessOfAges.openShop('boards',null,true)"), ('premium', "()=>__chessOfAges.openShop('premium',null,true)"), ('sky', "()=>__chessOfAges.openShop('sky',null,true)"),
+                      ('track', "()=>__chessOfAges.track.open()"), ('challenges', "()=>__chessOfAges.challenges.open()"), ('settings', "()=>__chessOfAges.handlers().onSettings()"), ('friend', "()=>__chessOfAges.handlers().onFriend()"), ('album', "()=>__chessOfAges.handlers().onAlbum()"), ('map', "()=>__chessOfAges.openMap(-1)")]:
+            try: g.E(js)
+            except Exception as e: fail(g.name, f'{n}: {str(e).splitlines()[0][:160]}'); continue
+            time.sleep(1.1); o = g.E(OVER)
+            if o: fail(g.name, f'{n}: יוצא מהמסך: {o}')
+            if n not in ('hub', 'map'): ok(g.name, g.E("()=>__chessOfAges.ui.modals.length"), f'{n}: החלון לא נפתח')
+            g.E("()=>__chessOfAges.ui.closeAll()"); time.sleep(0.25)
+        g.done()
+
+def play(b, P):
+    g = Page(b, P['open'], 'play', lang='en', blind=True, conquered=[1])
+    g.E("()=>{const a=__chessOfAges;a.mode='local';a.resetBoardState()}")
+    for m in ['f2f3', 'e7e5', 'g2g4']: g.E("m=>{__chessOfAges.applyMove({from:m.slice(0,2),to:m.slice(2,4)},{local:true})}", m); g.run(4); g.until(IDLE)
+    ok(g.name, g.E("()=>__chessOfAges.game.ply") == 3, 'המהלכים לא נרשמו')
+    g.E("()=>{__chessOfAges.applyMove({from:'d8',to:'h4'},{local:true})}"); g.run(12)
+    ok(g.name, g.E("()=>__chessOfAges.game.result?.reason") == 'checkmate', 'מט לא זוהה'); ok(g.name, g.until("()=>__chessOfAges.ui.modals.length>0", 30), 'אין סיכום אחרי מט')
+    g.E("()=>{__chessOfAges.ui.closeAll();__chessOfAges.challenges.startPuzzle({daily:true})}"); g.run(12)
+    ok(g.name, g.until("()=>__chessOfAges.special?.kind==='puzzle'", 30), 'החידה היומית לא נפתחה'); g.done()
+    g = Page(b, P['open'], 'play/bot', lang='he', conquered=[1]); g.E("()=>{__chessOfAges.startIslandBattle({quiet:true})}"); g.until(IDLE, 40)
+    g.E("()=>{const a=__chessOfAges,m=a.game.chess.moves({verbose:true}).find(x=>x.to==='e4');a.playerMove(m)}"); ok(g.name, g.until("()=>__chessOfAges.game.ply>=2&&!__chessOfAges.busy", 60), 'הבוט לא ענה'); g.done()
+
+def school(b, P):
+    g = Page(b, P['open'], 'school', lang='en', blind=True, conquered=[1])
+    g.E("()=>{__chessOfAges.travelTo(-1,{overview:true})}"); ok(g.name, g.until("()=>__chessOfAges.school.view==='list'", 120), 'לא הגענו לבית הספר'); total = g.E("()=>__chessOfAges.school.total"); g.E("()=>{__chessOfAges.school.start('rook')}"); g.run(6); last = None; same = 0
+    for _ in range(900):
+        g.until(IDLE, 30)
+        r = g.E("""()=>{const a=__chessOfAges,s=a.school,l=s.lesson;if(!l)return 'nolesson';if(a.ui.modals.length){a.ui.modals.at(-1).el.querySelector('.btn.primary').click();return 'modal'}
+          const btn=[...s.acts.querySelectorAll('.btn.primary')].at(-1),tag=l.id+':'+(s.i+1)+':'+(s.left??'')+':';
+          if(s.finished){if(l.id==='game')return 'END';btn.click();return tag+'next'}
+          if(s.cur.k==='quiz'&&!s.over){s.acts.querySelectorAll('.btn')[s.cur.right].click();return tag+'quiz'}
+          if(btn){btn.click();return tag+'>'+s.bubble.textContent.slice(0,20)}
+          if(a.special.play){a.game.finish('w','checkmate');s.onGameEnd({winner:'w'});return tag+'game'}
+          const m=s.solve();if(!m)return tag+'NOSOLVE';if(s.cur.okType==='p'||m.promotion)setTimeout(()=>{const q=document.querySelectorAll('.modal .promo button,.modal button');const b=[...q].filter(x=>!x.classList.contains('modal-close'));b[{q:0,r:1,b:2,n:3}[m.promotion||'q']]?.click()},900);a.playerMove(m);return tag+m.from+m.to}""")
+        if r == 'END': break
+        same = same + 1 if r == last else 0; last = r
+        if same > 6 or 'NOSOLVE' in r or r == 'nolesson': fail(g.name, f'נתקע ב-{r}'); break
+        g.run(1.5)
+    else: fail(g.name, 'השיעורים לא נגמרו')
+    n = g.E("()=>Object.keys(__chessOfAges.school.st.done||__chessOfAges.school.st.stars||{}).length"); print(f'    שיעורים: {n}/{total}'); ok(g.name, n >= total - 1, f'הושלמו {n} מתוך {total}'); g.done()
+
+def deep(b, P):
+    g = Page(b, P['closed'], 'deep/locks', lang='en', blind=True, conquered=[1]); L = g.E("()=>[-11,-12,-13,-14,-15].map(i=>!!__chessOfAges.deep.lock(i))"); ok(g.name, L[:2] == [False, False] and L[2] and L[3], f'נעילות לא נכונות: {L}'); g.done()
+    g = Page(b, P['open'], 'deep', lang='en', blind=True, conquered=[1]); g.E("()=>{__chessOfAges.openMap(1)}"); g.run(2); g.E("()=>{__chessOfAges.deep.dive()}"); g.run(6); ok(g.name, g.until("()=>__chessOfAges.deep.map.isOpen", 40), 'המערבולת לא הגיעה למטה')
+    rating = g.E("()=>__chessOfAges.store.get('rating')")
+    for i in (-11, -12, -13, -14, -15):
+        g.E("id=>{const d=__chessOfAges.deep;if(!d.map.isOpen)d.openMap({id});}", i); g.run(1.5); g.E("id=>{__chessOfAges.deep.play(id,0)}", i); g.run(6); g.until(IDLE, 60)
+        ok(g.name, g.E("()=>__chessOfAges.special?.id") == i, f'אי {i} לא נפתח')
+        for k in range(6):
+            if g.E("()=>!!__chessOfAges.game.result"): break
+            p = g.E("()=>{const a=__chessOfAges,L=a.game.chess.moves({verbose:true}),m=L.find(x=>x.captured)||L[(L.length*0.6)|0];a.mode='local';a.applyMove({from:m.from,to:m.to,promotion:m.promotion},{local:true});return a.game.ply}"); g.run(2.5); g.until(IDLE, 40)
+        ok(g.name, g.E("()=>!!__chessOfAges.game.result||__chessOfAges.game.ply>=6"), f'אי {i}: המשחק נתקע'); g.E("()=>{const a=__chessOfAges;a.mode='ai';if(!a.game.result)a.endGame(a.game.finish('w','resign'))}"); g.run(9); g.until("()=>__chessOfAges.ui.modals.length>0", 30)
+        ok(g.name, g.E("()=>__chessOfAges.ui.modals.length>0"), f'אי {i}: אין סיכום'); g.E("()=>__chessOfAges.ui.closeAll()"); g.run(1)
+    ok(g.name, g.E("()=>__chessOfAges.store.get('rating')") == rating, 'משחק מיוחד שינה את הדירוג'); ok(g.name, g.E("()=>__chessOfAges.economy.track().pts") > 0, 'ניצחון מתחת לים לא נתן נקודות למסלול')
+    g.E("()=>{__chessOfAges.travelTo(1,{battle:false})}"); g.run(20); ok(g.name, g.until("()=>__chessOfAges.homeIsle===null&&!__chessOfAges.game.chess.verdict", 60), 'לא חזרנו לשחמט רגיל'); g.done()
+
+def shop(b, P):
+    g = Page(b, P['web'], 'shop', lang='en', blind=True, conquered=[1])
+    r = g.E("""async()=>{const e=__chessOfAges.economy,bad=[],yes=async()=>true,T=(c,m)=>{if(!c)bad.push(m)},buy=(id,consumable)=>e.purchaseBundle({id,consumable},yes);
+      const base=JSON.stringify([e.s.skins,e.s.pets,e.s.depths,e.s.fullGame]);let g0=e.gems;await buy('starter_pack');T(e.gems===g0+500&&e.ownsSkin('heraldBanner'),'חבילת פתיחה');g0=e.gems;await buy('starter_pack');T(e.gems===g0,'חבילת פתיחה ניתנה פעמיים');e.takeBundle('starter_pack');T(!e.ownsSkin('heraldBanner'),'החזר חבילת פתיחה');
+      await buy('depths_pack');T(e.s.depths&&e.ownsPet('sea_turtle',1)&&e.ownsBubble('gold'),'אוצרות המעמקים');e.takeBundle('depths_pack');T(!e.s.depths&&!e.s.pets.includes('sea_turtle'),'החזר מעמקים');
+      await buy('all_in');T(e.ownsFullGame()&&e.s.depths&&e.ownsSkin('galaxy'),'הכול כלול');e.takeBundle('all_in');T(JSON.stringify([e.s.skins,e.s.pets,e.s.depths,e.s.fullGame])===base,'החזר הכול כלול לא החזיר למצב הקודם');
+      const t=e.track();T(t.pts===0,'מסלול לא התחיל מאפס');g0=e.gems;e.addTrackPoints(200);T(e.trackLevel()===5&&e.gems===g0+80,'פרסי המסלול בחינם');g0=e.gems;await buy('season_pass',true);T(e.gems===g0+150&&e.track().pass,'המסלול המלא לא נתן פרסים לאחור');e.addTrackPoints(5000);T(e.trackLevel()===20,'תקרת המסלול');T(['winterCourt','springGarden','summerBay','autumnAmber'].some(x=>e.ownsSkin(x)),'לוח העונה');
+      e.s.gems=100;T(!e.buyDecor('flowers').ok&&e.gems===100,'קישוט בלי מספיק יהלומים');e.s.gems=5000;T(e.buyDecor('flowers').ok&&e.gems===4750&&!e.buyDecor('flowers').ok,'קניית קישוט');T(e.pickBubble('lava').ok&&e.gems===4250&&e.s.bubble==='lava','בועה');T(!e.pickBubble('gold').ok,'בועת הזהב ניתנה בלי חבילה');
+      let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647,ids=['starter_pack','depths_pack','all_in'],D=['lanterns','banners','statues','fountain'],B=['','pearl','emerald','lava','gold'];
+      for(let i=0;i<400;i++){const k=R();if(k<.25)await buy(ids[R()*3|0]);else if(k<.5)e.takeBundle(ids[R()*3|0]);else if(k<.7)e.buyDecor(D[R()*4|0]);else if(k<.85)e.pickBubble(B[R()*5|0]);else e.addGems(R()*200|0);
+        if(!(e.gems>=0)||!Number.isInteger(e.gems)){bad.push('יהלומים לא תקינים '+e.gems);break}if(!e.ownsSkin(e.boardSkin)||!e.ownsBubble(e.s.bubble||'')){bad.push('מצויד בפריט שלא שלך');break}if(new Set(e.s.skins).size!==e.s.skins.length||new Set(e.s.pets).size!==e.s.pets.length){bad.push('פריט כפול');break}if(e.s.allIn&&(!e.s.depths||!e.s.fullGame)){bad.push('הכול כלול בלי התוכן שלו');break}}
+      return bad}""")
+    for m in r: fail(g.name, m)
+    g.E("()=>{const a=__chessOfAges;a.museum.syncDecor()}"); ok(g.name, g.E("()=>__chessOfAges.museum.decor.group.children.length") > 0, 'הקישוטים לא עומדים באי'); g.done()
+
+def sound(b, P):
+    g = Page(b, P['open'], 'sound', lang='en'); g.pg.mouse.click(5, 5); g.E("()=>{const s=__chessOfAges.sound;s.setSfx(true);s.setAmbience(true);s.unlock()}"); ok(g.name, g.until("()=>Object.keys(__chessOfAges.sound.score?.buf||{}).length>=20", 30), 'הצלילים לא נטענו')
+    for era, want in [(1, 'wild'), (3, 'court'), (5, 'stars'), (6, 'east'), (7, 'sands'), (9, 'deep')]:
+        g.E("e=>{const s=__chessOfAges.sound;s.setEra(e);s.setPlace('')}", era); ok(g.name, g.until("()=>{const s=__chessOfAges.sound.score;return !!s.cur&&s.cur.src.length===2}", 20), f'אין מוזיקה לעולם {era}'); ok(g.name, g.E("()=>__chessOfAges.sound.score.want") == want, f'נושא לא נכון לעולם {era}')
+    bad = g.E("()=>{const s=__chessOfAges.sound,o=[];for(const k of ['move','capture','heavyHit','blast','whirl','bubble','victory','defeat','level','lessonDone','coin','check','checkmate','draw','castle'])try{s[k]()}catch(e){o.push(k)}return o}"); ok(g.name, not bad, f'צליל שנכשל: {bad}'); g.done()
+
+def official(b, P):
+    g = Page(b, P['closed'], 'official', lang='en', blind=True, conquered=[1, 2, 3])
+    r = g.E("""()=>{const a=__chessOfAges,e=a.economy,p=a.progression,bad=[],T=(c,m)=>{if(!c)bad.push(m)};T(!e.sandbox,'קנייה בלי תשלום פתוחה');T(!e.canBuyReal({id:'starter_pack'}),'אפשר לקנות בלי חנות');const w=p.tasteIsland();T(w>=100&&w<=129&&!p.needsFullGame(w),'אי השבוע נעול');T(p.needsFullGame(w===101?102:101),'אי פרימיום פתוח');T(!p.isUnlocked(40),'אי 40 פתוח מדי מוקדם');T(!e.ownsFullGame(),'המשחק המלא פתוח');
+      a.openShop('premium',null,true);const t=[...document.querySelectorAll('.shop-grid .card')].map(x=>x.innerText).join('|');T(!/Starter pack|All in/.test(t),'חבילה מוצגת בלי מוצר בחנות');T(!/Buy \\(test\\)/.test(t),'כפתור בדיקה בגרסה הרשמית');T(/Season track/.test(t),'המסלול העונתי חסר');a.ui.closeAll();return bad}""")
+    for m in r: fail(g.name, m)
+    g.done()
+
+ISL = "(id)=>{const a=__chessOfAges;a.progression.setCurrent(id);a.ui.setDock(id===1);a.showIsland(id);a.setupOpponentForMode();a.applyLoadout();a.refreshHud();a.sm.endFreeLook();a.sm.overviewOn=false;a.sm.resize();a.sm.fitGameplay('w');a.sm.camera.position.copy(a.sm.view.position);a.sm.controls.target.copy(a.sm.view.target);a.sm.controls.update()}"
+FR = "n=>new Promise(r=>{let i=0;const f=()=>++i>=n?r():requestAnimationFrame(f);requestAnimationFrame(f)})"
+def islands(b, P, ids=None):
+    g = Page(b, P['open'], 'islands', 240, 500, 'en', full=True, visited=range(2, 130), conquered=range(1, 21)); ids = ids or range(1, 130); worst = (0, 0)
+    for i in ids:
+        g.E(ISL, i); g.E(FR, 3); d = g.E("()=>__chessOfAges.sm.renderer.info.render.calls"); worst = max(worst, (d, i))
+        ok(g.name, 10 < d, f'אי {i} ריק'); ok(g.name, d <= LIMIT['draws'] or i == 1, f'אי {i}: {d} ציורים (מותר {LIMIT["draws"]})')
+    print(f'    הכי כבד: אי {worst[1]}, {worst[0]} ציורים'); g.done()
+def memory(b, P):
+    g = Page(b, P['open'], 'memory', 240, 500, 'en', full=True, visited=range(2, 130), conquered=range(1, 21)); M = []
+    for c in range(4):
+        for i in (1, 12, 55, 62, 104, 116): g.E(ISL, i); g.E(FR, 2)
+        g.E("()=>{__chessOfAges.openMap(1)}"); time.sleep(0.6); g.E("()=>{__chessOfAges.map.close();__chessOfAges.deep.openMap({id:-11})}"); time.sleep(0.6); g.E("()=>{__chessOfAges.deep.closeMap()}"); g.E(FR, 2)
+        M.append(g.E("()=>{const m=__chessOfAges.sm.renderer.info.memory;return [m.geometries,m.textures]}"))
+    print('    זיכרון (גאומטריות, טקסטורות) בכל סיבוב:', M)
+    for k, n in ((0, 'גאומטריות'), (1, 'טקסטורות')): ok(g.name, M[3][k] <= M[1][k] * 1.06 + 4, f'{n} ממשיכות לגדול: {[x[k] for x in M]}')
+    g.done()
+
+def main():
+    tree = sh('git rev-parse "HEAD:./"').stdout.strip(); dirty = sh('git status --porcelain -- .').stdout.strip()
+    for t in ('test:engine', 'test:ads', 'test:school', 'test:variants'):
+        if ONLY: break
+        r = sh(f'npm run -s {t}'); print(('✔ ' if not r.returncode else '✘ ') + t, flush=True)
+        if r.returncode: fail(t, (r.stdout + r.stderr)[-300:])
+    tmp = tempfile.mkdtemp(); P = {}
+    try:
+        for k, env in (('web', {}), ('open', {'VITE_OPEN_TEST': '1', 'TEST_NUMBER': '0'}), ('closed', {'VITE_STORE': 'play', 'VITE_UPDATE_BASE': 'http://127.0.0.1/none/', 'VITE_APK_URL': ''})): build(f'{tmp}/{k}', env); P[k] = serve(f'{tmp}/{k}')
+        L = [official, shop, play, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
+        with sync_playwright() as p:
+            for f in L:
+                n = f.__name__.replace('<lambda>', 'islands')
+                if ONLY and n not in ONLY: continue
+                t = time.time(); k = len(fails); b = p.chromium.launch(args=ARGS + ['--autoplay-policy=no-user-gesture-required'])
+                try: f(b, P)
+                except Exception as e: fail(n, f'{str(e).splitlines()[0][:240]}'); traceback.print_exc(limit=3)
+                finally: b.close()
+                print(f"{'✔' if len(fails) == k else '✘'} {n} ({time.time() - t:.0f} שניות)", flush=True)
+    finally: shutil.rmtree(tmp, ignore_errors=True)
+    good = not fails; git = sh('git rev-parse --git-common-dir').stdout.strip()
+    if not ONLY and not dirty: json.dump({'tree': tree, 'level': LEVEL, 'ok': good, 'at': int(time.time()), 'fails': fails[:20]}, open(os.path.join(SRC, git, 'coa-gate.json') if not os.path.isabs(git) else os.path.join(git, 'coa-gate.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    print(f"\n{'✔ הכול עבר' if good else f'✘ {len(fails)} בעיות'} · {LEVEL} · {(time.time() - T0) / 60:.1f} דקות"); [print(' -', x) for x in fails]; sys.exit(0 if good else 1)
+if __name__ == '__main__':
+    if os.name == 'nt': sys.stdout.reconfigure(encoding='utf-8')
+    main()

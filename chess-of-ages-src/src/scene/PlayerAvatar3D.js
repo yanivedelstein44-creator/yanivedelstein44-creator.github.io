@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
 import { HUMAN, buildHumanBody, garmentTorso } from './HumanBody.js';
-import { mesh, G, glowTexture, flameTexture, drawnTexture, rand, TAU, addCharacterRim, contactShadow } from './kit.js';
+import { mesh, G, glowTexture, flameTexture, drawnTexture, rand, TAU, addCharacterRim, contactShadow, freeOwn } from './kit.js';
 
 const std = (color, rough = 0.6, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 const SKIN = std(0xd9a77a, 0.75);
@@ -429,7 +429,7 @@ export class PlayerAvatar3D {
 
   equip(slot, id, instant = false) {
     const prev = this.items[slot];
-    if (prev) prev.objects.forEach((o) => o.parent?.remove(o));
+    if (prev) prev.objects.forEach((o) => { o.parent?.remove(o); freeOwn(o); });
     const w = buildWearable(id);
     const objects = [];
     const attach = (obj, parent) => { if (!obj) return; addCharacterRim(obj); parent.add(obj); objects.push(obj); if (instant) return; obj.scale.setScalar(0.01); gsap.to(obj.scale, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'back.out(2)' }); };

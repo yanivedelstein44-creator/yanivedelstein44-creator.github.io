@@ -1,0 +1,197 @@
+{
+ "game": "chess-of-ages",
+ "version": "1.8.0",
+ "style": "cozy",
+ "langs": [
+  "he",
+  "en"
+ ],
+ "root": "../..",
+ "record": {
+  "url": "dist/index.html",
+  "fps": 30,
+  "size": [
+   1280,
+   720
+  ],
+  "scale": 1.5,
+  "out": "media/trailer/_frames"
+ },
+ "scenes": [
+  {
+   "hook": "school",
+   "sec": 3.5,
+   "trim": 0.2,
+   "hud": false,
+   "caption": "school",
+   "caption_y": 0.88,
+   "focus_x": 0.45,
+   "zoom": 0
+  },
+  {
+   "hook": "mate",
+   "sec": 3.0,
+   "trim": 0.3,
+   "hud": false,
+   "caption": "mate",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "fade"
+  },
+  {
+   "hook": "fly",
+   "sec": 3.5,
+   "trim": 1.0,
+   "hud": false,
+   "caption": "fly",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "fade"
+  },
+  {
+   "hook": "battle1",
+   "sec": 1.5,
+   "trim": 0.35,
+   "hud": false,
+   "caption": "battle",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "cut"
+  },
+  {
+   "hook": "battle2",
+   "sec": 1.5,
+   "trim": 0.35,
+   "hud": false,
+   "caption": "battle",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "cut"
+  },
+  {
+   "hook": "battle3",
+   "sec": 1.5,
+   "trim": 0.35,
+   "hud": false,
+   "caption": "battle",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "cut"
+  },
+  {
+   "hook": "whirl",
+   "sec": 3.0,
+   "trim": 0.25,
+   "hud": false,
+   "caption": "whirl",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "fade"
+  },
+  {
+   "hook": "deep",
+   "sec": 3.5,
+   "trim": 0.25,
+   "hud": false,
+   "caption": "deep",
+   "caption_y": 0.88,
+   "focus_x": 0.45,
+   "zoom": 0,
+   "transition": "fade"
+  },
+  {
+   "hook": "atomic",
+   "sec": 3.0,
+   "trim": 0.4,
+   "hud": false,
+   "caption": "atomic",
+   "caption_y": 0.88,
+   "focus_x": 0.55,
+   "zoom": 0,
+   "transition": "fade"
+  },
+  {
+   "hook": "king",
+   "sec": 2.5,
+   "trim": 0.3,
+   "hud": false,
+   "caption": "king",
+   "caption_y": 0.88,
+   "focus_x": 0.5,
+   "zoom": 0,
+   "transition": "cut"
+  }
+ ],
+ "captions": {
+  "school": {
+   "he": "אף פעם לא <em>שיחקתם?</em>",
+   "en": "Never <em>played</em> chess?"
+  },
+  "mate": {
+   "he": "הנה <em>המט הראשון</em> שלכם",
+   "en": "Here's your <em>first checkmate</em>"
+  },
+  "fly": {
+   "he": "עכשיו <em>יוצאים לדרך</em>",
+   "en": "Now <em>set off</em>"
+  },
+  "battle": {
+   "he": "בכל אי <em>עידן אחר</em>",
+   "en": "Every island, <em>another age</em>"
+  },
+  "whirl": {
+   "he": "ומה יש <em>שם למטה?</em>",
+   "en": "What's <em>down there?</em>"
+  },
+  "deep": {
+   "he": "עולם <em>מתחת לים</em>",
+   "en": "A world <em>under the sea</em>"
+  },
+  "atomic": {
+   "he": "ושחמט <em>עם חוקים אחרים</em>",
+   "en": "And chess with <em>new rules</em>"
+  },
+  "king": {
+   "he": "מלך במרכז? <em>ניצחתם</em>",
+   "en": "King in the centre <em>wins</em>"
+  },
+  "end": {
+   "he": "הרבה איים. <em>הרבה הרפתקאות</em>",
+   "en": "Many islands. <em>Many adventures</em>"
+  }
+ },
+ "finish": {
+  "hook": "end",
+  "sec": 3.5,
+  "trim": 0.3,
+  "hud": false,
+  "transition": "fade",
+  "zoom": 0.04,
+  "caption": "end",
+  "title": {
+   "he": "שחמט העידנים",
+   "en": "Chess of Ages"
+  },
+  "game_logo": {
+   "he": "media/trailer/logo-he.png",
+   "en": "media/trailer/logo-en.png"
+  },
+  "logo": "EDE Studio",
+  "poster": {
+   "hook": "deep",
+   "t": 0.9
+  },
+  "normalize": true,
+  "out": "media/trailer/out"
+ },
+ "music": "media/trailer/audio/song.wav",
+ "cut": {
+  "out": "media/trailer/cut"
+ }
+}

@@ -17,7 +17,7 @@ export class Score {
     const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     return new O(2, 1, MUSIC_RATE).decodeAudioData(data); // קצב דגימה נמוך: שליש פחות זיכרון
   }
-  async loadSfx() { for (const n of Object.keys(URLS)) if (!BIG.test(n)) try { this.buf[n] = await this.decode(n); } catch { /* נשאר הצליל המסונתז */ } }
+  loadSfx() { for (const n of Object.keys(URLS)) if (!BIG.test(n)) this.decode(n).then((b) => { this.buf[n] = b; }, () => { /* נשאר הצליל המסונתז */ }); }
   /** מנגן צליל. מחזיר false אם הוא עוד לא נטען */
   play(name, { pan = 0, gain = 1, rate = 1, n = 0, dest } = {}) {
     const b = this.buf[n ? `${name}_${1 + Math.floor(Math.random() * n)}` : name]; if (!b || !this.e.ok) return false;

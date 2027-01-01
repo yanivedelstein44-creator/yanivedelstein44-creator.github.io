@@ -16,6 +16,8 @@ if [ -z "${NO_PUSH:-}" ]; then git pull -q --rebase origin main >>"$LOG" 2>&1 ||
 N=$(( $(node -p "try{require('$DEST/version.json').test||0}catch{0}") + 1 ))
 # טביעת האצבע של הקוד: publish-release.sh מפרסם רק קוד שזהה למה שהיה בטסט
 SRC_TREE="$(git rev-parse "HEAD:$SRC")"
+# מעגל הבדיקות: אם הקוד הזה עוד לא עבר אותו, הוא רץ עכשיו. נכשל: הטסט לא יוצא
+bash scripts/need-gate.sh quick || { trap - EXIT; rm -rf "$OUT"; exit 1; }
 # הכול פתוח בטסט (איים, פרימיום, סקינים, יהלומים): src/config/OpenTest.js
 VITE_OPEN_TEST=1 TEST_NUMBER="$N" SRC_TREE="$SRC_TREE" RELEASE_NOTES="$NOTES" VITE_PUBLIC_URL="$BASE/chess-of-ages/" \
   VITE_UPDATE_BASE="$BASE/chess-of-ages-test/" VITE_APK_URL="$BASE/chess-of-ages-test/download/chess-of-ages-test.apk" \
