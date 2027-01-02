@@ -12,6 +12,7 @@ import { stoneTex, cloudTexture, mesh, rand, TAU } from './kit.js';
 import { Sea, SEA_Y } from './Sea.js';
 import { SKY_ORDER, skyNoise, untonemap } from './Water.js';
 import { Ground } from './Ground.js';
+import { Frost, FROST } from './Frost.js';
 import { AMBIENT, LAYER, layer, matte, opaqueSort } from './Surfaces.js';
 
 const V3 = THREE.Vector3;
@@ -100,6 +101,8 @@ export class SceneManager {
     this.animatingCamera = false;
     this.quality = { level: 'high', samples: [], checked: false };
 
+    this.worldT = 0; this.wdt = 0;
+    this.frost = new Frost(this);
     this.buildSky();
     this.buildLights();
     this.buildIsland();
@@ -124,7 +127,7 @@ export class SceneManager {
       uTop: { value: new THREE.Color(0x1d1838) }, uMid: { value: new THREE.Color(0x7a4766) },
       uHorizon: { value: new THREE.Color(0xf4a259) }, uBottom: { value: new THREE.Color(0x3b2418) },
       uSunGlow: { value: new THREE.Color(0xffb36b) }, uSunDir: { value: new V3(-0.5, 0.2, -0.8) },
-      uStars: { value: 0.3 }, uNebula: { value: 0 }, uTime: { value: 0 }, uNoise: { value: skyNoise() },
+      uFrost: { value: FROST }, uStars: { value: 0.3 }, uNebula: { value: 0 }, uTime: { value: 0 }, uNoise: { value: skyNoise() },
     };
     const mat = new THREE.ShaderMaterial({ uniforms: this.skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), mat);
@@ -931,17 +934,19 @@ export class SceneManager {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.clockLast) / 1000));
     this.clockLast = now;
     this.time += dt;
-    this.skyUniforms.uTime.value = this.time;
-    this.ground.update(this.time);
+    // הזמן של העולם (ים, עננים, מזג אוויר, חיילים) עומד כשהאי קפוא; הדמויות והממשק ממשיכים
+    this.wdt = dt * this.frost.flow; this.worldT += this.wdt;
+    this.skyUniforms.uTime.value = this.worldT;
+    this.ground.update(this.worldT);
     for (const s of this.pointPool) {
       if (!s.owner) continue;
       const f = s.flicker;
-      const n = Math.sin(this.time * 11 + s.phase) * 0.5 + Math.sin(this.time * 23.7 + s.phase * 2) * 0.3 + Math.sin(this.time * 5.3) * 0.2;
+      const n = Math.sin(this.worldT * 11 + s.phase) * 0.5 + Math.sin(this.worldT * 23.7 + s.phase * 2) * 0.3 + Math.sin(this.worldT * 5.3) * 0.2;
       s.light.intensity += ((s.base * (1 + n * f)) - s.light.intensity) * Math.min(1, dt * 12);
     }
-    this.sea.update(this.time);
+    this.sea.update(this.worldT);
     this.clouds.forEach((c) => {
-      const a = Math.atan2(c.position.z, c.position.x) + dt * 0.006 * c.userData.speed;
+      const a = Math.atan2(c.position.z, c.position.x) + this.wdt * 0.006 * c.userData.speed;
       const r = Math.hypot(c.position.x, c.position.z);
       c.position.x = Math.cos(a) * r; c.position.z = Math.sin(a) * r;
     });
@@ -960,7 +965,9 @@ export class SceneManager {
     const fb = (this.introFog || this.overviewOn || this.freeLook) ? Math.max(0, this.camera.position.distanceTo(this.controls.target) - this.view.radius * 1.2) : 0;
     if (fb) { this.fog.near += fb; this.fog.far += fb; }
     this.shadowTick();
+    this.frost.before();
     this.renderer.render(this.scene, this.camera);
+    this.frost.after();
     if (fb) { this.fog.near -= fb; this.fog.far -= fb; }
     this.camera.position.sub(sh.offset);
     this.autoQuality(dt);

@@ -12,6 +12,7 @@
  * - מיקרו-אקלים מעל כל חלק: שלג, עלי דובדבן, גחלים, בועות, נצנוצים…
  * כל החלקים מאוחדים לשתי רשתות (מוצק + זוהר) כדי שגם 98 חלקים יעלו מעט קריאות ציור.
  */
+import { DECK_ID } from '../config/HomeIsles.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -879,6 +880,8 @@ export class HubMuseum {
     // בכל כניסה לאי: 5–7 בוטים אחרים מתוך אלה שקנית (במכשירים חלשים — עד 4)
     const max = this.sm.quality?.level === 'low' ? 4 : 5 + Math.floor(Math.random() * 3);
     const ids = [...this.residentIds].sort(() => Math.random() - 0.5).slice(0, max);
+    // מלך הרגע האחרון, אחרי שניצחת אותו: החבר שנשאר (בלי המסכה)
+    if (this.app.progression.thieves.friend) ids.unshift(DECK_ID);
     for (const id of ids) {
       const b = islandDef(id).bot;
       const ups = [];

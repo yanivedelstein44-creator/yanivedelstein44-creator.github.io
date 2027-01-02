@@ -234,46 +234,79 @@ export function buildWearable(id, ctx) {
       };
       break;
     }
-    // ---- פיראטי הזמן (לבוש של אויבים, לא נמכר בחנות) ----
-    case 'hat_tricorn': {
-      const g = new THREE.Group();
-      const felt = std(0x1a1620, 0.8);
-      const gold = std(0xf2c14e, 0.25, 1);
-      g.add(mesh(G.cyl(0.22, 0.24, 0.035, 3), felt, { pos: [0, 0.02, 0], rot: [0, Math.PI / 6, 0], cast: true }));
-      g.add(mesh(G.cone(0.14, 0.16, 12), felt, { pos: [0, 0.1, 0], cast: true }));
-      g.add(mesh(G.torus(0.14, 0.012, 6, 20), gold, { pos: [0, 0.04, 0], rot: [Math.PI / 2, 0, 0] }));
-      // סמל שעון החול של פיראטי הזמן
-      g.add(mesh(G.cone(0.03, 0.05, 6), std(0x9ff6ff, 0.2, 0, { emissive: 0x33e8ff, emissiveIntensity: 1.4 }), { pos: [0, 0.1, 0.14], rot: [Math.PI, 0, 0] }));
-      g.add(mesh(G.cone(0.03, 0.05, 6), std(0x9ff6ff, 0.2, 0, { emissive: 0x33e8ff, emissiveIntensity: 1.4 }), { pos: [0, 0.05, 0.14] }));
-      g.position.y = 0.06;
+    // ---- גנבי הזמן (לבוש של אויבים, לא נמכר בחנות) ----
+    case 'hood_time': {
+      // ברדס כחול-לילה, ומתחתיו משקף עגול שהוא לוח שעון
+      const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: 0x1c3554, roughness: 0.85, side: THREE.DoubleSide }), brass = std(0xe0aa4a, 0.3, 0.9);
+      g.add(mesh(new THREE.SphereGeometry(0.205, 20, 14, Math.PI * 0.86, Math.PI * 1.28, 0, Math.PI * 0.72), cloth, { pos: [0, -0.05, -0.012], scale: [0.98, 1.12, 1.05], cast: true }));
+      g.add(mesh(G.cone(0.085, 0.24, 10), cloth, { pos: [0, 0.12, -0.14], rot: [-1.05, 0, 0], cast: true }));
+      const lens = new THREE.Group(); lens.position.set(0.055, -0.045, 0.158); lens.rotation.y = 0.16;
+      lens.add(mesh(G.cyl(0.05, 0.05, 0.016, 18), std(0xfff4d8, 0.4, 0, { emissive: 0xffd98a, emissiveIntensity: 0.55 }), { rot: [Math.PI / 2, 0, 0] }), mesh(G.torus(0.052, 0.01, 6, 20), brass, { pos: [0, 0, 0.008] }), mesh(G.box(0.007, 0.036, 0.006), std(0x14263e, 0.6), { pos: [0, 0.014, 0.012] }), mesh(G.box(0.007, 0.026, 0.006), std(0x14263e, 0.6), { pos: [0.01, -0.004, 0.012], rot: [0, 0, -1.4] }));
+      g.add(lens, mesh(G.torus(0.158, 0.008, 5, 22), std(0x3a2a1c, 0.8), { pos: [0, -0.045, 0], rot: [Math.PI / 2, 0, 0] }));
       out.head = g; break;
     }
-    case 'coat_pirate': {
-      const coat = new THREE.MeshStandardMaterial({ color: 0x5a1a2a, roughness: 0.8, side: THREE.DoubleSide });
-      const t = new THREE.Group();
-      t.add(mesh(garment(1.029), std(0x5a1a2a, 0.8), { cast: true }));
-      for (let i = 0; i < 3; i++) t.add(mesh(G.sph(0.018, 6, 4), std(0xf2c14e, 0.25, 1), { pos: [0.05, 0.12 + i * 0.1, 0.17] }));
-      t.add(mesh(G.box(0.36, 0.05, 0.36), std(0x2a1a14, 0.7), { pos: [0, 0.02, 0] }));
+    case 'coat_time': {
+      const t = new THREE.Group(), coat = new THREE.MeshStandardMaterial({ color: 0x1d3a5e, roughness: 0.85, side: THREE.DoubleSide }), brass = std(0xe0aa4a, 0.3, 0.9), sand = std(0xffc852, 0.5, 0, { emissive: 0xc07a10, emissiveIntensity: 0.6 });
+      t.add(mesh(garment(1.029), std(0x1d3a5e, 0.85), { cast: true }), mesh(G.box(0.36, 0.05, 0.36), std(0x3a2a1c, 0.7), { pos: [0, 0.02, 0] }));
+      // שלושה בקבוקוני חול באלכסון, ושעון כיס על האבזם
+      for (let i = 0; i < 3; i++) t.add(mesh(G.cyl(0.02, 0.02, 0.07, 8), sand, { pos: [-0.08 + i * 0.08, 0.34 - i * 0.09, 0.185], rot: [0, 0, 0.6] }));
+      t.add(mesh(G.cyl(0.045, 0.045, 0.02, 16), brass, { pos: [0, 0.02, 0.19], rot: [Math.PI / 2, 0, 0] }), mesh(G.cyl(0.034, 0.034, 0.024, 16), std(0xfff4d8, 0.5), { pos: [0, 0.02, 0.19], rot: [Math.PI / 2, 0, 0] }));
       out.torso = t;
-      out.hips = mesh(new THREE.CylinderGeometry(0.19, 0.34, 0.5, 14, 1, true), coat, { pos: [0, -0.2, 0], cast: true });
+      const hem = new THREE.Group(); hem.add(mesh(new THREE.CylinderGeometry(0.19, 0.33, 0.48, 14, 1, true), coat, { pos: [0, -0.19, 0], cast: true }), mesh(G.torus(0.325, 0.014, 5, 22), brass, { pos: [0, -0.42, 0], rot: [Math.PI / 2, 0, 0] })); out.hips = hem;
       break;
     }
-    case 'cutlass': {
-      const g = new THREE.Group();
-      const bg = new THREE.BoxGeometry(0.05, 0.62, 0.012); const pp = bg.attributes.position;
-      for (let i = 0; i < pp.count; i++) { const y = pp.getY(i); pp.setX(i, pp.getX(i) + Math.pow(Math.max(0, y + 0.31), 2) * 0.12); }
-      bg.computeVertexNormals();
-      g.add(mesh(bg, std(0xd8e0ea, 0.15, 1, { emissive: 0x33e8ff, emissiveIntensity: 0.35 }), { pos: [0, 0.42, 0], cast: true }));
-      g.add(mesh(G.torus(0.05, 0.012, 6, 12, Math.PI), std(0xf2c14e, 0.25, 1), { pos: [0, 0.08, 0.0], rot: [0, Math.PI / 2, 0] }));
-      g.add(mesh(G.cyl(0.018, 0.018, 0.14, 8), std(0x2a1a14, 0.7), { pos: [0, 0.03, 0] }));
+    case 'blade_hand': {
+      // מחוג של שעון ענק
+      const g = new THREE.Group(), steel = std(0xdfe7ee, 0.3, 0.7), brass = std(0xe0aa4a, 0.3, 0.9);
+      const s = new THREE.Shape(); s.moveTo(-0.022, 0); s.lineTo(0.022, 0); s.lineTo(0.03, 0.42); s.quadraticCurveTo(0.1, 0.5, 0.0, 0.78); s.quadraticCurveTo(-0.1, 0.5, -0.03, 0.42); s.closePath();
+      const hole = new THREE.Path(); hole.absarc(0, 0.5, 0.022, 0, Math.PI * 2); s.holes.push(hole);
+      g.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1 }), steel, { pos: [0, 0.1, -0.007], cast: true }), mesh(G.cyl(0.055, 0.055, 0.03, 16), brass, { pos: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0] }), mesh(G.cyl(0.018, 0.018, 0.16, 8), std(0x3a2a1c, 0.7), { pos: [0, 0.02, 0] }));
       out.hand = g; break;
+    }
+    case 'crown_hands':
+    case 'mask_clock': {
+      // המסכה של מלך הרגע האחרון: לוח שעון סדוק, והמחוגים דקה לפני חצות
+      const g = new THREE.Group(), brass = std(0xe8b44c, 0.28, 0.9), ink = std(0x14263e, 0.7), face = std(0xf6edd6, 0.6);
+      const m = new THREE.Group(); m.position.set(0, -0.055, 0.168); m.name = 'mask';
+      m.add(mesh(G.cyl(0.158, 0.158, 0.022, 32), face, { rot: [Math.PI / 2, 0, 0], cast: true }), mesh(G.torus(0.158, 0.02, 8, 32), brass, {}));
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; m.add(mesh(G.box(0.012, i % 3 ? 0.016 : 0.032, 0.006), ink, { pos: [Math.sin(a) * 0.126, Math.cos(a) * 0.126, 0.013], rot: [0, 0, -a] })); }
+      m.add(mesh(G.box(0.014, 0.085, 0.008), ink, { pos: [-0.004, 0.04, 0.017], rot: [0, 0, 0.1] }), mesh(G.box(0.011, 0.11, 0.008), ink, { pos: [-0.012, 0.052, 0.02], rot: [0, 0, 0.24] }), mesh(G.sph(0.014, 8, 6), brass, { pos: [0, 0, 0.02] }));
+      for (const s of [-1, 1]) m.add(mesh(G.sph(0.024, 12, 8), std(0x0e1a2c, 0.3), { pos: [s * 0.056, 0.022, 0.006], scale: [1.15, 1, 0.5] }), mesh(G.sph(0.009, 8, 6), std(0x9ff3ff, 0.3, 0, { emissive: 0x5fe0ff, emissiveIntensity: 1.6 }), { pos: [s * 0.056, 0.022, 0.018] }));
+      for (const [x, y, l, r] of [[0.07, 0.1, 0.07, -0.5], [0.055, 0.058, 0.05, 0.35], [0.085, 0.035, 0.045, -0.9], [0.1, 0.075, 0.03, 0.9]]) m.add(mesh(G.box(0.005, l, 0.004), std(0x6a5436, 0.9), { pos: [x, y, 0.0135], rot: [0, 0, r] }));
+      if (id === 'mask_clock') g.add(m);
+      // כתר של מחוגים
+      g.add(mesh(G.torus(0.15, 0.02, 8, 26), brass, { pos: [0, 0.055, -0.01], rot: [Math.PI / 2 - 0.12, 0, 0] }));
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + Math.PI / 2, h = i === 0 ? 0.2 : 0.11; g.add(mesh(G.cone(0.02, h, 4), brass, { pos: [Math.cos(a) * 0.15, 0.06 + h / 2, Math.sin(a) * 0.15 - 0.01] })); }
+      out.head = g; break;
+    }
+    case 'cape_frozen': {
+      // גלימה שנעצרה באוויר באמצע נפנוף
+      const t = new THREE.Group(), c1 = std(0x24406a, 0.8), brass = std(0xe8b44c, 0.3, 0.9), cape = new THREE.MeshStandardMaterial({ color: 0x2f8f9a, roughness: 0.8, side: THREE.DoubleSide });
+      t.add(mesh(garment(1.03), c1, { cast: true }), mesh(G.box(0.36, 0.05, 0.36), brass, { pos: [0, 0.02, 0] }));
+      for (const s of [-1, 1]) t.add(mesh(G.sph(0.075, 12, 8), brass, { pos: [s * 0.19, 0.44, 0], scale: [1.1, 0.7, 1.1] }));
+      t.add(mesh(G.cyl(0.05, 0.05, 0.02, 16), brass, { pos: [0, 0.3, 0.175], rot: [Math.PI / 2, 0, 0] }), mesh(G.cyl(0.037, 0.037, 0.024, 16), std(0xfff4d8, 0.5), { pos: [0, 0.3, 0.176], rot: [Math.PI / 2, 0, 0] }));
+      const g = new THREE.PlaneGeometry(1, 1, 12, 10), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = 0.5 - p.getY(i); p.setXYZ(i, u * (0.36 + v * 0.95) + v * v * 0.42, 0.46 - v * 0.62 + Math.sin(u * 5 + 0.8) * v * 0.16, -0.15 - v * 0.62 - Math.sin(u * 7.5 + v * 3) * 0.085 * v); }
+      g.computeVertexNormals();
+      t.add(mesh(g, cape, { cast: true })); out.torso = t;
+      out.hips = mesh(new THREE.CylinderGeometry(0.19, 0.31, 0.46, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x24406a, roughness: 0.8, side: THREE.DoubleSide }), { pos: [0, -0.18, 0], cast: true });
+      break;
+    }
+    case 'staff_hourglass': {
+      const g = new THREE.Group(), brass = std(0xf0bc50, 0.25, 0.9), wood = std(0x4a2f1e, 0.7), sand = std(0xffc852, 0.5, 0, { emissive: 0xe09a20, emissiveIntensity: 0.9 });
+      g.add(mesh(G.cyl(0.02, 0.026, 1.15, 10), wood, { pos: [0, 0.2, 0], cast: true }), mesh(G.cyl(0.03, 0.03, 0.05, 10), brass, { pos: [0, 0.74, 0] }));
+      for (const y of [0.79, 1.07]) g.add(mesh(G.cyl(0.095, 0.095, 0.022, 18), brass, { pos: [0, y, 0], cast: true }));
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; g.add(mesh(G.cyl(0.009, 0.009, 0.28, 6), brass, { pos: [Math.cos(a) * 0.082, 0.93, Math.sin(a) * 0.082] })); }
+      const prof = [[0.066, -0.125], [0.07, -0.07], [0.012, 0], [0.07, 0.07], [0.066, 0.125]].map(([x, y]) => new THREE.Vector2(x, y));
+      g.add(mesh(new THREE.LatheGeometry(prof, 16), new THREE.MeshStandardMaterial({ color: 0xcdf3ff, transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }), { pos: [0, 0.93, 0] }), mesh(G.cone(0.056, 0.085, 14), sand, { pos: [0, 0.848, 0] }), mesh(G.cone(0.045, 0.05, 14), sand, { pos: [0, 0.965, 0], rot: [Math.PI, 0, 0] }), mesh(G.sph(0.03, 10, 8), brass, { pos: [0, 1.11, 0] }));
+      out.hand = g; out.sparkleAt = g.children[g.children.length - 1]; break;
     }
     default:
   }
   return out;
 }
 
-const SLEEVE = { tunic_starter: 0x9c835c, cape_royal_velvet: 0x6a0e1a, armor_paladin: 0x8b929e, armor_shogun: 0x3a1c1e, robe_celestial: 0x1a1550, coat_pirate: 0x5a1a2a };
+const SLEEVE = { tunic_starter: 0x9c835c, cape_royal_velvet: 0x6a0e1a, armor_paladin: 0x8b929e, armor_shogun: 0x3a1c1e, robe_celestial: 0x1a1550, coat_time: 0x1d3a5e, cape_frozen: 0x24406a };
 /** כתף אחת, מותן אחת: כל הבגדים יושבים על אותה צללית */
 const garments = new Map();
 function garment(k) { if (!garments.has(k)) garments.set(k, garmentTorso(k)); return garments.get(k); }

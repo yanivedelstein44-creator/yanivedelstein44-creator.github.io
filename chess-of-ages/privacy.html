@@ -50,7 +50,7 @@
         <ul class="summary">
           <li>No account, no cookies, no analytics and no tracking pixels. The website and the app from our website have no ads.</li>
           <li>Your islands, museum, gems, outfits, pets, board skins and settings are stored only on your device. We can't see them.</li>
-          <li>Games against the bots, the Time Pirates or a friend on the same device are played entirely on your device. Nothing about them is sent anywhere.</li>
+          <li>Games against the bots, the Time Thieves or a friend on the same device are played entirely on your device. Nothing about them is sent anywhere.</li>
           <li>Online play is optional: with a friend you invite with a private code, or in the Arena of Ages against players who are waiting for an opponent. Only what the game needs (a random anonymous ID, a display name you pick from a list of preset names, your avatar's look and your moves) goes through Google Firebase. There's no free-text chat, only fixed reactions, and in the Arena you can block a player.</li>
           <li>The Google Play version has one optional ad: at the dolphin by the Central Island you can choose to watch a short ad for gems. The game asks you every time. The ad comes from Google AdMob, which receives technical data such as your device's advertising ID (section 4).</li>
           <li>Where a law requires app stores to confirm users' ages (today some US states, such as Texas), the Google Play version asks Google Play for your age range and whether a parent approved. The answer stays on your device (section 8).</li>
@@ -73,7 +73,7 @@
             <caption>Local storage used by the game</caption>
             <thead><tr><th scope="col">Name</th><th scope="col">What it contains</th><th scope="col">Why</th><th scope="col">How long</th></tr></thead>
             <tbody>
-              <tr><td><code>chess_ages_progress</code></td><td>Conquered islands, stars, Time Pirate timers, museum pieces, the island you're on, wins, losses and draws, rating, display name and symbol, settings (sound, language, graphics, motion, and in the Google Play version your ad choice: general or personalized ads), a saved unfinished game, achievements, the codes of online rooms you're in or created (so you can return to a room and so your old rooms can be closed), whether you've seen the Arena notice, and the players you blocked in the Arena (only their random anonymous IDs)</td><td>To keep your progress between visits</td><td>Until you delete it</td></tr>
+              <tr><td><code>chess_ages_progress</code></td><td>Conquered islands, stars, frozen islands and time shards, your recent openings, museum pieces, the island you're on, wins, losses and draws, rating, display name and symbol, settings (sound, language, graphics, motion, and in the Google Play version your ad choice: general or personalized ads), a saved unfinished game, achievements, the codes of online rooms you're in or created (so you can return to a room and so your old rooms can be closed), whether you've seen the Arena notice, and the players you blocked in the Arena (only their random anonymous IDs)</td><td>To keep your progress between visits</td><td>Until you delete it</td></tr>
               <tr><td><code>chess_ages_economy</code></td><td>Gem balance, owned outfits, pets (including Sky Nest pets) and their growth, pet colors, resident bots, board skins, what you have equipped, 24-hour trials, item shards, Premium and double-gems status, a record of purchases (test purchases, or Google Play purchase confirmations with no payment details), daily-gift timers, and in the Google Play version the ad counters (ads watched today and the time of the last one, so the limits work)</td><td>To run the in-game shop and rewards</td><td>Until you delete it</td></tr>
               <tr><td><code>chess_ages_last_login</code></td><td>The date you last claimed the daily reward</td><td>To count your login streak</td><td>Until you delete it</td></tr>
               <tr><td>App cache (<code>chess-ages-…</code>)</td><td>Copies of the game's own files. No personal data.</td><td>So the game opens offline and updates itself</td><td>Replaced by every update</td></tr>
@@ -139,7 +139,7 @@
         <p>Islands 1–99 are free. The only ad is the optional one at the dolphin in the Google Play version (section 4). These optional items cost real money:</p>
         <ul>
           <li><b>Premium Islands</b>: a one-time purchase that unlocks islands 100–129 and the Golden Clockwork Dragon.</li>
-          <li><b>Double gems for a week</b>: for 7 days, every win against a bot or the Time Pirates gives twice the gems. Each purchase adds another 7 days.</li>
+          <li><b>Double gems for a week</b>: for 7 days, every win against a bot or the Time Thieves gives twice the gems. Each purchase adds another 7 days.</li>
           <li><b>Board skins</b>: cosmetic looks for the board and pieces, each a one-time purchase. Other skins are free and earned by conquering islands.</li>
           <li><b>Legendary Sky Nest pets</b> (Thunder Dragon, Crystal Griffin, Sky Whale): cosmetic flying pets, each a one-time purchase. The other Sky Nest pets are earned by playing.</li>
         </ul>
@@ -200,7 +200,7 @@
         <ul class="summary">
           <li>בלי חשבון, בלי עוגיות, בלי כלי ניתוח ובלי פיקסלי מעקב. באתר ובאפליקציה שמורידים מהאתר אין פרסומות.</li>
           <li>האיים, המוזיאון, היהלומים, הבגדים, החיות, סקיני הלוח וההגדרות נשמרים רק במכשיר שלך. אנחנו לא רואים אותם.</li>
-          <li>משחקים נגד הבוטים, נגד פיראטי הזמן או נגד חבר על אותו מכשיר מתנהלים כולם במכשיר. שום דבר מהם לא נשלח.</li>
+          <li>משחקים נגד הבוטים, נגד גנבי הזמן או נגד חבר על אותו מכשיר מתנהלים כולם במכשיר. שום דבר מהם לא נשלח.</li>
           <li>משחק אונליין הוא אופציונלי: עם חבר שהזמנת בקוד פרטי, או בזירת העידנים מול שחקנים שמחכים ליריב. רק מה שהמשחק צריך (מזהה אנונימי אקראי, שם תצוגה שבוחרים מתוך רשימת שמות מוכנים, המראה של האווטאר והמהלכים) עובר דרך Google Firebase. אין צ׳אט חופשי, רק תגובות קבועות, ובזירה אפשר לחסום שחקן.</li>
           <li>בגרסת Google Play יש פרסומת אחת, לבחירתך: אצל הדולפין שליד האי המרכזי אפשר לצפות בפרסומת קצרה ולקבל יהלומים. המשחק שואל אותך בכל פעם. את הפרסומת מציגה Google AdMob, שמקבלת מידע טכני כמו מזהה הפרסום של המכשיר (סעיף 4).</li>
           <li>במקומות שבהם החוק מחייב חנויות אפליקציות לאשר את גיל המשתמשים (היום כמה מדינות בארה"ב, כמו טקסס), גרסת Google Play שואלת את Google Play מה טווח הגיל שלך והאם הורה אישר. התשובה נשארת במכשיר (סעיף 8).</li>
@@ -223,7 +223,7 @@
             <caption>האחסון המקומי שהמשחק משתמש בו</caption>
             <thead><tr><th scope="col">שם</th><th scope="col">מה יש בו</th><th scope="col">למה</th><th scope="col">לכמה זמן</th></tr></thead>
             <tbody>
-              <tr><td><code>chess_ages_progress</code></td><td>איים שנכבשו, כוכבים, טיימרים של פיראטי הזמן, חלקי המוזיאון, האי שאתה נמצא בו, ניצחונות, הפסדים ותיקו, דירוג, שם תצוגה וסמל, הגדרות (צליל, שפה, גרפיקה, תנועה, ובגרסת Google Play גם הבחירה שלך בפרסומות: כלליות או מותאמות אישית), משחק שמור שלא הסתיים, הישגים, קודי חדרי אונליין שאתה נמצא בהם או פתחת (כדי לחזור לחדר וכדי לסגור חדרים ישנים), האם ראית את הודעת הזירה, והשחקנים שחסמת בזירה (רק המזהים האנונימיים האקראיים שלהם)</td><td>כדי לשמור את ההתקדמות בין ביקורים</td><td>עד שתמחק</td></tr>
+              <tr><td><code>chess_ages_progress</code></td><td>איים שנכבשו, כוכבים, איים קפואים ושברי זמן, הפתיחות האחרונות שלך, חלקי המוזיאון, האי שאתה נמצא בו, ניצחונות, הפסדים ותיקו, דירוג, שם תצוגה וסמל, הגדרות (צליל, שפה, גרפיקה, תנועה, ובגרסת Google Play גם הבחירה שלך בפרסומות: כלליות או מותאמות אישית), משחק שמור שלא הסתיים, הישגים, קודי חדרי אונליין שאתה נמצא בהם או פתחת (כדי לחזור לחדר וכדי לסגור חדרים ישנים), האם ראית את הודעת הזירה, והשחקנים שחסמת בזירה (רק המזהים האנונימיים האקראיים שלהם)</td><td>כדי לשמור את ההתקדמות בין ביקורים</td><td>עד שתמחק</td></tr>
               <tr><td><code>chess_ages_economy</code></td><td>יתרת יהלומים, בגדים, חיות (כולל חיות קן השמיים) וההתפתחות שלהן, צבעי חיות, בוטים תושבים, סקינים ללוח, מה שאתה לובש, ניסיונות של 24 שעות, שברי פריטים, מצב פרימיום ויהלומים כפולים, רישום רכישות (רכישות בדיקה, או אישורי רכישה של Google Play בלי פרטי תשלום), טיימרים של המתנה היומית, ובגרסת Google Play מוני הפרסומות (כמה פרסומות ראית היום ומתי הייתה האחרונה, כדי שהמגבלות יעבדו)</td><td>כדי להפעיל את החנות ואת הפרסים במשחק</td><td>עד שתמחק</td></tr>
               <tr><td><code>chess_ages_last_login</code></td><td>התאריך האחרון שבו קיבלת את המתנה היומית</td><td>כדי לספור רצף כניסות</td><td>עד שתמחק</td></tr>
               <tr><td>מטמון האפליקציה (<code>chess-ages-…</code>)</td><td>עותקים של קבצי המשחק עצמו. אין בו מידע אישי.</td><td>כדי שהמשחק ייפתח גם בלי אינטרנט ויתעדכן לבד</td><td>מתחלף בכל עדכון</td></tr>
@@ -289,7 +289,7 @@
         <p>איים 1–99 חינמיים. הפרסומת היחידה היא זו שאצל הדולפין בגרסת Google Play, ורק אם בוחרים בה (סעיף 4). הפריטים האלה הם אופציונליים ועולים כסף אמיתי:</p>
         <ul>
           <li><b>איי הפרימיום</b>: רכישה חד-פעמית שפותחת את איים 100–129 ואת דרקון השעונים הזהוב.</li>
-          <li><b>יהלומים כפולים לשבוע</b>: במשך 7 ימים כל ניצחון על בוט או על פיראטי הזמן נותן פי 2 יהלומים. כל רכישה מוסיפה עוד 7 ימים.</li>
+          <li><b>יהלומים כפולים לשבוע</b>: במשך 7 ימים כל ניצחון על בוט או על גנבי הזמן נותן פי 2 יהלומים. כל רכישה מוסיפה עוד 7 ימים.</li>
           <li><b>סקינים ללוח</b>: מראה קוסמטי ללוח ולכלים, כל אחד ברכישה חד-פעמית. סקינים אחרים חינמיים ומרוויחים אותם בכיבוש איים.</li>
           <li><b>חיות קן השמיים האגדיות</b> (דרקון הברקים, גריפון הקריסטל, לווייתן השמיים): חיות מעופפות קוסמטיות, כל אחת ברכישה חד-פעמית. שאר חיות קן השמיים מרוויחים במשחק.</li>
         </ul>

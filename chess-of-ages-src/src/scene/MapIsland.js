@@ -238,7 +238,9 @@ const LEAF = { pine: 0x3c6a3e, leaf: 0x557f38, palm: 0x6f8f3c };
 /** list = [{ shape, land, matrix(4x4 של האי), climate, ground }] → ארבע רשתות InstancedMesh לכל המפה */
 export function plantIslands(list) {
   const items = { pine: [], leaf: [], palm: [], rock: [] }, v = new THREE.Vector3(), c = new THREE.Color(), grd = new THREE.Color();
-  for (const { shape, land, matrix, climate, ground, clear, size = 1 } of list) {
+  const ranges = {}; for (const k in items) ranges[k] = {};
+  for (const { id, shape, land, matrix, climate, ground, clear, size = 1 } of list) {
+    for (const k in items) ranges[k][id] = [items[k].length, 0];
     const { kind, seed, coast, small, hub } = shape, want = Math.round((small ? 7 : hub ? 40 : 22) * kind.trees), stones = small ? 2 : 5; let trees = 0, rocks = 0;
     const cold = COLD.has(climate); rk.setHex(kind.rock); grd.setHex(ground);
     for (let k = 0; k < 260 && (trees < want || rocks < stones); k++) {
@@ -251,12 +253,14 @@ export function plantIslands(list) {
       c.setHex(LEAF[kind.tree]).lerp(grd, cold ? 0.5 : 0.22).offsetHSL((s - 1) * 0.03, 0, (hash(k, 6, seed) - 0.5) * 0.07);
       items[kind.tree].push([v.x, v.y - 0.015, v.z, s * (small ? 0.14 : hub ? 0.29 : 0.2) * size, yaw, c.getHex()]); trees++;
     }
+    for (const k in items) ranges[k][id][1] = items[k].length - ranges[k][id][0];
   }
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), out = [];
   for (const [k, l] of Object.entries(items)) {
     if (!l.length) continue;
     const im = new THREE.InstancedMesh(PLANTS[k](), mat, l.length);
     l.forEach(([x, y, z, s, a, hex], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s))); im.setColorAt(i, c.setHex(hex)); });
+    im.userData.ranges = ranges[k]; // אי → מאיזה מופע וכמה (לצביעה של אי קפוא)
     out.push(im);
   }
   return out;

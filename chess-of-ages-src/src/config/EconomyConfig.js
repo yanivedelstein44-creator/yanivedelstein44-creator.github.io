@@ -43,7 +43,7 @@ export const PET_GROWTH = {
 /** 30 איי הפרימיום (100–129) + דרקון השעונים הזהוב — רכישה חד-פעמית */
 export const FULL_GAME = { id: 'premium_islands', price: null };
 export const EXPANSION = { firstIsland: 100, pet: 'clockwork_dragon' };
-/** בוסט x2 יהלומים (ניצחונות על בוטים ופיראטים) לשבוע — מוצר מתכלה, אפשר לקנות שוב */
+/** בוסט x2 יהלומים (ניצחונות על בוטים וגנבי הזמן) לשבוע — מוצר מתכלה, אפשר לקנות שוב */
 export const GEM_BOOST = { id: 'gem_boost_week', price: null, days: 7, mult: 2, consumable: true };
 /**
  * סקינים ללוח ולכלים ('' = הלוח של האי/העידן).
@@ -103,6 +103,8 @@ export const WEARABLES = {
     { id: 'scepter_diamond', name: 'שרביט יהלום מלכותי', price: 300, rarity: 'rare' },
     { id: 'sword_excalibur', name: 'חרב אקסקליבר זוהרת', price: 550, rarity: 'epic', island: 3 },
     { id: 'trident_atlantis', name: 'קלשון אטלנטיס חשמלי', price: 750, rarity: 'legendary', island: 9 },
+    // פרס בלבד: מקבלים אותו ממלך הרגע האחרון. לא נמכר, לא בתיבות, ובוטים לא לובשים אותו
+    { id: 'staff_hourglass', name: 'מטה שעון החול', price: 0, rarity: 'legendary', prize: true },
   ],
   aura: [
     { id: 'aura_none', name: 'ללא הילה', price: 0, rarity: 'common' },

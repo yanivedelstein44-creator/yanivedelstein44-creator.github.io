@@ -10,9 +10,10 @@ import gsap from 'gsap';
 import { cloudTexture } from './kit.js';
 import { isleCoast, isleTurn, isleStretch, isleShape, islandGeometry, stoneOf, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
 import { BossHolo } from './BossHolo.js';
+import { ThiefMap, fade } from './ThiefMap.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
-import { HOME_ISLES, HOME_ISLE, SCHOOL_ID } from '../config/HomeIsles.js';
+import { HOME_ISLES, HOME_ISLE, SCHOOL_ID, DECK_ID } from '../config/HomeIsles.js';
 import { capGeometry } from './School.js';
 import { whirlMesh, bubbleMaterial, bubbleColor } from './DeepMap.js';
 import { getEra } from '../config/Eras.js';
@@ -205,7 +206,7 @@ export class WorldMap {
       m4.compose(pos, q, s.set(sc * sx, sc * (id === HUB_ID ? 0.8 : 1), sc * sz));
       const shape = isleShape(id), g = islandGeometry(shape);
       stoneOf(g.base, shape); stoneOf(g.top, shape);
-      plants.push({ shape, land: g.land, matrix: m4.clone(), climate: islandDef(id)?.era?.climate, ground: islandColors(id)[1], clear: this.clearSpot(id) });
+      plants.push({ id, shape, land: g.land, matrix: m4.clone(), climate: islandDef(id)?.era?.climate, ground: islandColors(id)[1], clear: this.clearSpot(id) });
       this.islandRange[id] = {};
       for (const k of ['base', 'top']) {
         const geo = g[k].applyMatrix4(m4);
@@ -217,7 +218,7 @@ export class WorldMap {
     }
     this.baseMesh = new THREE.Mesh(mergeGeometries(geos.base), landMaterial(true));
     this.topMesh = new THREE.Mesh(mergeGeometries(geos.top), landMaterial());
-    this.scene.add(...plantIslands(plants));
+    const green = plantIslands(plants); this.scene.add(...green); this.fadeParts = green.map((m) => ({ attr: m.instanceColor, ranges: m.userData.ranges }));
     // מאיזה אי כל משולש (לבחירה בנגיעה)
     for (const k of ['base', 'top']) {
       const mesh = k === 'base' ? this.baseMesh : this.topMesh, idx = mesh.geometry.index, triId = new Int16Array(idx.count / 3);
@@ -242,7 +243,10 @@ export class WorldMap {
     this.buildWorldSigns();
     this.buildClouds();
     this.buildTraveler();
+    this.thief = new ThiefMap(this, this.fadeParts);
   }
+  /** קרקע וחול דהויים: הזמן באי עצר */
+  freezeLand(id) { const [sand, grass] = islandColors(id); this.paintIsland(id, fade(new THREE.Color(sand)), fade(new THREE.Color(grass))); }
 
   /** מקומות שנשארים פנויים מצמחייה: המונומנט, המטייל, הדגלים והטירה */
   clearSpot(id) {
@@ -298,7 +302,7 @@ export class WorldMap {
   buildProps() {
     const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...extra });
     // המונומנט של כל אי (בקטן, בחלק האחורי) — כל אי במפה נראה אחרת; הכול מאוחד ל-2 רשתות
-    const solids = [], glows = [];
+    const solids = [], glows = [], at = [{}, {}], off = [0, 0];
     const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new V3(), ss = new V3();
     for (let id = 2; id <= ISLAND_COUNT; id++) {
       const type = islandDef(id).era.monument;
@@ -308,13 +312,11 @@ export class WorldMap {
       const prem = isPremium(id);
       const sc = (prem ? 0.24 : 0.34) * (isBoss(id) ? 1.2 : 1);
       mm.compose(vv.set(p.x, prem ? 0.16 : 0.22, p.z - (prem ? 0.28 : 0.42)), qq.identity(), ss.set(sc, sc, sc));
-      if (solid) solids.push(solid.clone().applyMatrix4(mm));
-      if (glow) glows.push(glow.clone().applyMatrix4(mm));
+      [[solid, solids], [glow, glows]].forEach(([g, l], i) => { if (!g) return; const n = g.attributes.position.count; at[i][id] = [off[i], n]; off[i] += n; l.push(g.clone().applyMatrix4(mm)); });
     }
     // בית הספר: הבניין והלוח הגדול. אותם שני ציורים של המונומנטים
     { const { solid, glow } = monumentGeometry('schoolMap'), p = this.positions[SCHOOL_ID], sc = 0.34; mm.compose(vv.set(p.x, 0.3, p.z - 0.05), qq.identity(), ss.set(sc, sc, sc)); solids.push(solid.clone().applyMatrix4(mm)); glows.push(glow.clone().applyMatrix4(mm)); }
-    if (solids.length) this.scene.add(new THREE.Mesh(mergeGeometries(solids, false), MONUMENT_SOLID));
-    if (glows.length) this.scene.add(new THREE.Mesh(mergeGeometries(glows, false), MONUMENT_GLOW));
+    [[solids, MONUMENT_SOLID], [glows, MONUMENT_GLOW]].forEach(([l, mat], i) => { const m = new THREE.Mesh(mergeGeometries(l, false), mat); this.scene.add(m); this.fadeParts.push({ attr: m.geometry.attributes.color, ranges: at[i] }); });
     // האי המרכזי: טירה מפוסלת — 4 מגדלים מסובבים (Lathe) עם שיני חומה וגגות זהב, חומות עם שיניים,
     // מבצר עם שער מקושת וחלונות זוהרים, שולחן שחמט ודגל מתנופף. החלקים הסטטיים ממוזגים לשתי רשתות (גוף / זוהר)
     const hub = new THREE.Group();
@@ -548,10 +550,6 @@ export class WorldMap {
     this.flags = new THREE.InstancedMesh(flagGeo(), wave(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x8c8880, emissiveIntensity: 0.55, side: THREE.DoubleSide, roughness: 0.6 })), ISLAND_COUNT);
     this.flags.count = 0;
     this.scene.add(this.flags);
-    // דגל פיראטי הזמן: שחור עם שוליים אדומים
-    this.pirateFlags = new THREE.InstancedMesh(flagGeo(), wave(new THREE.MeshStandardMaterial({ color: 0x15121c, vertexColors: true, emissive: 0x5a0a14, emissiveIntensity: 0.6, side: THREE.DoubleSide, roughness: 0.5 })), ISLAND_COUNT);
-    this.pirateFlags.count = 0;
-    this.scene.add(this.pirateFlags);
     // ערפל מעל איים שעוד לא נפתחו
 this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.fogPuffs.count = 0;
@@ -788,12 +786,12 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     if (r.aura) r.aura.rotation.z += dt * 0.8;
   }
 
-  /** מצב: צבעי איים, דגלי כיבוש, פיראטים, ערפל על איים נעולים, שביל זהב */
+  /** מצב: צבעי איים, דגלי כיבוש, איים קפואים, ערפל על איים נעולים, שביל זהב */
   refresh() {
     const pr = this.app.progression;
     const c = new THREE.Color(), c2 = new THREE.Color(), dim = new THREE.Color(0x2a3442);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), v = new V3();
-    let f = 0, pf = 0, fog = 0;
+    let f = 0, fog = 0;
     const goldFog = new THREE.Color(0xffd36a), whiteFog = new THREE.Color(0xffffff);
     const front = pr.frontier() || ISLAND_COUNT + 1;
     this.fogIdx = {};
@@ -801,6 +799,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
       const [sand, grass] = islandColors(id);
       const locked = pr.needsFullGame(id) || (pr.isUnlocked ? !pr.isUnlocked(id) : false);
       this.paintIsland(id, c.setHex(sand).lerp(dim, locked ? 0.45 : 0), c2.setHex(grass).lerp(dim, locked ? 0.5 : 0), locked);
+      if (!this.filmMode && pr.thiefAt(id)) this.freezeLand(id);
       const p = this.positions[id];
       // תווית ירוקה עם וי לאי שניצחת (מתחלפת רק כשהמצב משתנה)
       const won = id !== HUB_ID && pr.isConquered(id), sp = this.labels?.[id - 1];
@@ -809,11 +808,8 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
         const old = sp.material.map; sp.material.map = this.islandLabelTex(id, won); sp.material.needsUpdate = true; old?.dispose();
         if (!isPremium(id) && id !== HUB_ID) sp.scale.x = won || isBoss(id) ? 2.1 : 1.6;
       }
-      // אי שניצחת: דגל לבן תמיד (הבוט נכנע); אם פיראטי הזמן נחתו עליו — גם דגל שחור בצד השני
-      if (id !== HUB_ID && pr.isConquered(id)) {
-        this.flags.setMatrixAt(f++, m4.makeTranslation(p.x + 0.5, 0.2, p.z - 0.72));
-        if (pr.hasPirates?.(id)) this.pirateFlags.setMatrixAt(pf++, m4.makeTranslation(p.x - 0.62, 0.2, p.z - 0.6));
-      }
+      // אי שניצחת: דגל לבן (הבוט נכנע)
+      if (id !== HUB_ID && pr.isConquered(id)) this.flags.setMatrixAt(f++, m4.makeTranslation(p.x + 0.5, 0.2, p.z - 0.72));
       const prem = isPremium(id);
       const foggy = id !== HUB_ID && !pr.isConquered(id) && !pr.isVisited?.(id) && (prem ? locked : id > front || id === this.fogPending);
       if (foggy) {
@@ -829,7 +825,6 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
       }
     }
     this.flags.count = f; this.flags.instanceMatrix.needsUpdate = true;
-    this.pirateFlags.count = pf; this.pirateFlags.instanceMatrix.needsUpdate = true;
     this.fogPuffs.count = fog; this.fogPuffs.instanceMatrix.needsUpdate = true;
     if (this.fogPuffs.instanceColor) this.fogPuffs.instanceColor.needsUpdate = true;
     const gold = new THREE.Color(0xffd36a), grey = new THREE.Color(0x6a7486);
@@ -846,6 +841,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.auraWall.count = 0; this.auraRing.count = 0;
     this.auraCrown.count = this.auraIds.length;
     this.holo.max = this.app.sm.quality?.level === 'low' ? 1 : 3; this.holo.set(this.auraIds, (id) => islandDef(id).bot);
+    this.thief?.refresh();
     this.updateAuras(0, this.time || 0);
     this.puzzleBubble.visible = !this.flight && !this.filmMode && !!this.app.challenges && !this.app.challenges.solvedToday();
     // בטיסה ובסרטי הקולנוע: בלי מספרי איים ובלי טבעת "האי הבא"
@@ -910,6 +906,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const front = this.app.progression.frontier();
     const lifted = this.app.store.get('mapFogLifted') ?? (front ? front - 1 : 0);
     this.fogPending = front && front < PREMIUM_FIRST && lifted < front ? front : null;
+    this.app.progression.tickThieves();
     this.refresh();
     if (this.fogPending && !travel) setTimeout(() => this.liftFog(this.fogPending), 1100);
     this.dressTraveler();
@@ -1021,7 +1018,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const pulse = 0.5 + 0.5 * Math.sin(tt * 4);
     this.nextRing.scale.setScalar(1 + pulse * 0.08);
     this.nextRing.material.opacity = 0.5 + pulse * 0.45;
-    this.updateAuras(dt, tt); this.updatePuzzleBubble(tt);
+    this.updateAuras(dt, tt); this.thief.update(dt, tt); this.updatePuzzleBubble(tt);
     if (this.selRing.visible) this.selRing.rotation.z += dt * 0.8;
     this.hubFlag.rotation.y = Math.sin(tt * 2.4) * 0.25;
     // שלטים: מלאים מקרוב, נעלמים מרחוק (שם הם קטנים מכדי לקרוא)
@@ -1073,7 +1070,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
   }
 
   pickIsland(cx, cy) {
-    const ray = this.ray(cx, cy), boss = this.holo?.hit(ray.ray); if (boss) return boss; // נגיעה בהולוגרמה של בוס
+    const ray = this.ray(cx, cy), boss = this.thief?.hit(ray.ray) || this.holo?.hit(ray.ray); if (boss) return boss; // נגיעה בהולוגרמה של בוס
     const hit = ray.intersectObjects([this.baseMesh, this.topMesh, ...this.labels], false)[0];
     if (hit) return hit.object.isSprite ? hit.object.userData.id : hit.object.userData.triId[hit.faceIndex];
     // נגיעה במים ליד החוף עדיין בוחרת את האי, אבל נגיעה במים פתוחים לא בוחרת כלום
@@ -1173,7 +1170,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     if (!id || this.flight) return;
     this.selected = id;
     const p = this.positions[id];
-    this.selRing.visible = true;
+    this.selRing.visible = id !== DECK_ID;
     this.selRing.position.copy(p).setY(-0.19);
     this.selRing.scale.setScalar(id === HUB_ID ? 1.9 : id < 0 ? 1.35 : isBoss(id) ? 1.25 : 1);
     if (fly) gsap.to(this.view, { x: p.x, z: p.z, h: Math.min(this.view.h, 11), duration: 0.6, ease: 'power2.out' });
@@ -1274,15 +1271,6 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.endFlightExtras();
     this.flight = null;
     this.placeTraveler(f.toId);
-  }
-
-  /** לסרט: דגלי פיראטים לדוגמה וספינת פיראטים שמשייטת בין האיים */
-  showDemoPirates(ids = []) {
-    const m4 = new THREE.Matrix4();
-    let n = this.pirateFlags.count;
-    for (const id of ids) { const p = this.positions[id]; m4.makeTranslation(p.x - 0.62, 0.2, p.z - 0.6); this.pirateFlags.setMatrixAt(n++, m4); }
-    this.pirateFlags.count = n;
-    this.pirateFlags.instanceMatrix.needsUpdate = true;
   }
 
   buildBridge(B, dir, toId) {

@@ -3,6 +3,7 @@
  * משתמש ב-renderer הראשי (בלי הקשר WebGL נוסף): מרנדר לסצנה נפרדת לתוך RenderTarget,
  * קורא את הפיקסלים ושומר כ-dataURL במטמון בזיכרון. העבודה רצה בתור — פריט אחד בכל פריים — כדי שהממשק לא יקפא.
  */
+import { shadeMaterial } from './Frost.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -145,7 +146,7 @@ export class ThumbRenderer {
   decor(id, size = 256) { return this.enqueue(`decor:${id}`, size, () => decorSample(id), { dir: [0.45, 0.4, 1] }); }
 
   /** דיוקן דמות (פלג גוף עליון) עם לבוש ומראה */
-  avatar(key, loadout, look, size = 256) {
+  avatar(key, loadout, look, size = 256, shade = false) {
     return this.enqueue(`avatar:${key}`, size, () => {
       const g = new THREE.Group();
       const fakeSm = { world: g, onUpdate: () => {} };
@@ -155,6 +156,7 @@ export class ThumbRenderer {
       gsap.killTweensOf(a.pose);
       a.applyPose();
       a.head.rotation.y = -0.22;
+      if (shade) { const m = shadeMaterial(); a.body.traverse((o) => { if (o.isMesh && !o.material.transparent) o.material = m; }); }
       return g;
     }, { target: [0, 1.2, 0], radius: 0.6, dir: [-0.5, 0.16, 1] });
   }

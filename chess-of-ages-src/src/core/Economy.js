@@ -42,7 +42,7 @@ export class Economy {
   constructor() {
     const fresh = {
       gems: ECONOMY.welcomeGems,
-      items: ALL_WEARABLES.filter((w) => w.price === 0).map((w) => w.id),
+      items: ALL_WEARABLES.filter((w) => w.price === 0 && !w.prize).map((w) => w.id),
       pets: ['wolf_cub'],
       residents: [],
       petColors: [],
@@ -98,7 +98,7 @@ export class Economy {
   }
   boostLeftMs() { return Math.max(0, (this.s.boostUntil || 0) - Date.now()); }
   boostActive() { return this.boostLeftMs() > 0; }
-  /** x2 יהלומים על ניצחונות נגד בוטים ופיראטים בזמן הבוסט */
+  /** x2 יהלומים על ניצחונות נגד בוטים וגנבי הזמן בזמן הבוסט */
   gemMultiplier() { return this.boostActive() ? GEM_BOOST.mult : 1; }
 
   /**
@@ -433,7 +433,7 @@ export class Economy {
   // ---------- קנייה ביהלומים ----------
   buyItem(id) {
     const w = findWearable(id);
-    if (!w) return { ok: false, reason: tn('פריט לא קיים', 'Item not found') };
+    if (!w || w.prize) return { ok: false, reason: tn('פריט לא קיים', 'Item not found') };
     if (this.ownsItemPermanently(id)) return { ok: false, reason: tn('כבר בבעלותך', 'Already owned') };
     if (!this.spend(w.price)) return { ok: false, reason: tn('אין מספיק יהלומים', 'Not enough gems'), needGems: w.price - this.s.gems };
     this.s.items.push(id);
@@ -605,7 +605,7 @@ export class Economy {
   openRoyalChest() {
     const pick = weightedPick(ROYAL_CHEST);
     if (pick.type === 'wearable') {
-      const pool = ALL_WEARABLES.filter((w) => (w.rarity === 'epic' || w.rarity === 'legendary' || w.rarity === 'rare') && !this.ownsItemPermanently(w.id));
+      const pool = ALL_WEARABLES.filter((w) => !w.prize && (w.rarity === 'epic' || w.rarity === 'legendary' || w.rarity === 'rare') && !this.ownsItemPermanently(w.id));
       if (pool.length) {
         const w = pool[Math.floor(Math.random() * pool.length)];
         this.grantItem(w.id);

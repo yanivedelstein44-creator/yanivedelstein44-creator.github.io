@@ -151,7 +151,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   const sub = h('div', { class: 'subtabs' });
   const grid = h('div', { class: 'shop-grid', role: 'tabpanel' });
   watchShopCards(grid, () => t('a11yPreview')); // [a11y] no nested buttons; Enter on Buy/Equip buys/equips
-  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('יהלומים מרוויחים בניצחונות על בוטים ועל פיראטי הזמן.', 'Gems are earned by beating bots and the Time Pirates.'), 14)));
+  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('יהלומים מרוויחים בניצחונות על בוטים ובשחרור איים מגנבי הזמן.', 'Gems are earned by beating bots and freeing islands from the Time Thieves.'), 14)));
   // הסצנה הראשית מוסתרת מאחורי החנות — משהים אותה כדי שהבמה תרוץ חלק
   const wasPaused = app.sm.paused;
   app.sm.paused = true;
@@ -356,6 +356,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     let foot;
     if (equipped) foot = h('span', { class: 'state on' }, icon('check', { size: 16 }), t('equipped'));
     else if (owned) foot = h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); economy.equipItem(it.id); preview = { ...economy.loadout }; refreshPreview(); app.applyLoadout(); sound.pop(); if (it.price > 0) app.achievements.unlock('dresser'); } }, t('equip'));
+    else if (it.prize) foot = h('span', { class: 'state prize' }, icon('hourglass', { size: 14 }), tn('פרס מהסיפון', 'Deck prize'));
     else foot = buyBtn(it.price, () => result(economy.buyItem(it.id)), name);
     return h('div', { class: `card rar-${it.rarity} ${preview[slot] === it.id ? 'sel' : ''}`, role: 'button', tabindex: '0', 'aria-label': `${name} — ${tn(r.label, r.labelEn)}`,
       onclick: () => { preview = { ...preview, [slot]: it.id }; refreshPreview(); focus(slot); sound.ui(); render(); },

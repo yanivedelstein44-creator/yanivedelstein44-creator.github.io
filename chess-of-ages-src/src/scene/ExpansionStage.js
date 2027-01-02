@@ -151,7 +151,7 @@ export class ExpansionStage {
     this.root.visible = false;
     sm.world.add(this.root);
     this.kit = null;
-    sm.onUpdate((dt, t) => this.update(dt, t));
+    sm.onUpdate(() => this.update(sm.wdt, sm.worldT));
   }
 
   get active() { return !!this.kit; }

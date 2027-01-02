@@ -65,17 +65,31 @@ export function botLine(id, event) {
   return set[Math.floor(Math.random() * set.length)];
 }
 
-/** פיראטי הזמן — משפטים משלהם */
-const PIRATE = {
-  intro: [['האי הזה נתפס בשם פיראטי הזמן!', 'This island is claimed by the Time Pirates!'], ['השעון שלך נגמר, נווד.', 'Your clock is running out, traveler.'], ['באת להחזיר את האי? בהצלחה.', 'Come to take the island back? Good luck.']],
-  capture: [['שלל!', 'Plunder!'], ['עוד כלי לתיבת האוצר.', 'Another piece for the treasure chest.']],
-  lost: [['ארררר!', 'Arrr!'], ['זה רק שריטה.', "'Tis but a scratch."]],
-  check: [['שח! תוריד את הדגל.', 'Check! Lower your flag.'], ['המלך שלך על הקרש!', 'Your king walks the plank!']],
-  win: [['האי נשאר שלנו!', 'The island stays ours!'], ['חזור כשתלמד לשוט.', 'Come back when you can sail.']],
-  lose: [['נסיגה! לספינות!', 'Retreat! To the ships!'], ['נחזור… הזמן בצד שלנו.', "We'll be back… time is on our side."]],
+/** גנבי הזמן: ערמומיים ומצחיקים, לא מפחידים */
+const THIEF = {
+  intro: [['ששש… הזמן כאן ישן. אל תעיר אותו.', 'Shhh… time is asleep here. Do not wake it.'], ['גנבתי את הצהריים של האי הזה. טעים!', 'I stole this island’s afternoon. Delicious!'], ['כל השעונים כאן שלי עכשיו.', 'All the clocks here are mine now.'], ['רוצה את הזמן בחזרה? תנצח ותקבל.', 'Want the time back? Win it.']],
+  capture: [['עוד שנייה לשק שלי!', 'One more second for my bag!'], ['תודה, את זה אני לוקח.', 'Thanks, I will take that.']],
+  lost: [['היי! זה היה הכלי האהוב עליי.', 'Hey! That was my favorite piece.'], ['אפשר להחזיר את הדקה האחרונה?', 'Can we take that last minute back?']],
+  check: [['שח! המלך שלך נגמר לו הזמן.', 'Check! Your king is running late.'], ['טיק… טק… שח!', 'Tick… tock… check!']],
+  win: [['האי נשאר קפוא. אולי מחר?', 'The island stays frozen. Maybe tomorrow?'], ['הזמן בצד שלי.', 'Time is on my side.']],
+  lose: [['טוב, טוב! קח את הזמן שלך.', 'Fine, fine! Take your time back.'], ['נו, איך זה זז שוב?!', 'Hey, why is it all moving again?!']],
 };
-export function pirateLine(event) {
-  const arr = PIRATE[event];
-  return arr ? arr[Math.floor(Math.random() * arr.length)] : null;
-}
-
+/** מלך הרגע האחרון: הפסיד פעם בשנייה האחרונה, ומאז עוצר את הזמן כדי שהמשחק לא ייגמר */
+const KING = {
+  intro: [['פעם הפסדתי בשנייה האחרונה. היום אין שנייה אחרונה.', 'I once lost in the last second. Today there is no last second.'], ['אל תמהר. יש לנו את כל הזמן שבעולם, כי לקחתי אותו.', 'No rush. We have all the time in the world. I took it.']],
+  capture: [['רק עוד רגע אחד!', 'Just one more moment!'], ['שמור. הרגע הזה שלי.', 'Saved. This moment is mine.']],
+  lost: [['לא, לא… תעצרו את השעון!', 'No, no… stop the clock!'], ['רק עוד רגע אחד!', 'Just one more moment!']],
+  check: [['שח! תראה, אפילו החול עצר.', 'Check! Look, even the sand stopped.']],
+  win: [['אז המשחק לא נגמר. נמשיך?', 'So the game is not over. Shall we go on?']],
+  lose: [['נשחק שוב מחר?', 'Shall we play again tomorrow?']],
+  friend: [['אז אפשר להפסיד, ועדיין לחייך. נשחק שוב?', 'So you can lose and still smile. Again?'], ['שמרתי לך רמז להיום.', 'I saved you a hint for today.']],
+};
+/** הצל שלך: אומר את מה שהיית אומר בעצמך */
+const SHADOW = {
+  intro: [['אני מכיר כל פתיחה שלך.', 'I know every opening you play.'], ['שלום, אני. מוכן?', 'Hello, me. Ready?']],
+  capture: [['גם אתה היית לוקח.', 'You would have taken it too.']], lost: [['כל הכבוד. לי, כלומר לך.', 'Well done. To me. To you.']],
+  check: [['שח. למדתי ממך.', 'Check. I learned it from you.']], win: [['תמיד תהיה צעד אחד מאחורי עצמך.', 'Always one step behind yourself.']], lose: [['עכשיו אתה טוב יותר ממך של אתמול.', 'Now you are better than yesterday’s you.']],
+};
+const pick = (set, event) => { const a = set[event]; return a ? a[Math.floor(Math.random() * a.length)] : null; };
+/** who: 'thief' | 'king' | 'shadow' */
+export const thiefLine = (who, event) => pick({ king: KING, shadow: SHADOW }[who] || THIEF, event);

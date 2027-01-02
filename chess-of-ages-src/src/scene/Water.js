@@ -9,6 +9,7 @@
  *  - אטום, ומצויר אחרי כל מה שעומד עליו ולפני השמיים (SEA_ORDER / SKY_ORDER): ים שמוסתר מאחורי יבשה לא מחושב.
  */
 import * as THREE from 'three';
+import { FROST, FROST_GLSL } from './Frost.js';
 
 /** סדר הציור בתוך האטומים: קודם האיים והמבנים, אחריהם המים, ובסוף השמיים */
 export const SEA_ORDER = 90;
@@ -292,6 +293,7 @@ void main() {
   #endif
 #endif
   gl_FragColor = vec4(mix(vCol.rgb, c, vCol.a), 1.0);
+  ${FROST_GLSL}
 }`;
 
 const KIND = { water: 0, night: 0, lava: 1, bed: 2, ice: 3 };
@@ -313,7 +315,7 @@ export function waterUniforms({ shore, scale = [15, 47], reflect = 0.75 }) {
 export function waterMaterial(uniforms, { kind = 'water', tint = false, low = false } = {}) {
   const k = KIND[kind];
   return new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, uTile: { value: k === 0 ? wavesTile() : cellsTile() } },
+    uniforms: { ...uniforms, uFrost: { value: FROST }, uTile: { value: k === 0 ? wavesTile() : cellsTile() } },
     defines: { KIND: k, ...(tint ? { TINT: '' } : {}), ...(low ? { LOW: '' } : {}) },
     vertexShader: VERT, fragmentShader: FRAG, fog: true, toneMapped: false,
   });

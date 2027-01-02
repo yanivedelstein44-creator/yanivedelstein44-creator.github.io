@@ -3,10 +3,10 @@ import json, os, time
 
 SHOTS = '/home/claude/visual-audit/shots'
 
-def save_state(conquered=(), current=1, full=False, gems=5000, quality='high', extra_pets=(), skins=(), visited=(), equipped=None, pirates_cleared=True, lang='he', stars=None):
+def save_state(conquered=(), current=1, full=False, gems=5000, quality='high', extra_pets=(), skins=(), visited=(), equipped=None, thieves=None, lang='he', stars=None):
     now = int(time.time() * 1000)
     isl = {'conquered': list(conquered), 'current': current, 'visited': list(visited),
-           'pirates': {str(i): {'cleared': now if pirates_cleared else 0, 'crew': 0} for i in conquered},
+           'thieves': {'next': now + 5 * 3600000, **(thieves or {})},
            'stars': stars or {str(i): (i % 3) + 1 for i in conquered}}
     prog = {'eraProgress': [0]*10, 'lastBuiltEra': 1, 'selectedEra': None, 'wins': len(isl['conquered']), 'losses': 2, 'draws': 1, 'rating': 1200,
             'difficulty': 'easy', 'timeControl': 10, 'profile': {'name': '', 'avatar': 'crown'},

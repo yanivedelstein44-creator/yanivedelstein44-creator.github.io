@@ -1,7 +1,7 @@
 """מעגל הבדיקות של Chess of Ages. רץ לפני כל טסט (quick) ולפני כל גרסה (full), ועוצר אותם כשמשהו נשבר.
   python3 qa/gate.py quick | full [--only שם,שם]
 מה נבדק: screens (מסכים, עברית ואנגלית, טלפון, שוכב וטאבלט, גלישה), play (קרב, שח, מט, סיכום, חידה, ביטול מהלך), school (18 השיעורים עד הסוף),
-deep (מערבולת, חמשת סוגי השחמט, נעילות ופרסים), shop (חבילות, החזרים, מסלול עונתי, קישוטים, בועות, ורצף אקראי של קניות), sound (כל הקבצים והמעברים),
+deep (מערבולת, חמשת סוגי השחמט, נעילות ופרסים), shop (חבילות, החזרים, מסלול עונתי, קישוטים, בועות, ורצף אקראי של קניות), thieves (גנבי הזמן: איים קפואים, שברים, הסיפון, הצל, החבר), sound (כל הקבצים והמעברים),
 official (הבנייה הרשמית: נעילות, חבילות מוסתרות בלי מוצר, אי השבוע), islands (כל האיים: שגיאות ומספר ציורים), memory (לא גדל אחרי ביקורים חוזרים).
 הלוגיקה רצה על שעון וירטואלי בלי ציור, לכן 18 שיעורים לוקחים שניות. התוצאה נשמרת ב-.git/coa-gate.json לפי טביעת האצבע של הקוד."""
 import sys, os, json, time, subprocess, threading, http.server, tempfile, shutil, traceback
@@ -117,6 +117,27 @@ def shop(b, P):
     for m in r: fail(g.name, m)
     g.E("()=>{const a=__chessOfAges;a.museum.syncDecor()}"); ok(g.name, g.E("()=>__chessOfAges.museum.decor.group.children.length") > 0, 'הקישוטים לא עומדים באי'); g.done()
 
+MATE = "()=>{const a=__chessOfAges;a.game.chess.load('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1');a.resyncBoard();a.game.reviews=[];a.applyMove({from:'a1',to:'a8'},{local:true})}"
+LOST = "()=>{const a=__chessOfAges;a.endGame(a.game.finish('b','resign'))}"
+def thieves(b, P):
+    g = Page(b, P['closed'], 'thieves', lang='en', blind=True, conquered=range(1, 13), thieves={'next': 0}); T = '__chessOfAges.progression.thieves'
+    def end(what):
+        g.run(8); ok(g.name, g.until("()=>__chessOfAges.ui.modals.length>0&&!__chessOfAges.busy", 60), f'{what}: אין סיכום'); g.E("()=>__chessOfAges.ui.closeAll()"); g.run(1)
+    def go(js, kind):
+        g.E(js); g.run(10); ok(g.name, g.until(IDLE, 90), f'{kind}: לא הגענו'); ok(g.name, g.E("()=>__chessOfAges.opponent?.thief") == kind, f'היריב אינו {kind}')
+    g.E("()=>{__chessOfAges.openMap(1)}"); g.run(2); ids = g.E(f"()=>{T}.frozen.map(f=>f.id)"); ok(g.name, len(ids) == 3, f'קפאו {ids} ולא שלושה'); ok(g.name, g.E("()=>__chessOfAges.map.thief.ship.visible"), 'הספינה לא במפה'); ok(g.name, not g.E("()=>__chessOfAges.progression.deckOpen()"), 'הסיפון פתוח בלי שברים')
+    g.E("()=>{__chessOfAges.map.select(-21)}"); g.run(1); ok(g.name, 'five shards' in g.E("()=>document.querySelector('.island-card').innerText"), 'כרטיס הספינה חסר'); g.E("()=>__chessOfAges.map.close()")
+    gems = g.E("()=>__chessOfAges.economy.gems"); go(f"()=>{{__chessOfAges.travelTo({ids[0]})}}", 'thief'); ok(g.name, g.E("()=>__chessOfAges.sm.frost.k===1&&__chessOfAges.sm.frost.flow===0"), 'האי לא קפוא מבפנים'); w = g.E("()=>__chessOfAges.sm.worldT"); g.run(1); ok(g.name, g.E("()=>__chessOfAges.sm.worldT") == w, 'הזמן זז באי קפוא')
+    g.E(MATE); end('שחרור אי'); ok(g.name, g.E(f"()=>{T}.shards===1&&!__chessOfAges.progression.thiefAt({ids[0]})&&__chessOfAges.sm.frost.k===0&&__chessOfAges.sm.frost.flow===1"), 'האי לא שוחרר'); ok(g.name, g.E("()=>__chessOfAges.economy.gems") > gems + 20, 'אין פרס על שחרור')
+    g.E("()=>{__chessOfAges.newBattle({confirm:false})}"); g.run(3); ok(g.name, g.E("()=>__chessOfAges.opponent.practice===true"), 'אי משוחרר: לא משחק אימון')
+    g.E(f"()=>{{const a=__chessOfAges,p=a.progression;a.store.set({{openings:[['e2e4','g1f3','f1c4'],['e2e4','g1f3','f1b5'],['d2d4','c2c4','b1c3']]}});p.saveThieves({{shards:4,frozen:[{{id:{ids[1]},slot:1,shadow:true}}]}})}}"); go(f"()=>{{__chessOfAges.travelTo({ids[1]})}}", 'shadow'); ok(g.name, g.E("()=>{let n=0;__chessOfAges.avatars.b.body.traverse(o=>{if(o.userData.real)n++});return n}") > 5, 'הצל לא כהה')
+    if g.E("()=>!__chessOfAges.game.startFen"): g.E("()=>{const a=__chessOfAges;a.playerMove(a.game.chess.moves({verbose:true}).find(x=>x.to==='d4'))}"); ok(g.name, g.until("()=>__chessOfAges.game.ply>=2", 40), 'הצל לא ענה'); ok(g.name, g.E("()=>__chessOfAges.game.history()[1].lan") == 'e7e5', 'הצל לא שיחק את הפתיחה של השחקן'); g.until(IDLE, 30)
+    g.E(MATE); end('הצל'); ok(g.name, g.E("()=>__chessOfAges.progression.deckOpen()"), 'חמישה שברים לא פתחו את הסיפון'); rating = g.E("()=>__chessOfAges.store.get('rating')")
+    go("()=>{__chessOfAges.thieves.play()}", 'king'); ok(g.name, g.E("()=>!!__chessOfAges.thieves.deck&&!__chessOfAges.sm.island.visible"), 'הסיפון לא הוצג'); r0 = g.E("()=>__chessOfAges.opponent.rating"); g.E(LOST); end('הפסד בסיפון'); ok(g.name, g.E(f"()=>{T}.shards") == 5, 'הפסד לקח שברים')
+    g.E("()=>{__chessOfAges.rematch()}"); g.run(3); ok(g.name, g.E("()=>__chessOfAges.opponent.rating") < r0, 'המלך לא נחלש אחרי הפסד'); g.E(MATE); end('ניצחון בסיפון'); ok(g.name, g.E(f"()=>{T}.friend&&{T}.shards===0&&{T}.frozen.length===0&&__chessOfAges.economy.ownsItem('staff_hourglass')"), 'הפרס של הסיפון חסר'); ok(g.name, g.E("()=>__chessOfAges.store.get('rating')") == rating, 'הסיפון שינה את הדירוג')
+    g.E("()=>{__chessOfAges.travelTo(1)}"); g.run(20); ok(g.name, g.until("()=>__chessOfAges.homeIsle===null&&__chessOfAges.atHub&&!__chessOfAges.busy", 90), 'לא חזרנו מהסיפון'); ok(g.name, g.E("()=>!__chessOfAges.thieves.deck&&__chessOfAges.sm.island.visible&&__chessOfAges.sm.sea.mesh.position.y>-5"), 'הסיפון נשאר אחרי היציאה'); ok(g.name, g.E("()=>__chessOfAges.museum.walkers.some(w=>w.id===-21)"), 'החבר לא באי המרכזי')
+    gems = g.E("()=>__chessOfAges.economy.gems"); g.E("()=>{__chessOfAges.hint()}"); g.run(3); g.until(IDLE, 30); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == gems and not g.E("()=>__chessOfAges.thieves.freeHint()"), 'הרמז היומי לא חינם'); g.done()
+
 def sound(b, P):
     g = Page(b, P['open'], 'sound', lang='en'); g.pg.mouse.click(5, 5); g.E("()=>{const s=__chessOfAges.sound;s.setSfx(true);s.setAmbience(true);s.unlock()}"); ok(g.name, g.until("()=>Object.keys(__chessOfAges.sound.score?.buf||{}).length>=20", 30), 'הצלילים לא נטענו')
     for era, want in [(1, 'wild'), (3, 'court'), (5, 'stars'), (6, 'east'), (7, 'sands'), (9, 'deep')]:
@@ -143,6 +164,7 @@ def memory(b, P):
     for c in range(4):
         for i in (1, 12, 55, 62, 104, 116): g.E(ISL, i); g.E(FR, 2)
         g.E("()=>{__chessOfAges.openMap(1)}"); time.sleep(0.6); g.E("()=>{__chessOfAges.map.close();__chessOfAges.deep.openMap({id:-11})}"); time.sleep(0.6); g.E("()=>{__chessOfAges.deep.closeMap()}"); g.E(FR, 2)
+        g.E("()=>{const a=__chessOfAges;a.homeIsle=-21;a.showIsland(-21)}"); g.E(FR, 3); d = g.E("()=>__chessOfAges.sm.renderer.info.render.calls"); ok(g.name, 10 < d <= LIMIT['draws'], f'הסיפון: {d} ציורים'); g.E("()=>{const a=__chessOfAges;a.homeIsle=null;a.showIsland(1)}"); g.E(FR, 2)
         M.append(g.E("()=>{const m=__chessOfAges.sm.renderer.info.memory;return [m.geometries,m.textures]}"))
     print('    זיכרון (גאומטריות, טקסטורות) בכל סיבוב:', M)
     for k, n in ((0, 'גאומטריות'), (1, 'טקסטורות')): ok(g.name, M[3][k] <= M[1][k] * 1.06 + 4, f'{n} ממשיכות לגדול: {[x[k] for x in M]}')
@@ -150,14 +172,14 @@ def memory(b, P):
 
 def main():
     tree = sh('git rev-parse "HEAD:./"').stdout.strip(); dirty = sh('git status --porcelain -- .').stdout.strip()
-    for t in ('test:engine', 'test:ads', 'test:school', 'test:variants'):
+    for t in ('test:engine', 'test:ads', 'test:school', 'test:variants', 'test:thieves'):
         if ONLY: break
         r = sh(f'npm run -s {t}'); print(('✔ ' if not r.returncode else '✘ ') + t, flush=True)
         if r.returncode: fail(t, (r.stdout + r.stderr)[-300:])
     tmp = tempfile.mkdtemp(); P = {}
     try:
         for k, env in (('web', {}), ('open', {'VITE_OPEN_TEST': '1', 'TEST_NUMBER': '0'}), ('closed', {'VITE_STORE': 'play', 'VITE_UPDATE_BASE': 'http://127.0.0.1/none/', 'VITE_APK_URL': ''})): build(f'{tmp}/{k}', env); P[k] = serve(f'{tmp}/{k}')
-        L = [official, shop, play, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
+        L = [official, shop, play, thieves, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
         with sync_playwright() as p:
             for f in L:
                 n = f.__name__.replace('<lambda>', 'islands')

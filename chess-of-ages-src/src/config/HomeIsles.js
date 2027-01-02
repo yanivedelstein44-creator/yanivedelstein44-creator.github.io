@@ -3,6 +3,8 @@
  * המזהה שלילי, כדי שלא יתנגש עם האיים הרגילים ועם איי הפרימיום. הם פתוחים תמיד.
  */
 export const SCHOOL_ID = -1;
+/** הסיפון של גנבי הזמן: לא במפה, מגיעים אליו מהספינה (Thieves.js) */
+export const DECK_ID = -21;
 export const HOME_ISLES = [SCHOOL_ID];
 export const isHomeIsle = (id) => id < 0;
 /** מקום במפה (ליד אי הבית, רחוק משאר האיים), גודל, והאי שממנו לקוחה צורת החוף */

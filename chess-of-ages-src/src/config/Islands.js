@@ -4,7 +4,7 @@
  * לכל אי בוט ייחודי: שם, תואר, דירוג, מראה (עור / שיער / בגד), לבוש מלא וחיית מחמד בגוון משלה.
  * הכול נוצר באופן דטרמיניסטי מתוך מספר האי — כך שכל שחקן רואה את אותם 99 בוטים.
  */
-import { SCHOOL_ID } from './HomeIsles.js';
+import { SCHOOL_ID, DECK_ID } from './HomeIsles.js';
 import { DEEP } from './DeepIsles.js';
 import { WEARABLES } from './EconomyConfig.js';
 import { BOT_PET_IDS } from './Pets.js';
@@ -117,7 +117,7 @@ function rng(seed) {
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
 /** פריטים אקראיים לפי דרגה: בוטים מוקדמים לובשים פריטים צנועים, המתקדמים — אגדיים */
-const ids = (slot, tier) => WEARABLES[slot].filter((w) => RARITY_RANK[w.rarity] <= Math.min(3, tier + 1)).map((w) => w.id);
+const ids = (slot, tier) => WEARABLES[slot].filter((w) => !w.prize && RARITY_RANK[w.rarity] <= Math.min(3, tier + 1)).map((w) => w.id);
 const AURA_BY_TIER = [['aura_none'], ['aura_none', 'aura_golden_sparks'], ['aura_golden_sparks', 'aura_fire_ring'], ['aura_fire_ring', 'aura_cosmic_lightning'], ['aura_cosmic_lightning', 'aura_fire_ring']];
 
 /** דירוג (Elo משוער): 400 באי 1 → 2400 באי 99. איי הפרימיום: 1100 → 2430 (כל אחד ברמה משלו) */
@@ -157,6 +157,11 @@ for (const [k, d] of Object.entries(DEEP)) {
   const id = Number(k), b = d.bot;
   HOME_DEFS[id] = { id, region: 0, eraId: 9, boss: false, home: true, deep: true, era: { he: d.mHe, en: d.mEn, climate: d.climate, monument: d.monument }, place: { he: d.he, en: d.en }, bot: { name: { he: b[0], en: b[1] }, gender: b[2], title: { he: b[3], en: b[4] }, rating: 1000, strength: 0, emblem: d.icon, look: {}, loadout: {}, pet: 'wolf_cub', petHue: 0, petScale: 1 }, reward: 0 };
 }
+
+HOME_DEFS[DECK_ID] = {
+  id: DECK_ID, region: 0, eraId: 4, boss: false, home: true, deck: true, era: { he: 'ספינת גנבי הזמן', en: 'The Time Thieves’ ship', climate: 'dusk', monument: '' }, place: { he: 'הסיפון', en: 'The deck' },
+  bot: { name: { he: 'מלך הרגע האחרון', en: 'The Last-Moment King' }, gender: 'm', title: { he: 'החבר שנשאר', en: 'The friend who stayed' }, rating: 1200, strength: 0.4, emblem: 'hourglass', look: { skin: 0xe0b08a, hair: 0xe6ecf4, cloth: 0x24406a }, loadout: { head: 'crown_hands', armor: 'cape_frozen', weapon: 'staff_hourglass', aura: 'aura_none' }, pet: 'royal_owl', petHue: 0.55, petScale: 1 }, reward: 0,
+};
 
 const cache = new Map();
 let built = false;

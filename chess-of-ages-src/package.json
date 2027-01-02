@@ -19,6 +19,7 @@
     "publish:release": "bash scripts/publish-release.sh",
     "test:variants": "node scripts/test-variants.mjs",
     "test:school": "node scripts/test-school.mjs",
+    "test:thieves": "node scripts/test-thieves.mjs",
     "test:ads": "node scripts/test-ads-switch.mjs"
   },
   "palace": {

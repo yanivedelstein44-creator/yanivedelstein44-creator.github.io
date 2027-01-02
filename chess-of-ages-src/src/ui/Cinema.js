@@ -1,7 +1,7 @@
 /**
  * בית הקולנוע המרכזי: הסיפור וההסברים לא נכפים בכניסה — מי שרוצה נכנס לקולנוע באי המרכזי.
  * "הסיפור": סרט קצר שנבנה מהמשחק עצמו (המצלמה טסה מעל מפת העולם, האווטאר שלך רוכב על החיה,
- * פיראטי הזמן והמוזיאון) עם כתוביות — כמעט בלי משקל להורדה.
+ * גנבי הזמן והמוזיאון) עם כתוביות — כמעט בלי משקל להורדה.
  * "הפרימיום": סרט קצר על טבעת איי הפרימיום, 3 העולמות, הבוסים, דרקון השעונים והיהלומים הכפולים,
  *   ובסופו כרטיס סיום עם כפתור סגירה בלבד (שום דבר לא נקנה ולא נפתח מהסרט עצמו).
  * "איך משחקים": משחק מודרך קצר ליד השולחן.
@@ -31,9 +31,9 @@ function shots() {
       from: P(1, 7, 7, 10), to: P(19, 6, 6, 9), lookFrom: P(4), lookTo: P(21), dur: 7 },
     { he: 'בכל אי שולט רב-אמן בשחמט, עם לבוש וחיה משלו.', en: 'Each island is ruled by a chess master with their own outfit and pet.', orbit: [12, 33, 64], dur: 2.7 },
     { he: 'רוכבים על החיה שלכם מאי לאי ומאתגרים אותם.', en: 'Ride your companion from island to island and challenge them.', ride: [HUB_ID, 2] },
-    { he: 'מנצחים — והשליט מצטרף למוזיאון. אבל פיראטי הזמן תופסים את האי שהתרוקן…', en: 'Win, and the ruler joins your museum — but the Time Pirates seize the empty island…',
+    { he: 'מנצחים — והשליט מצטרף למוזיאון. אבל גנבי הזמן עוצרים את הזמן באיים שלכם…', en: 'Win, and the ruler joins your museum — but the Time Thieves stop the clock on your islands…',
       from: P(6, 5, 4.5, 7), to: P(9, -4, 3.5, 6), lookFrom: P(7), lookTo: P(9), dur: 6.5, pirates: true },
-    { he: 'חוזרים מתי שרוצים, מגרשים אותם בשביל יהלומים — ובונים את מוזיאון כל העידנים.', en: 'Come back any time, drive them off for gems — and build the museum of all ages.',
+    { he: 'משחררים את האיים כשרוצים, מקבלים יהלומים — ובונים את מוזיאון כל העידנים.', en: 'Come back any time, free the islands for gems — and build the museum of all ages.',
       from: P(1, -8, 6, 10), to: P(1, 0, 3.4, 7.5), lookFrom: P(1), lookTo: P(1, 0, 0.8, 0), dur: 6 },
   ];
 }
@@ -54,7 +54,7 @@ function premiumShots() {
     { he: 'בוטים חזקים במיוחד ושלושה בוסים חדשים.', en: 'Extra-strong bots and three new bosses.', orbit: [109, 119, 129], dur: 2.3, sfx: 'hit' },
     { he: 'בונוס: דרקון השעונים הזהוב מצטרף אליך כחיית מחמד.', en: 'Bonus: the Golden Clockwork Dragon joins you as a pet.',
       from: P(HUB_ID, 5.5, 3.4, 7), to: P(HUB_ID, -5, 3.0, 6.5), lookFrom: P(HUB_ID, 0, 2.2, 0), lookTo: P(HUB_ID, 0, 2.3, 0), dur: 5.5, dragon: true, sfx: 'dragon' },
-    { he: 'יהלומים כפולים לשבוע: x2 על כל ניצחון נגד בוטים ופיראטי הזמן.', en: 'Double gems for a week: x2 on every win against bots and the Time Pirates.',
+    { he: 'יהלומים כפולים לשבוע: x2 על כל ניצחון נגד בוטים וגנבי הזמן.', en: 'Double gems for a week: x2 on every win against bots and the Time Thieves.',
       from: P(HUB_ID, 0, 7, 11), to: P(HUB_ID, 0, 13, 17), lookFrom: P(HUB_ID, 0, 0.6, 0), lookTo: P(HUB_ID, 0, 0.4, 0), dur: 4.5, x2: true, sfx: 'gems' },
   ];
 }
@@ -214,9 +214,9 @@ export async function playStory(app) {
         continue;
       }
       if (s.pirates) {
-        map.showDemoPirates([7, 9]);
-        ship = makeMonument('pirateShip', 0.42);
-        const a = P(7).lerp(P(8), 0.5).setY(-0.15);
+        map.thief.demo([7, 9]);
+        ship = makeMonument('thiefShip', 0.62);
+        const a = P(7).lerp(P(8), 0.5).setY(1.5);
         ship.position.copy(a);
         ship.rotation.y = 1.2;
         map.scene.add(ship);

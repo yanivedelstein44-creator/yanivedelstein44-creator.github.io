@@ -200,7 +200,7 @@ export class Weather {
     this.extras = [];
     this.flash = 0;
     this.nextBolt = 4;
-    sm.onUpdate((dt, t) => this.update(dt, t));
+    sm.onUpdate(() => this.update(sm.wdt, sm.worldT));
   }
 
   /** מחליף אקלים (כולל ניקוי השכבות הקודמות) */

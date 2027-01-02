@@ -159,8 +159,9 @@ export class KingdomBuilder {
     });
   }
 
-  update(dt, t) {
-    this.updateOcclusion(dt);
+  update(dt0) {
+    this.updateOcclusion(dt0);
+    const dt = this.sm.wdt, t = this.sm.worldT;
     if (this.floor?.userData?.update) this.floor.userData.update(dt, t);
     this.floor?.children?.forEach((c) => c.userData.update?.(dt, t));
     for (const s of this.sets) s.update(dt, t, this);

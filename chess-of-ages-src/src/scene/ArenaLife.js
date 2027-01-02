@@ -267,7 +267,7 @@ export class ArenaLife {
     this.lastStep = 0;
     this.envT = 0;
     this.time = 0;
-    sceneMgr.onUpdate((dt, t) => this.update(dt, t));
+    sceneMgr.onUpdate(() => this.update(sceneMgr.wdt, sceneMgr.worldT));
   }
 
   get low() { return this.sm.quality?.level === 'low'; }

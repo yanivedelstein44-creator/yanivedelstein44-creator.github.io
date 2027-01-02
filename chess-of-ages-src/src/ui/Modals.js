@@ -6,6 +6,7 @@ import { h, withIcon } from './UI.js';
 import { t, tn, getLang, shortName } from './i18n.js';
 import { icon, EMBLEMS, emblemIcon } from './icons.js';
 import { starRow } from './MapPanel.js';
+import { shardRow } from '../app/Thieves.js';
 import { TIME_CONTROLS, APP_VERSION, APP } from '../config/AppConfig.js';
 import { owlSVG, copyrightText, versionText, licensesText } from './EdeStudio.js';
 import { FULL_GAME } from '../config/EconomyConfig.js';
@@ -99,6 +100,7 @@ function petGainBlock(app, g) {
 }
 
 export function openSummary(app, data) {
+  const { shards } = data, deckOpen = shards !== null && shards !== undefined && app.progression.deckOpen();
   const { title, icon: ic, reason, gems, stageMsg, acc, keyMoments, canReplay, vsBot, won, island, nextId, boosted, petGain } = data;
   const accBlock = (label, v) => h('div', {}, h('div', { class: 'acc-row' }, h('span', {}, label), h('b', {}, v === null ? '—' : `${v.toFixed(1)}%`)), h('div', { class: 'acc-bar' }, h('i', { style: { width: `${v || 0}%` } })));
   const conquestBlock = vsBot && island ? h('div', { class: 'conquest' },
@@ -115,6 +117,7 @@ export function openSummary(app, data) {
       h('div', { class: 'stat' }, h('b', {}, `+${gems}`, boosted && gems > 0 ? h('span', { class: 'x2' }, 'x2') : null), h('span', {}, ...withIcon('gem', t('gemsEarned'), 14))),
       h('div', { class: 'stat' }, h('b', {}, String(app.store.get('wins'))), h('span', {}, ...withIcon('trophy', tn('ניצחונות', 'Wins'), 14))),
       h('div', { class: 'stat' }, h('b', {}, String(app.store.get('rating'))), h('span', {}, ...withIcon('chart', t('rating'), 14)))),
+    shards === null || shards === undefined ? null : h('div', { class: 'shard-box' }, h('b', {}, deckOpen && shards >= 5 ? tn('הסיפון של גנבי הזמן נפתח!', 'The Time Thieves’ deck is open!') : tn('קיבלת שבר זמן', 'You got a time shard')), shardRow(shards, 26)),
     petGain ? petGainBlock(app, petGain) : null,
     ...(acc.me === null && acc.opp === null ? [] : [h('h3', {}, ...withIcon('target', t('accuracy'), 16)), accBlock(t('yourAccuracy'), acc.me), accBlock(t('oppAccuracy'), acc.opp)]),
     data.turning ? app.challenges.turningCard(data.turning, () => modal.close()) : null,
@@ -127,6 +130,9 @@ export function openSummary(app, data) {
   } else if (data.online === 'online') {
     actions.push({ label: t('leaveRoom'), icon: 'close', onClick: (c) => { c.close(); app.online.leave(); } });
     actions.push({ label: t('rematch'), icon: 'refresh', primary: true, onClick: (c) => { c.close(); app.rematch(); } });
+  } else if (vsBot && won && shards >= 5 && deckOpen) {
+    actions.push({ label: t('toMap'), icon: 'compass', onClick: (c) => { c.close(); app.openMap(); } });
+    actions.push({ label: tn('עלה לסיפון', 'Board the ship'), icon: 'hourglass', primary: true, onClick: (c) => { c.close(); app.thieves.play(); } });
   } else if (vsBot) {
     actions.push({ label: t('toMap'), icon: 'compass', onClick: (c) => { c.close(); app.openMap(won && nextId ? nextId : undefined); } });
     if (won && nextId) actions.push({ label: `${t('nextIsland')} · ${nextId}`, icon: 'swords', primary: true, onClick: (c) => { c.close(); app.travelTo(nextId); } });
