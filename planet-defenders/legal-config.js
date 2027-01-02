@@ -14,7 +14,7 @@
  */
 window.LEGAL = {
   developer: 'Yaniv Edelstein',
-  email: 'yanivedelstein33@gmail.com',
+  email: 'yanivedelstein44@gmail.com',
   updated: '2026-11-28',
 };
 
