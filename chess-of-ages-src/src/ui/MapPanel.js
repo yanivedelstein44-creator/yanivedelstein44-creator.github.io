@@ -51,7 +51,7 @@ export function buildMapUi(app, map) {
   const quick = h('div', { class: 'map-quick' },
     h('button', { class: 'btn small tap', onclick: () => map.select(app.mapIsland) }, ...withIcon('pin', t('myIsland'), 16)),
     app.economy.ownsFullGame() ? null : h('button', { class: 'btn small tap q-taste', onclick: () => map.select(pr.tasteIsland()) }, ...withIcon('gift', tn('אי השבוע', 'Free isle'), 16)),
-    pr.frozenIslands().length ? h('button', { class: 'btn small tap q-thief', 'aria-label': tn('אל אי קפוא', 'To a frozen island'), onclick: () => map.select(app.thieves.next()) }, icon('hourglass', { size: 18 }), h('bdi', {}, String(pr.frozenIslands().length))) : null,
+    app.thieves.stops().length ? h('button', { class: 'btn small tap q-thief', 'aria-label': tn(`גנבי הזמן: ${pr.frozenIslands().length} איים קפואים`, `Time Thieves: ${pr.frozenIslands().length} frozen islands`), onclick: () => map.select(app.thieves.next()) }, icon('hourglass', { size: 18 }), h('bdi', {}, String(pr.frozenIslands().length))) : null,
     pr.frontier() ? h('button', { class: 'btn small tap', onclick: () => map.select(pr.frontier()) }, ...withIcon('target', t('nextIsland'), 16)) : null,
     app.challenges.solvedToday() ? null : h('button', { class: 'btn small tap q-puzzle', onclick: () => map.select(HUB_ID) }, ...withIcon('puzzle', tn('החידה', 'Puzzle'), 16)),
     h('button', { class: 'btn small tap q-school', onclick: () => map.select(SCHOOL_ID) }, ...withIcon('cap', tn('בית ספר', 'School'), 16)),

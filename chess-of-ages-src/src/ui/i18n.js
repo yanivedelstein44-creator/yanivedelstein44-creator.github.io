@@ -125,10 +125,10 @@ const HE = {
   adChoiceQ: 'פרסומות מותאמות אישית משתמשות במידע הזה גם כדי לבחור פרסומות לפי תחומי עניין. מה מתאים לך?',
   adChoiceNpa: 'פרסומות כלליות', adChoicePers: 'פרסומות מותאמות אישית', adChoiceNote: 'אפשר לשנות בכל עת בהגדרות ← פרסומות.',
   adChoiceNote2: 'כלליות: בלי התאמה לפי תחומי עניין. אפשר למחוק או לאפס את מזהה הפרסום בהגדרות של אנדרואיד (Google ← מודעות).',
-  adSettings: 'פרסומות', adSettingsText: 'צפייה בפרסומת אצל הדולפין שבמים היא תמיד לבחירתך, ומזכה ב-{n} יהלומים. את הפרסומות מציגה Google AdMob.',
+  adSettings: 'פרסומות', adSettingsText: 'צפייה בפרסומת (אצל הדולפין, בחנות, או במקום לשלם על רמז) היא תמיד לבחירתך. פרסומת רגילה מזכה ב-{n} יהלומים. את הפרסומות מציגה Google AdMob.',
   adPersonal: 'פרסומות מותאמות אישית', adPrivacyOptions: 'אפשרויות פרטיות לפרסומות',
   adFakeTitle: 'פרסומת לדוגמה', adFakeLeft: 'הפרס בסוף הספירה', adFakeDone: 'הצפייה הושלמה. אפשר לסגור.', adFakeConsent: 'טופס ההסכמה של Google (בדיקה)',
-  gemsNote: 'יהלומים מרוויחים בניצחונות ובמתנה היומית.', gemsNoteAds: 'יהלומים מרוויחים בניצחונות, במתנה היומית ואצל הדולפין שבמים.',
+  gemsNote: 'יהלומים מרוויחים בניצחונות ובמתנה היומית.', gemsNoteAds: 'יהלומים מרוויחים בניצחונות, במתנה היומית ובפרסומת לבחירה.',
   // [ads] end
   // [qa] end
 };
@@ -255,10 +255,10 @@ const EN = {
   adChoiceQ: 'Personalized ads also use this information to pick ads based on your interests. Which do you prefer?',
   adChoiceNpa: 'General ads', adChoicePers: 'Personalized ads', adChoiceNote: 'You can change this anytime in Settings → Ads.',
   adChoiceNote2: "General: no interest-based targeting. You can delete or reset your advertising ID in Android settings (Google → Ads).",
-  adSettings: 'Ads', adSettingsText: "Watching an ad at the dolphin in the water is always your choice, and gives you {n} gems. Ads are shown by Google AdMob.",
+  adSettings: 'Ads', adSettingsText: "Watching an ad (at the dolphin, in the shop, or instead of paying for a hint) is always your choice. A regular ad gives you {n} gems. Ads are shown by Google AdMob.",
   adPersonal: 'Personalized ads', adPrivacyOptions: 'Ad privacy options',
   adFakeTitle: 'Sample ad', adFakeLeft: 'The reward comes when the countdown ends', adFakeDone: 'Watched to the end. You can close it.', adFakeConsent: 'Google consent form (test)',
-  gemsNote: 'Gems are earned by winning and from the daily gift.', gemsNoteAds: 'Gems are earned by winning, from the daily gift and at the dolphin in the water.',
+  gemsNote: 'Gems are earned by winning and from the daily gift.', gemsNoteAds: 'Gems are earned by winning, from the daily gift and from optional ads.',
   // [ads] end
   // [qa] end
 };

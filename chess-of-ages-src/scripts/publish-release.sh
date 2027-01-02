@@ -38,5 +38,7 @@ if [ -n "${NO_PUSH:-}" ]; then echo "✔ v${VER} הוכנה לווב ול-Play (
 cd "$SITE"
 git add chess-of-ages chess-of-ages-play "$SRC/package.json" "$SRC/package-lock.json"
 git commit -qm "Chess of Ages ${VER}: web + Google Play${NOTES:+: ${NOTES}}"
+# ייתכן שפרויקט אחר באותו מאגר נדחף בזמן הבדיקות: מצרפים אותו ואז דוחפים
+git pull -q --rebase origin main
 git push -q origin HEAD:main
 echo "✔ v${VER} פורסמה לווב ול-Google Play"

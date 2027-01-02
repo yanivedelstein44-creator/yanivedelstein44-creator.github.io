@@ -149,8 +149,10 @@ export class Thieves {
   }
   /** שורה קטנה בכרטיס של אי: כמה חסר למגן, או שהוא כבר מוגן */
   note(id) { const n = this.pr.freedTimes(id); return this.pr.isShielded(id) ? tn('מגן זמן: האי הזה לא יקפא יותר', 'Time shield: this island never freezes again') : this.pr.thiefAt(id) ? tn(`שחרור ${n + 1} מתוך ${SHIELD_AT} עד מגן זמן קבוע`, `Free ${n + 1} of ${SHIELD_AT} for a permanent time shield`) : ''; }
+  /** הכפתור במפה עובר בין האיים הקפואים לבין הספינה כשהסיפון פתוח. כך מגיעים לסיפון גם במקלדת ובקורא מסך */
+  stops() { return [...this.pr.frozenIslands().map((f) => f.id), ...(this.pr.deckOpen() ? [DECK_ID] : [])]; }
   /** קפיצה לאי הקפוא הבא */
-  next() { const ids = this.pr.frozenIslands().map((f) => f.id), i = ids.indexOf(this.app.map.selected); return ids[(i + 1) % ids.length]; }
+  next() { const ids = this.stops(), i = ids.indexOf(this.app.map.selected); return ids[(i + 1) % ids.length]; }
 }
 
 const mirror = (lan) => lan[0] + (9 - lan[1]) + lan[2] + (9 - lan[3]) + (lan[4] || '');
