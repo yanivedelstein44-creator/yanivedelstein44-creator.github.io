@@ -795,7 +795,7 @@ export class HubMuseum {
   /** קישוטי הבית שנקנו ביהלומים, והמקום שהם תופסים (התושבים עוקפים אותם) */
   syncDecor() {
     const own = this.app.economy?.s.decor || []; this.decor ||= new HomeDecor(this.group); this.baseBlockers ||= this.blockers;
-    this.decor.show(own); this.blockers = [...this.baseBlockers, ...own.flatMap((id) => (DECOR_AT[id] || []).map(([x, z, r]) => ({ x, z, r })))];
+    this.decor.show(own, (a) => this.shoreRadius(a), this.extent); this.blockers = [...this.baseBlockers, ...own.flatMap((id) => (DECOR_AT[id] || []).map(([x, z, r]) => ({ x, z, r })))];
   }
 
   /** מה הים הביא היום: מקום פנוי אחר לכל יום ולכל מציאה, בצד שרואים מהמצלמה */
@@ -967,7 +967,7 @@ export class HubMuseum {
     }
     if (solids.length) { const mesh = new THREE.Mesh(mergeGeometries(solids, false), MONUMENT_SOLID); mesh.receiveShadow = true; this.chunksGroup.add(mesh); }
     if (glows.length) this.chunksGroup.add(new THREE.Mesh(mergeGeometries(glows, false), MONUMENT_GLOW));
-    this.extent = outer;
+    this.extent = outer; if (this.decor) this.syncDecor(); // הקישוטים בים זזים עם החוף
     this.shape = this.shapePoints();
     if (this.active) this.sm.setIslandRadius(outer, HUB_BASE_R, this.shape, this.pieces.map((p) => p.slot));
     this.buildMicro();

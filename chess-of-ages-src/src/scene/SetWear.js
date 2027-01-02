@@ -28,6 +28,13 @@ const star = (r = 0.03, d = 0.01) => { const s = new THREE.Shape(); for (let i =
 const leafGeo = (l = 0.16, w = 0.05) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(w, -l * 0.35, 0, -l); s.quadraticCurveTo(-w, -l * 0.35, 0, 0); const g = new THREE.ShapeGeometry(s, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.abs(p.getX(i)) * 0.5); g.computeVertexNormals(); return g; };
 const DS = { side: THREE.DoubleSide };
 
+/** פתיתים שמרחפים סביב הדמות, ציור אחד: at(i, t) מחזיר [x, y, z, סיבוב, סיבוב, גודל, זוויות?, צבע?] */
+function drift(geo, colors, n, at, x = {}) {
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6, ...x }), n), g = new THREE.Group(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(); im.frustumCulled = false; g.add(im);
+  const put = (dt, t) => { for (let i = 0; i < n; i++) { const [X, Y, Z, r, a, k, rot] = at(i, t); rot ? e.set(...rot) : e.set(r, a, r * 0.6); im.setMatrixAt(i, m.compose(p.set(X, Y, Z), q.setFromEuler(e), s.setScalar(Math.max(0.001, k)))); } im.instanceMatrix.needsUpdate = true; };
+  for (let i = 0; i < n; i++) im.setColorAt(i, c.setHex(colors[(at(i, 0)[7] ?? i) % colors.length])); put(0, 1); return { aura: g, update: put };
+}
+
 const WEAR = {
   // ================= כובעים (y = 0 בחריץ: קו המצח הוא בערך 0.03) =================
   captain_hat(k) {
@@ -110,7 +117,30 @@ const WEAR = {
     return { head: k.g };
   },
 
+  top_hat(k) {
+    const B = 0x1d1f2b; k.a(lathe([[0, 0.0], [0.168, 0.0], [0.156, 0.1], [0.172, 0.27], [0.175, 0.285], [0.165, 0.292], [0, 0.29]], 30), B, [0, 0.03, -0.01], [-0.07, 0, 0.04], [1, 1, 1], 0.42);
+    k.a(lathe([[0.15, 0.02], [0.25, 0.008], [0.272, 0.03], [0.262, 0.04], [0.245, 0.024], [0.15, 0.036]], 32), B, [0, 0.018, -0.005], [-0.07, 0, 0.04], [1, 1, 1.08], 0.42, 0, DS);
+    k.a(G.cyl(0.166, 0.173, 0.055, 28, true), 0xb5262c, [0, 0.068, -0.008], [-0.07, 0, 0.04], [1, 1, 1], 0.6, 0, DS); k.gold(star(0.032, 0.01), [0.07, 0.075, 0.152], [0, 0.45, 0]);
+    return { head: k.g };
+  },
+  laurel_wreath(k) {
+    k.a(G.torus(0.166, 0.009, 6, 30), 0xb98a2e, [0, 0.035, -0.005], [Math.PI / 2 - 0.14, 0, 0], [1, 1, 1], 0.35, 0.8);
+    for (const s of [-1, 1]) for (let i = 0; i < 11; i++) for (const d of [0, 1]) { const a = s * (0.32 + i * 0.262), m = k.a(leafGeo(0.1, 0.032), i % 2 ? 0xf0c452 : 0xd9a436, [Math.sin(a) * 0.17, 0.045 - Math.cos(a) * -0.018 + (d ? 0.012 : -0.012), Math.cos(a) * 0.17 - 0.005], [0, 0, 0], [1, 1, 1], 0.35, 0.75, DS); m.rotation.set(0, a, s * (d ? 2.15 : 1.25), 'YXZ'); }
+    for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.55; k.a(G.sph(0.013, 8, 6), 0xc8402e, [Math.sin(a) * 0.182, 0.06, Math.cos(a) * 0.182 - 0.005]); }
+    return { head: k.g };
+  },
+
   // ================= תלבושות =================
+  tuxedo(k) {
+    const B = 0x20222f, W = 0xfbfaf5, t = kit(); t.a(garment(1.05), B, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.55);
+    const s = new THREE.Shape(); s.moveTo(-0.062, 0.2); s.lineTo(0.062, 0.2); s.lineTo(0, -0.2); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); t.a(g, W, [0, 0.272, 0.132], [-0.06, 0, 0], [1, 1, 1], 0.7);
+    for (const q of [-1, 1]) { t.a(G.box(0.034, 0.4, 0.016), 0x3a3d50, [q * 0.058, 0.272, 0.139], [-0.06, 0, q * -0.155], [1, 1, 1], 0.28); t.a(G.cone(0.032, 0.062, 4), 0xb5262c, [q * 0.03, 0.448, 0.136], [0, 0, q * Math.PI / 2], [1, 1, 0.6], 0.4); } t.a(G.sph(0.014, 10, 8), 0x8c1a20, [0, 0.448, 0.142]);
+    for (const y of [0.2, 0.28, 0.36]) t.a(G.sph(0.0085, 8, 6), 0x1a1a20, [0, y, 0.153]); t.a(G.cyl(0.07, 0.084, 0.05, 18), W, [0, 0.478, 0]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; t.a(G.sph(0.017, 8, 6), 0xd8313a, [0.1 + Math.cos(a) * 0.014, 0.345 + Math.sin(a) * 0.014, 0.147]); }
+    t.a(G.cyl(0.165, 0.167, 0.05, 24), 0xb5262c, [0, 0.03, 0], [0, 0, 0], [1, 1, 0.8], 0.4);
+    // זנב הפראק מאחור
+    skirt(k, B, 0.172, 0.235, 0.3, 0.55); for (const q of [-1, 1]) { const d = new THREE.Shape(); d.moveTo(-0.07, 0); d.lineTo(0.08, 0); d.lineTo(0.055, -0.5); d.lineTo(-0.02, -0.56); d.closePath(); k.a(new THREE.ExtrudeGeometry(d, { depth: 0.014, bevelEnabled: false }), B, [q * 0.075, 0.03, -0.17], [0.2, 0, 0], [q, 1, 1], 0.55, 0, DS); }
+    return { torso: t.g, hips: k.g, sleeve: 0x1c1e2a };
+  },
   captain_coat(k) {
     const N = 0x1f3a66, t = kit(); t.a(garment(1.05), N);
     for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) t.gold(G.sph(0.0145, 10, 8), chest(s * 0.36, 0.1 + i * 0.09, 0.006), [0, 0, 0], [1, 1, 0.7]); t.gold(G.cyl(0.062, 0.066, 0.02, 18), [s * 0.185, 0.452, 0], [0, 0, -s * 0.28]); for (let i = 0; i < 9; i++) { const a = -0.3 + (i / 8) * (Math.PI + 0.6); t.gold(G.capsule(0.006, 0.03, 3, 5), [s * (0.187 + Math.sin(a) * 0.062), 0.428 - Math.sin(a) * 0.02, Math.cos(a) * 0.062]); }
@@ -239,6 +269,31 @@ const WEAR = {
     k.g.children.forEach((m) => { m.position.y -= 0.06; }); return { hand: k.g };
   },
 
+  lollipop(k) {
+    k.a(G.cyl(0.015, 0.015, 1.0, 10), 0xfbf5ea, [0, 0.15, 0]); k.a(G.cyl(0.2, 0.2, 0.055, 32), 0xfff0f4, [0, 0.82, 0], [Math.PI / 2, 0, 0], [1, 1, 1], 0.18); k.a(G.torus(0.2, 0.028, 8, 34), 0xf0457a, [0, 0.82, 0], [0, 0, 0], [1, 1, 1], 0.18);
+    for (const z of [-1, 1]) for (let j = 0; j < 2; j++) { const pts = Array.from({ length: 26 }, (_, i) => { const u = i / 25, a = u * TAU * 1.5 + j * Math.PI; return new THREE.Vector3(Math.cos(a) * u * 0.18, 0.82 + Math.sin(a) * u * 0.18, z * 0.028); }); k.a(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.02, 6), j ? 0x5ec8e8 : 0xf0457a, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.18); }
+    for (const s of [-1, 1]) k.a(G.cone(0.055, 0.11, 4), 0xffd84a, [s * 0.055, 0.56, 0.02], [0, 0, s * Math.PI / 2], [1, 1, 0.5]); k.a(G.sph(0.024, 10, 8), 0xf0b02e, [0, 0.56, 0.026]);
+    return { hand: k.g };
+  },
+  umbrella(k) {
+    const c = [0xd8453c, 0xfdf6e6]; k.a(G.cyl(0.013, 0.013, 1.15, 8), 0x6b4527, [0, 0.35, 0]); k.a(G.torus(0.05, 0.016, 7, 14, Math.PI), 0x6b4527, [0.05, -0.22, 0], [0, 0, Math.PI]);
+    for (let i = 0; i < 8; i++) k.a(new THREE.SphereGeometry(0.46, 4, 8, (i / 8) * TAU, TAU / 8, 0, 1.15), c[i % 2], [0, 0.52, 0], [0, 0, 0], [1, 0.92, 1], 0.7, 0, DS); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; k.gold(G.sph(0.014, 8, 6), [Math.cos(a) * 0.42, 0.695, Math.sin(a) * 0.42]); } k.gold(G.cone(0.016, 0.07, 8), [0, 0.975, 0]);
+    return { hand: k.g };
+  },
+  guitar(k) {
+    const W = 0xd98a3c, D = 0x6b3a1c, s = new THREE.Shape(); s.moveTo(0, -0.2); s.bezierCurveTo(0.2, -0.2, 0.22, 0.02, 0.1, 0.07); s.bezierCurveTo(0.17, 0.14, 0.14, 0.27, 0.0, 0.27); s.bezierCurveTo(-0.14, 0.27, -0.17, 0.14, -0.1, 0.07); s.bezierCurveTo(-0.22, 0.02, -0.2, -0.2, 0, -0.2);
+    const o = (d, b) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 14 }); k.a(o(0.075, 0.012), D, [0, 0.0, -0.02], [0, 0, 0], [1, 1, 1], 0.35); k.a(o(0.01, 0.0), W, [0, 0.0, 0.062], [0, 0, 0], [1, 1, 1], 0.3);
+    k.a(G.cyl(0.046, 0.046, 0.01, 22), 0x24140a, [0, 0.085, 0.082], [Math.PI / 2, 0, 0]); k.a(G.torus(0.05, 0.008, 6, 24), 0xf0d8a8, [0, 0.085, 0.082]); k.a(G.box(0.11, 0.022, 0.02), D, [0, -0.08, 0.086]); k.a(G.box(0.05, 0.56, 0.03), D, [0, 0.45, 0.068]); k.a(G.box(0.075, 0.14, 0.028), D, [0, 0.79, 0.06]); for (let i = 0; i < 6; i++) k.a(G.box(0.05, 0.005, 0.006), 0xd8dce4, [0, 0.26 + i * 0.075, 0.085], [0, 0, 0], [1, 1, 1], 0.3, 0.8);
+    for (let i = 0; i < 4; i++) k.a(G.cyl(0.0022, 0.0022, 0.83, 4), 0xf2f4f8, [-0.015 + i * 0.01, 0.335, 0.094], [0, 0, 0], [1, 1, 1], 0.3, 0.6); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) k.gold(G.sph(0.0125, 8, 6), [q * 0.047, 0.745 + i * 0.043, 0.06]);
+    return { hand: k.g };
+  },
+  hour_staff(k) {
+    const glass = new THREE.MeshStandardMaterial({ color: 0xd6f4ff, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false }); k.a(G.cyl(0.017, 0.021, 1.0, 10), 0x3a2a5a, [0, 0.12, 0]); for (const y of [-0.34, 0.1, 0.56]) k.gold(G.torus(0.022, 0.008, 6, 14), [0, y, 0], [Math.PI / 2, 0, 0]);
+    for (const y of [0.645, 0.985]) k.gold(G.cyl(0.115, 0.115, 0.026, 24), [0, y, 0]); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; k.gold(G.cyl(0.009, 0.009, 0.33, 7), [Math.cos(a) * 0.097, 0.815, Math.sin(a) * 0.097]); }
+    k.a(lathe([[0.075, -0.155], [0.085, -0.1], [0.05, -0.03], [0.012, 0], [0.05, 0.03], [0.085, 0.1], [0.075, 0.155]], 20), glass, [0, 0.815, 0]); const S = { emissive: 0x35c8f0, emissiveIntensity: 0.6 }; k.a(G.cone(0.066, 0.075, 16), 0x7fe6ff, [0, 0.698, 0], [0, 0, 0], [1, 1, 1], 0.5, 0, S); k.a(G.cone(0.055, 0.07, 16), 0x7fe6ff, [0, 0.868, 0], [Math.PI, 0, 0], [1, 1, 1], 0.5, 0, S); k.a(G.cyl(0.004, 0.004, 0.12, 5), 0x7fe6ff, [0, 0.77, 0], [0, 0, 0], [1, 1, 1], 0.5, 0, S); k.gold(G.sph(0.03, 12, 8), [0, 1.03, 0]);
+    return { hand: k.g };
+  },
+
   // ================= הילה =================
   season_spring(k) {
     const petals = [], cols = [0xffb7d2, 0xffd9e6, 0xff8fb8, 0xffffff], geo = G.sph(0.06, 10, 6), g = new THREE.Group();
@@ -247,8 +302,20 @@ const WEAR = {
     const put = (t) => { petals.forEach((o, i) => { const y = (o.y + t * 0.07 * (1 + o.v)) % 1, a = o.a + t * o.v, k2 = Math.sin(y * Math.PI); p.set(Math.cos(a) * o.r, 0.25 + y * 1.55, Math.sin(a) * o.r); s.set(1, 0.16, 0.62).multiplyScalar(Math.min(1, k2 * 2.5) + 0.001); m.compose(p, q.setFromEuler(e.set(t * 1.3 + i, a, Math.sin(t + i))), s); im.setMatrixAt(i, m); }); im.instanceMatrix.needsUpdate = true; };
     put(1); g.add(im); return { aura: g, update: (dt, t) => put(t) };
   },
+  aura_snow: () => drift(G.octa(0.028), [0xffffff, 0xd6f0ff, 0xb8e2fb], 34, (i, t) => { const y = 1 - ((i * 0.618 + t * (0.055 + (i % 4) * 0.012)) % 1), a = i * 2.399 + Math.sin(t * 0.5 + i) * 0.22, r = 0.5 + ((i * 7) % 6) * 0.07; return [Math.cos(a) * r, 0.1 + y * 1.9, Math.sin(a) * r, t * 0.8 + i, a, Math.min(1, Math.sin(y * Math.PI) * 3) * (0.7 + (i % 3) * 0.3)]; }, { emissive: 0xffffff, emissiveIntensity: 0.12 }),
+  // שתי כנפיים לכל פרפר
+  aura_butterflies: () => { const w = new THREE.Shape(); w.moveTo(0, -0.01); w.bezierCurveTo(0.05, 0.09, 0.14, 0.09, 0.115, 0.02); w.bezierCurveTo(0.11, -0.005, 0.07, -0.01, 0.06, -0.015); w.bezierCurveTo(0.09, -0.05, 0.05, -0.1, 0, -0.03); return drift(new THREE.ShapeGeometry(w, 6), [0x4aa8f0, 0xffb02e, 0xf06aa8, 0x8a6af0], 16, (i, t) => { const n = i >> 1, s = i % 2 ? -1 : 1, a = n * 0.785 + t * (0.32 + (n % 3) * 0.07), r = 0.66 + Math.sin(t * 0.6 + n * 2) * 0.1, y = 0.55 + (n % 4) * 0.35 + Math.sin(t * 1.3 + n * 1.7) * 0.16; return [Math.cos(a) * r, y, Math.sin(a) * r, 0, 0, 1.15, [-0.5, -a + (s < 0 ? Math.PI : 0) , s * (0.35 + Math.sin(t * 11 + n) * 0.65) * (s < 0 ? -1 : 1)], n]; }, { side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.06 }); },
+  aura_planets: () => { const g = new THREE.Group(), P = [[0x4a90e0, 0.075, 0.62, 0.55, 0.95], [0xe8763a, 0.055, 0.74, 0.8, 1.45], [0xf0c860, 0.09, 0.82, 0.4, 0.5], [0x8ad0a0, 0.045, 0.56, 1.05, 1.7]].map(([c, r, R, v, y], i) => { const p = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: c, emissiveIntensity: 0.18 }); p.add(mesh(G.sph(r, 16, 12), m)); if (i === 2) p.add(mesh(G.torus(r * 1.6, r * 0.16, 6, 26), m, { rot: [1.2, 0.3, 0], scale: [1, 1, 0.5] })); g.add(p); return [p, R, v, y, i * 1.7]; }); const up = (dt, t) => P.forEach(([p, R, v, y, o]) => { const a = o + t * v; p.position.set(Math.cos(a) * R, y + Math.sin(a * 1.5) * 0.08, Math.sin(a) * R); p.rotation.y = t; }); up(0, 1); return { aura: g, update: up }; },
 };
+/** הילה לתמונה בחנות: אשכול קטן במקום טבעת רחבה סביב דמות */
+export function auraSample(id) {
+  const g = new THREE.Group(), src = WEAR[id](kit()).aura, im = src.children.find((o) => o.isInstancedMesh), c = new THREE.Color();
+  if (!im) { const P = [...src.children]; P.forEach((p, i) => { g.add(p); p.position.set([-0.13, 0.13, 0.0, 0.0][i] || 0, [0.02, 0.06, -0.13, 0.2][i] || 0, 0); }); return g; }
+  const fly = id === 'aura_butterflies', n = fly ? 8 : 9; for (let i = 0; i < n; i++) { im.getColorAt(i, c); const k = fly ? i >> 1 : i, a = k * 2.4, r = (fly ? 0.17 : 0.06) * Math.sqrt(k), m = new THREE.Mesh(im.geometry, im.material.clone()); m.material.color.copy(c); m.position.set(Math.cos(a) * r, Math.sin(a) * r, k * 0.01); if (fly) m.rotation.set(0.1, (i % 2 ? Math.PI : 0) + (i % 2 ? -0.5 : 0.5), 0); else { m.rotation.set(0.9 * Math.sin(k), 0.5, k * 0.9); if (id === 'season_spring') m.scale.set(1, 0.25, 0.62); } g.add(m); }
+  return g;
+}
 /** בונה פריט לבוש של סט, או null כשזה לא פריט כזה */
+export const SET_AURAS = ['season_spring', 'aura_snow', 'aura_butterflies', 'aura_planets'];
 export const buildSetWear = (id) => (WEAR[id] ? WEAR[id](kit()) : null);
 
 // ================= כסאות: מושב בגובה 0.54, גב ב-z = -0.45, רשת אחת =================
@@ -292,6 +359,23 @@ const THRONES = {
     b.add(loft([[0, 0, 0.1, 0.4], [-0.06, 0.35, 0.1, 0.43], [-0.1, 0.72, 0.1, 0.39], [-0.1, 0.98, 0.09, 0.27], [-0.08, 1.12, 0.03, 0.12]], 18, 18).rotateY(-Math.PI / 2), W, [0, 0.5, -0.44]); b.add(loft([[0, 0, 0.05, 0.28], [-0.05, 0.3, 0.06, 0.31], [-0.085, 0.6, 0.05, 0.27], [-0.09, 0.66, 0.01, 0.1]], 14, 16).rotateY(-Math.PI / 2), O, [0, 0.58, -0.375]); b.add(G.capsule(0.095, 0.26, 5, 12), O, [0, 1.38, -0.465], [0, 0, Math.PI / 2]);
     for (const s of [-1, 1]) { b.box(0.15, 0.09, 0.62, W, [s * 0.52, 0.77, -0.02]); b.box(0.1, 0.3, 0.16, D, [s * 0.5, 0.6, -0.14]); [0xff5a3a, 0xffd03a, 0x52d273].forEach((c, i) => b.sph(0.022, c, [s * 0.52, 0.822, -0.14 + i * 0.075], undefined, 8, true)); b.cyl(0.05, 0.11, 0.34, GR, [s * 0.3, 0.6, -0.66], 12); b.cone(0.085, 0.2, 0xff9a3a, [s * 0.3, 0.36, -0.66], 4, [Math.PI, 0, 0], true); }
     b.cyl(0.014, 0.018, 0.15, D, [0.52, 0.87, 0.2], 8, [0.2, 0, 0]); b.sph(0.042, 0xff4a3a, [0.52, 0.955, 0.217], undefined, 12);
+  },
+  cloud_throne(b) {
+    const W = 0xfdfeff, S = 0xdcebfa, Y = 0xffd45a; for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; b.sph(0.27 + (i % 3) * 0.05, i % 2 ? W : S, [Math.sin(a) * 0.52, 0.24, Math.cos(a) * 0.46], undefined, 16); } b.sph(0.56, W, [0, 0.3, 0], [1, 0.52, 0.95], 22); b.sph(0.42, 0xfff2c8, [0, 0.47, 0.03], [1, 0.22, 0.95], 20);
+    for (const [x, y, r] of [[0, 1.0, 0.44], [-0.36, 0.86, 0.33], [0.36, 0.86, 0.33], [-0.22, 1.36, 0.32], [0.24, 1.4, 0.3], [0, 1.58, 0.26]]) b.sph(r, x ? W : S, [x, y, -0.55], [1, 1, 0.68], 18); for (const s of [-1, 1]) { b.sph(0.2, W, [s * 0.54, 0.66, -0.08], [0.9, 0.85, 1.5], 16); b.sph(0.16, S, [s * 0.55, 0.69, 0.22], undefined, 14); }
+    b.add(G.torus(0.72, 0.045, 8, 40, Math.PI), 0xf0695a, [0, 0.95, -0.72]); b.add(G.torus(0.8, 0.045, 8, 40, Math.PI), Y, [0, 0.95, -0.74]); b.add(G.torus(0.88, 0.045, 8, 40, Math.PI), 0x6ab8f0, [0, 0.95, -0.76]); for (const [x, y, z] of [[-0.66, 0.2, 0.52], [0.7, 0.3, 0.44], [0.3, 1.62, -0.3]]) b.add(star(0.1, 0.03), Y, [x, y, z], [-0.2, x * 0.4, 0.2], undefined, true);
+  },
+  crystal_throne(b) {
+    const A = 0x9a7cf0, L = 0xc8b4ff, C = 0x6fdcf0, S = 0x5d6478, cr = (x, y, z, h, r, c, rx = 0, rz = 0, glow = false) => { b.cyl(r, r * 0.86, h, c, [x, y + h / 2, z], 6, [rx, 0.3, rz], glow); const q = new THREE.Euler(rx, 0.3, rz), t = new THREE.Vector3(0, h / 2 + r * 0.8, 0).applyEuler(q); b.cone(r, r * 1.6, c, [x + t.x, y + h / 2 + t.y, z + t.z], 6, [rx, 0.3, rz], glow); };
+    b.add(new THREE.DodecahedronGeometry(0.72), S, [0, 0.15, 0], [0.3, 0.4, 0], [1.1, 0.5, 1.05]); b.cyl(0.52, 0.6, 0.3, 0x747c92, [0, 0.37, 0], 8); b.box(0.9, 0.08, 0.8, A, [0, 0.52, 0]);
+    for (const [x, h, r, c, rz] of [[0, 1.25, 0.2, L, 0], [-0.24, 1.0, 0.17, A, 0.1], [0.24, 1.0, 0.17, A, -0.1], [-0.45, 0.68, 0.13, C, 0.22], [0.45, 0.68, 0.13, C, -0.22]]) cr(x, 0.4, -0.5, h, r, c, -0.08, rz); for (const s of [-1, 1]) { b.box(0.14, 0.1, 0.62, L, [s * 0.52, 0.76, -0.04]); cr(s * 0.52, 0.35, 0.24, 0.42, 0.085, A); cr(s * 0.7, 0.05, 0.3, 0.3, 0.1, C, 0.2, -s * 0.4, true); cr(s * 0.42, 0.02, 0.62, 0.16, 0.07, L, 0.4, -s * 0.2); }
+  },
+  book_throne(b) {
+    const P = 0xf6ecd2, book = (x, y, z, w, h, d, c, r = 0) => { b.box(w, h, d, P, [x, y + h / 2, z], [0, r, 0]); for (const k of [0, 1]) b.box(w + 0.06, 0.03, d + 0.05, c, [x, y + (k ? h - 0.012 : 0.012), z], [0, r, 0]); b.box(0.035, h, d + 0.05, c, [x - Math.cos(r) * (w / 2 + 0.018), y + h / 2, z + Math.sin(r) * (w / 2 + 0.018)], [0, r, 0]); b.box(0.04, h * 0.3, d * 0.5, GD, [x - Math.cos(r) * (w / 2 + 0.022), y + h / 2, z + Math.sin(r) * (w / 2 + 0.022)], [0, r, 0]); }, GD = 0xe6b34a;
+    book(0, 0, 0, 1.18, 0.17, 1.1, 0x8c2f2a, 0.05); book(0.02, 0.17, -0.02, 1.1, 0.14, 1.02, 0x234f7a, -0.05); book(0, 0.31, 0, 1.04, 0.15, 0.96, 0x2f6b4a, 0.03); b.box(0.9, 0.08, 0.84, 0xc8402e, [0, 0.5, 0.02]);
+    // הגב: ספר ענק פתוח
+    b.box(1.16, 1.36, 0.07, 0x4a2f7a, [0, 1.14, -0.6], [-0.08, 0, 0]); for (const s of [-1, 1]) { b.box(0.5, 1.22, 0.07, P, [s * 0.265, 1.15, -0.535], [-0.08, s * -0.13, 0]); for (let i = 0; i < 6; i++) b.box(0.34 - (i % 3) * 0.05, 0.022, 0.012, 0xb09c74, [s * 0.27, 1.56 - i * 0.14, -0.53 + i * 0.011], [-0.08, s * -0.13, 0]); b.box(0.17, 0.17, 0.05, GD, [s * 0.51, 1.77, -0.63], [-0.08, 0, 0.78]); }
+    for (const s of [-1, 1]) { const C = s < 0 ? [0xd98a2c, 0x2f6b4a] : [0x234f7a, 0x8c2f2a]; book(s * 0.54, 0.46, 0.0, 0.2, 0.14, 0.66, C[0], s * 0.04); book(s * 0.54, 0.6, 0.02, 0.18, 0.13, 0.6, C[1], -s * 0.06); } b.box(0.07, 0.34, 0.015, 0xd8453c, [0.1, 0.45, 0.56], [0.1, 0, 0]); book(-0.66, 0, 0.5, 0.34, 0.1, 0.26, 0xd98a2c, 0.5); b.cyl(0.05, 0.06, 0.16, 0xfbf6e6, [-0.66, 0.19, 0.5], 12); b.cone(0.026, 0.08, 0xffb030, [-0.66, 0.32, 0.5], 8, undefined, true);
   },
   season_summer(b) {
     const WD = 0xd9a765, cols = [0x2fa8d8, 0xfdf6e4], SAND = 0xf0d9a2;

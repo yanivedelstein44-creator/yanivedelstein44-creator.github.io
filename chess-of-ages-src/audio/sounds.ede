@@ -98,3 +98,20 @@ mix pet_penguin = penguin_a + penguin_a@0.17
 sfx fx_candy base=sparkle pitch=+2 len=0.6 bright=0.5
 sfx fx_wizard model=magic kind=arcane len=0.9 pitch=+4 bright=0.5
 sfx fx_ice model=magic kind=ice len=0.8 pitch=+3 bright=0.45
+# ---------- חיות ואפקטים בודדים ----------
+sfx frog_a model=tone wave=saw note=E3 slide=5 vib=1.5 vibrate=30 attack=0.01 decay=0.08 sustain=0.3 release=0.05 len=0.14 cutoff=1100
+mix pet_frog = frog_a + frog_a@0.17
+sfx pet_panda model=tone wave=sine note=D6 slide=-4 vib=1 vibrate=20 attack=0.02 decay=0.1 sustain=0.3 release=0.07 len=0.26 bright=0.45
+sfx pet_koala model=tone wave=saw note=D3 slide=-3 vib=1.2 vibrate=14 attack=0.06 decay=0.2 sustain=0.5 release=0.15 len=0.5 noise=0.12 cutoff=800
+sfx octo_a model=tone wave=sine note=A4 slide=10 attack=0.004 decay=0.06 sustain=0 release=0.03 len=0.08
+mix pet_octopus = octo_a + octo_a@0.1*0.8 + octo_a@0.24*0.9
+sfx pet_dino model=tone wave=saw note=G3 slide=-6 vib=1.5 vibrate=19 attack=0.03 decay=0.2 sustain=0.5 release=0.15 len=0.5 noise=0.2 cutoff=1400 res=0.25
+sfx fx_leaves model=whoosh len=0.7 speed=0.5 pitch=2
+sfx fx_hearts base=sparkle pitch=-3 len=0.6 bright=0.4
+sfx fx_petals base=sparkle pitch=-5 len=0.7 bright=0.35
+sfx fx_bubbles base=pop note=E5 len=0.07
+sfx coin_a model=impact mat=metal size=0.12 force=0.5
+mix fx_coins = coin_a + coin_a@0.07*0.8 + coin_a@0.15*0.9 + coin_a@0.26*0.6 + coin_a@0.38*0.5
+sfx gear_a model=impact mat=metal size=0.3 force=0.45 damp=0.6
+mix fx_gears = gear_a + gear_a@0.08*0.7 + gear_a@0.16*0.8 + gear_a@0.3*0.5
+sfx fx_time model=magic kind=arcane len=1.0 pitch=+7 bright=0.45

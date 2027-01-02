@@ -1,6 +1,6 @@
 /**
  * הסטים המתואמים: כל סט הוא חמישה פריטים באותו סגנון. שמונה נקנים ביהלומים (כל פריט לבד, או כל מה שחסר בהנחה),
- * ושניים בכסף אמיתי (product). price = null: עוד אין מוצר בחנות, והסט לא מוצג לשחקנים.
+ * ושניים בכסף אמיתי (product). יניב אישר 14.90 ₪ לסט (2.1.2027). בגרסת Google Play סט מוצג רק כשהמוצר קיים שם.
  * כאן גם הפריטים שלא נקנים: פרסי העונה, המציאות מהים והישגים. הכול מראה בלבד, שום פריט לא עוזר לנצח.
  * w(slot, id, מחיר, נדירות, שם בעברית, שם באנגלית)
  */
@@ -19,8 +19,8 @@ export const SETS = [
   { id: 'candy', he: 'הממתקים', en: 'The Sweets', items: ['candy_hat', 'candy_coat', 'candy_pieces', 'candy_fx'], pet: 'set_gummy' },
   { id: 'toys', he: 'הצעצועים', en: 'The Toys', items: ['toys_hat', 'toys_coat', 'toys_pieces', 'toys_throne'], pet: 'set_robodog' },
   { id: 'wizard', he: 'הקוסם', en: 'The Wizard', items: ['wizard_hat', 'wizard_coat', 'wizard_pieces', 'wizard_fx'], pet: 'set_cat' },
-  { id: 'space', he: 'החלל', en: 'Space', product: 'set_space', price: null, items: ['space_hat', 'space_coat', 'space_pieces', 'space_throne'], pet: 'set_alien' },
-  { id: 'ice', he: 'הקרח', en: 'Ice', product: 'set_ice', price: null, items: ['ice_hat', 'ice_coat', 'ice_pieces', 'ice_fx'], pet: 'set_penguin' },
+  { id: 'space', he: 'החלל', en: 'Space', product: 'set_space', price: 14.9, items: ['space_hat', 'space_coat', 'space_pieces', 'space_throne'], pet: 'set_alien' },
+  { id: 'ice', he: 'הקרח', en: 'Ice', product: 'set_ice', price: 14.9, items: ['ice_hat', 'ice_coat', 'ice_pieces', 'ice_fx'], pet: 'set_penguin' },
 ];
 export const PAID_SETS = SETS.filter((s) => s.product);
 export const setOf = (id) => SETS.find((s) => s.pet === id || s.items.includes(id)) || null;
@@ -79,6 +79,30 @@ export const SET_ITEMS = [
   w('fx', 'ice_fx', 0, 'legendary', 'סופת שלג', 'Snow Burst', paid),
   // אביזרים לחיה
   w('petacc', 'petacc_none', 0, 'common', 'בלי אביזר', 'No Accessory', { set: false, base: true }),
+  // ---- בודדים, בלי סט ----
+  w('head', 'top_hat', 500, 'rare', 'צילינדר', 'Top Hat'),
+  w('armor', 'tuxedo', 800, 'epic', 'חליפת ערב', 'Tuxedo'),
+  w('weapon', 'lollipop', 300, 'common', 'סוכרייה ענקית', 'Giant Lollipop'),
+  w('weapon', 'umbrella', 400, 'rare', 'מטרייה', 'Umbrella'),
+  w('weapon', 'guitar', 650, 'epic', 'גיטרה', 'Guitar'),
+  w('throne', 'cloud_throne', 900, 'epic', 'כס הענן', 'Cloud Throne'),
+  w('throne', 'crystal_throne', 1400, 'legendary', 'כס הגבישים', 'Crystal Throne'),
+  w('pieces', 'paper_pieces', 800, 'epic', 'כלי אוריגמי', 'Origami Pieces'),
+  w('pieces', 'porcelain_pieces', 1000, 'legendary', 'כלי חרסינה', 'Porcelain Pieces'),
+  w('pieces', 'clockwork_pieces', 1300, 'legendary', 'כלי שעון', 'Clockwork Pieces'),
+  w('pieces', 'lava_pieces', 1400, 'legendary', 'כלי לבה', 'Lava Pieces'),
+  w('fx', 'leaves_fx', 450, 'rare', 'עלים ברוח', 'Falling Leaves'),
+  w('fx', 'hearts_fx', 500, 'rare', 'לבבות', 'Hearts'),
+  w('fx', 'petals_fx', 550, 'rare', 'פריחת דובדבן', 'Cherry Blossom'),
+  w('fx', 'bubbles_fx', 600, 'rare', 'בועות סבון', 'Soap Bubbles'),
+  w('fx', 'coins_fx', 650, 'epic', 'גשם מטבעות', 'Coin Shower'),
+  w('fx', 'gears_fx', 700, 'epic', 'גלגלי שיניים', 'Flying Gears'),
+  w('petacc', 'pet_bow', 300, 'common', 'פפיון לחיה', 'Pet Bow Tie'),
+  w('petacc', 'pet_glasses', 450, 'rare', 'משקפי שמש לחיה', 'Pet Sunglasses'),
+  w('petacc', 'pet_crown', 700, 'epic', 'כתר קטן לחיה', 'Little Pet Crown'),
+  w('aura', 'aura_snow', 650, 'epic', 'שלג שקט', 'Quiet Snow'),
+  w('aura', 'aura_butterflies', 750, 'epic', 'פרפרים', 'Butterflies'),
+  w('aura', 'aura_planets', 1100, 'legendary', 'כוכבי לכת', 'Planets'),
   // ---- לא נקנים ----
   // המסלול העונתי, רמה 10 במסלול המלא
   w('petacc', 'season_winter', 0, 'legendary', 'כובע צמר וצעיף', 'Woolly Hat & Scarf', { prize: true, season: 0 }),
@@ -92,6 +116,11 @@ export const SET_ITEMS = [
   // הישגים
   w('petacc', 'medal_time', 0, 'legendary', 'מדליית הזמן לחיה', 'Medal of Time', { prize: true, ach: 'pirates10' }),
   w('pieces', 'royal_pieces', 0, 'legendary', 'כלי המלוכה', 'Royal Pieces', { prize: true, ach: 'island50' }),
+  w('head', 'laurel_wreath', 0, 'legendary', 'זר הדפנה', 'Laurel Wreath', { prize: true, ach: 'beat_hard' }),
+  w('weapon', 'hour_staff', 0, 'legendary', 'מטה שעון החול', 'Hourglass Staff', { prize: true, ach: 'streak7' }),
+  w('throne', 'book_throne', 0, 'legendary', 'כס הספרים', 'Throne of Books', { prize: true, ach: 'puzzle7' }),
+  w('fx', 'time_fx', 0, 'legendary', 'שברי הזמן', 'Time Shards', { prize: true, ach: 'lastking' }),
+  w('petacc', 'party_hat', 0, 'legendary', 'כובע מסיבה לחיה', 'Pet Party Hat', { prize: true, ach: 'gifts10' }),
 ];
 export const SEA_PRIZES = SET_ITEMS.filter((x) => x.sea).sort((a, b) => a.sea - b.sea).map((x) => x.id);
 export const SEASON_ITEM = Object.fromEntries(SET_ITEMS.filter((x) => x.season != null).map((x) => [x.season, x.id]));
@@ -108,6 +137,11 @@ export const SET_PETS = Object.fromEntries([
   pet('set_gummy', 'דובון גומי', 'Gummy Bear', 900, 'gummy', 'דובון מג׳לי אדום ומתוק', 'A sweet red jelly bear'),
   pet('set_robodog', 'כלב רובוט', 'Robot Dog', 1100, 'robodog', 'כלב צעצוע עם מפתח קפיץ', 'A toy dog with a wind-up key'),
   pet('set_cat', 'החתול השחור', 'Black Cat', 1300, 'cat', 'חתול שחור עם עיניים ירוקות', 'A black cat with green eyes'),
+  pet('set_frog', 'צפרדע', 'Frog', 600, 'frog', 'צפרדע ירוקה ועגולה עם חיוך ענק', 'A round green frog with a huge smile'),
+  pet('set_panda', 'פנדה אדומה', 'Red Panda', 700, 'panda', 'פנדה אדומה עם זנב מפוספס ועבה', 'A red panda with a thick striped tail'),
+  pet('set_koala', 'קואלה', 'Koala', 750, 'koala', 'קואלה אפורה ורכה עם אוזניים צמריריות', 'A soft grey koala with woolly ears'),
+  pet('set_octopus', 'תמנון', 'Octopus', 950, 'octopus', 'תמנון סגול עם שמונה זרועות', 'A purple octopus with eight arms'),
+  pet('set_dino', 'גור דינוזאור', 'Baby Dinosaur', 1300, 'dino', 'טירנוזאור קטן עם ידיים קצרות', 'A little T-rex with tiny arms'),
   pet('set_alien', 'החייזר', 'Little Alien', 0, 'alien', 'חייזר ירוק בתוך צלחת מעופפת', 'A green alien in a flying saucer', { paid: 'set_space', flies: true }),
   pet('set_penguin', 'פינגווין', 'Penguin', 0, 'penguin', 'פינגווין שמנמן עם צעיף', 'A chubby penguin with a scarf', { paid: 'set_ice' }),
 ]);

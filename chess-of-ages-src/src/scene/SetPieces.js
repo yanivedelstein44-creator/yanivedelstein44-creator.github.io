@@ -134,6 +134,53 @@ const DEF = {
     // מלך: פתית שלג
     k(add) { for (let i = 0; i < 3; i++) add(box(0.034, 0.32, 0.034), 'accent', [0, 1.31, 0], [0, 0, (i / 3) * Math.PI]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, x = Math.sin(a), y = Math.cos(a); for (const s of [-1, 1]) add(box(0.02, 0.07, 0.026), 'accent', [x * 0.115 + Math.cos(a) * s * 0.02, 1.31 + y * 0.115 - Math.sin(a) * s * 0.02, 0], [0, 0, -a - s * 0.75]); } add(flat(new THREE.OctahedronGeometry(0.05)), 'body', [0, 1.31, 0], [0, 0, 0], [1, 1, 1.1]); },
   },
+  // נייר מקופל: פאות גדולות ושטוחות
+  paper_pieces: {
+    white: () => [std({ color: 0xfdfbf4, roughness: 0.9, flatShading: true }), std({ color: 0xe8604a, roughness: 0.9, flatShading: true })],
+    black: () => [std({ color: 0x2c4f86, roughness: 0.9, flatShading: true }), std({ color: 0xf6d36a, roughness: 0.9, flatShading: true })],
+    segs: 6, flat: true,
+    collar(add, t) { const [r, y] = COL[t]; add(flat(cyl(r + 0.045, r - 0.02, 0.045, 6)), 'accent', [0, y, 0]); add(flat(cyl(BASE[t] * 0.9, BASE[t] * 1.02, 0.05, 6)), 'accent', [0, 0.1, 0]); },
+    p(add) { add(flat(new THREE.OctahedronGeometry(0.185)), 'body', [0, 0.69, 0], [0, 0.4, 0], [1, 0.95, 1]); add(flat(cone(0.06, 0.1, 4)), 'accent', [0, 0.89, 0]); },
+    r(add) { ring(add, 6, 0.25, 0.92, (x, y, z, a) => add(flat(cone(0.085, 0.17, 4)), 'body', [x, y, z], [0, -a + Math.PI / 4, 0])); add(flat(cyl(0.27, 0.27, 0.025, 6)), 'accent', [0, 0.845, 0]); },
+    b(add) { add(flat(cone(0.06, 0.13, 4)), 'accent', [0, 1.13, 0]); for (const s of [-1, 1]) add(flat(cone(0.1, 0.24, 3)), 'accent', [s * 0.17, 0.84, 0], [0, 0, -s * 1.15], [1, 1, 0.3]); },
+    q(add) { ring(add, 6, 0.205, 1.06, (x, y, z, a, i) => add(flat(cone(0.075, 0.24, 4)), i % 2 ? 'accent' : 'body', [x * 1.08, y + 0.02, z * 1.08], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3])); add(flat(new THREE.OctahedronGeometry(0.1)), 'accent', [0, 1.13, 0]); },
+    k(add) { add(flat(cone(0.15, 0.16, 4)), 'body', [0, 1.14, 0]); add(flat(new THREE.OctahedronGeometry(0.05)), 'accent', [0, 1.33, 0], [0, 0, 0], [0.95, 3.0, 0.8]); add(flat(new THREE.OctahedronGeometry(0.05)), 'accent', [0, 1.35, 0], [0, 0, 0], [2.5, 0.95, 0.8]); },
+  },
+  // חרסינה: לבן עם כחול, וכחול עמוק עם לבן
+  porcelain_pieces: {
+    white: () => [std({ color: 0xfbfcff, roughness: 0.1 }), std({ color: 0x2c5cb8, roughness: 0.15 })],
+    black: () => [addRim(std({ color: 0x163a86, roughness: 0.1 }), 0xbcd8ff, 2.3, 0.55), std({ color: 0xf6f0de, roughness: 0.15 })],
+    collar(add, t) { const [r, y] = COL[t]; add(tor(r, 0.02), 'accent', [0, y, 0], LAY); ring(add, 10, BASE[t] * 0.83, 0.15, (x, yy, z, a) => { add(sph(0.034, 8, 6), 'accent', [x, yy, z], [0, -a, 0.6], [0.5, 1, 1]); }); add(tor(BASE[t] * 0.97, 0.015), 'accent', [0, 0.06, 0], LAY); const g = { p: [0.16, 0.32], r: [0.238, 0.45], n: null, b: [0.15, 0.36], q: [0.172, 0.42], k: [0.185, 0.44] }[t]; if (g) { ring(add, 5, g[0], g[1], (x, yy, z, a) => { for (let i = 0; i < 5; i++) { const b = (i / 5) * TAU; add(sph(0.022, 7, 5), 'accent', [x - Math.sin(a) * Math.cos(b) * 0.032, yy + Math.sin(b) * 0.032, z + Math.cos(a) * Math.cos(b) * 0.032], [0, -a, 0], [0.5, 1, 1]); } }); } },
+    p(add) { add(sph(0.158, 24, 16), 'body', [0, 0.69, 0]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; add(sph(0.04, 8, 6), 'accent', [Math.cos(a) * 0.13, 0.78, Math.sin(a) * 0.13], [0, -a, 0.9], [0.4, 1, 0.75]); } add(sph(0.03, 10, 8), 'accent', [0, 0.855, 0]); },
+    r(add) { ring(add, 6, 0.265, 0.91, (x, y, z, a) => { add(box(0.095, 0.11, 0.08), 'body', [x, y, z], [0, -a, 0]); add(sph(0.026, 8, 6), 'accent', [x * 1.15, y, z * 1.15]); }); add(tor(0.292, 0.014), 'accent', [0, 0.85, 0], LAY); },
+    b(add) { add(sph(0.055), 'accent', [0, 1.09, 0]); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; add(sph(0.05, 8, 6), 'accent', [Math.cos(a) * 0.187, 0.9, Math.sin(a) * 0.187], [0, -a, 0.45], [0.3, 1.5, 0.7]); } add(tor(0.206, 0.012), 'accent', [0, 0.79, 0], LAY); },
+    q(add) { ring(add, 8, 0.222, 1.05, (x, y, z, a) => { for (const s of [-1, 1]) add(sph(0.045, 8, 6), 'body', [x - Math.sin(a) * s * 0.02, y + 0.01, z + Math.cos(a) * s * 0.02], [0, -a, 0], [0.55, 1.5, 0.7]); add(sph(0.028, 8, 6), 'accent', [x, y + 0.085, z]); }); add(sph(0.085, 18, 12), 'body', [0, 1.1, 0]); add(tor(0.07, 0.014), 'accent', [0, 1.14, 0], LAY); },
+    k(add) { cross(add, 'accent', 0.031, 0.2); add(tor(0.155, 0.02), 'accent', [0, 1.09, 0], LAY); for (const [x, y] of [[0, 1.4], [0.1, 1.28], [-0.1, 1.28]]) add(sph(0.034, 10, 8), 'body', [x, y, 0]); },
+  },
+  clockwork_pieces: {
+    white: () => [std({ color: 0xe9d3a2, roughness: 0.3, metalness: 0.55 }), std({ color: 0xc06a34, roughness: 0.3, metalness: 0.7 })],
+    black: () => [addRim(std({ color: 0x3a3f4c, roughness: 0.34, metalness: 0.65 }), 0xffe0b0, 2.3, 0.5), std({ color: 0xf0bf4a, roughness: 0.28, metalness: 0.8 })],
+    // גלגל שיניים במקום צווארון, ומסמרות על הבסיס
+    collar(add, t) { const [r, y] = COL[t], R = r + 0.02; add(cyl(R, R, 0.04, 22), 'accent', [0, y, 0]); ring(add, 12, R + 0.012, y, (x, yy, z, a) => add(box(0.05, 0.036, 0.04), 'accent', [x, yy, z], [0, -a, 0])); ring(add, 12, BASE[t] * 0.93, 0.095, (x, yy, z) => add(sph(0.022, 8, 6), 'accent', [x, yy, z])); add(tor(BASE[t] * 0.98, 0.013), 'accent', [0, 0.05, 0], LAY); },
+    p(add) { add(sph(0.155, 22, 16), 'body', [0, 0.69, 0]); add(tor(0.157, 0.018), 'accent', [0, 0.69, 0], LAY); add(tor(0.157, 0.014), 'accent', [0, 0.69, 0]); add(cyl(0.03, 0.04, 0.05, 10), 'accent', [0, 0.855, 0]); },
+    r(add) { ring(add, 8, 0.27, 0.91, (x, y, z, a) => add(box(0.085, 0.12, 0.07), 'body', [x, y, z], [0, -a, 0])); add(cyl(0.16, 0.16, 0.02, 22), 'accent', [0, 0.825, 0]); ring(add, 8, 0.17, 0.825, (x, y, z, a) => add(box(0.04, 0.02, 0.035), 'accent', [x, y, z], [0, -a, 0])); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; add(tor(0.07, 0.016, 18), 'accent', [Math.sin(a) * 0.236, 0.46, Math.cos(a) * 0.236], [0, a, 0]); add(sph(0.022, 8, 6), 'accent', [Math.sin(a) * 0.24, 0.46, Math.cos(a) * 0.24]); } },
+    b(add) { add(cyl(0.022, 0.03, 0.08, 10), 'accent', [0, 1.08, 0]); add(sph(0.045), 'accent', [0, 1.13, 0]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; add(loft([[0.155, 0.64, 0.01, 0.014], [0.21, 0.79, 0.012, 0.015], [0.19, 0.91, 0.01, 0.013], [0.06, 1.05, 0.008, 0.01]], 10, 6).rotateY(-a), 'accent'); } add(tor(0.208, 0.018), 'accent', [0, 0.8, 0], LAY); },
+    q(add) { ring(add, 8, 0.222, 1.05, (x, y, z, a) => { add(cyl(0.018, 0.022, 0.13, 8), 'accent', [x, y, z]); add(sph(0.034, 10, 8), 'accent', [x, y + 0.085, z]); }); add(tor(0.222, 0.016), 'accent', [0, 1.06, 0], LAY); add(sph(0.095, 18, 12), 'body', [0, 1.11, 0]); add(tor(0.096, 0.013), 'accent', [0, 1.11, 0], [0.5, 0.3, 0]); },
+    k(add) { add(cyl(0.022, 0.026, 0.14, 10), 'accent', [0, 1.17, 0]); add(tor(0.082, 0.024, 22), 'accent', [0, 1.31, 0]); ring(add, 8, 0.11, 0, (x, y, z, a) => add(box(0.042, 0.038, 0.034), 'accent', [x, 1.31 + z, 0], [0, 0, a])); for (const r of [0, Math.PI / 2]) add(box(0.15, 0.026, 0.024), 'accent', [0, 1.31, 0], [0, 0, r]); add(cap(0.02, 0.05), 'accent', [0, 1.46, 0]); },
+  },
+  // אבן וולקנית: הבהיר הוא אפר בהיר, הכהה בזלת, ובשניהם לבה חמה
+  lava_pieces: {
+    white: () => [std({ map: speckleTex('setAsh', 0xe6ddd2, 0xb9aca0, { density: 0.96, seed: 81 }), roughness: 0.85 }), std({ color: 0xff7a1e, roughness: 0.4, emissive: 0xff4a00, emissiveIntensity: 0.55 })],
+    black: () => [addRim(std({ map: speckleTex('setBasalt', 0x2a2628, 0x120f11, { density: 0.95, seed: 82 }), roughness: 0.6 }), 0xffa060, 2.2, 0.8), std({ color: 0xff4a12, roughness: 0.35, emissive: 0xff2a00, emissiveIntensity: 0.95 })],
+    segs: 11, flat: true,
+    // סדקי לבה שעולים מהבסיס
+    collar(add, t) { const [r, y] = COL[t]; add(tor(r, 0.022, 11), 'accent', [0, y, 0], LAY); ring(add, 7, r + 0.004, y, (x, yy, z, a, i) => add(cap(0.02, 0.03 + (i % 3) * 0.035), 'accent', [x, yy - 0.035 - (i % 3) * 0.016, z])); add(tor(BASE[t] * 0.95, 0.024, 22), 'accent', [0, 0.085, 0], LAY); },
+    p(add) { add(flat(new THREE.DodecahedronGeometry(0.168)), 'body', [0, 0.69, 0], [0.2, 0.5, 0]); add(flat(cone(0.06, 0.09, 6)), 'accent', [0, 0.87, 0]); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.5; add(cap(0.014, 0.09), 'accent', [Math.cos(a) * 0.155, 0.71, Math.sin(a) * 0.155], [0.4, -a, 0.35]); } },
+    r(add) { ring(add, 6, 0.262, 0.91, (x, y, z, a, i) => add(flat(new THREE.CylinderGeometry(0.045, 0.065, 0.12 + (i % 2) * 0.04, 5)), 'body', [x, y, z])); add(cyl(0.21, 0.21, 0.02, 18), 'accent', [0, 0.835, 0]); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; add(cap(0.015, 0.12), 'accent', [Math.cos(a) * 0.236, 0.44 + (i % 2) * 0.06, Math.sin(a) * 0.236], [0.3 * Math.sin(a), 0, 0.35]); } },
+    b(add) { add(flat(cone(0.055, 0.14, 6)), 'accent', [0, 1.13, 0]); add(box(0.04, 0.25, 0.43), 'accent', [0.06, 0.88, 0], [0, 0, 0.6]); },
+    q(add) { ring(add, 9, 0.21, 1.05, (x, y, z, a, i) => add(flat(cone(0.046, i % 3 ? 0.14 : 0.2, 5)), 'accent', [x * 1.05, y + 0.02, z * 1.05], [Math.sin(a) * 0.24, 0, -Math.cos(a) * 0.24])); add(flat(new THREE.DodecahedronGeometry(0.095)), 'body', [0, 1.1, 0]); },
+    k(add) { cross(add, 'accent', 0.034, 0.2); ring(add, 7, 0.16, 1.11, (x, y, z, a) => add(flat(cone(0.042, 0.12, 5)), 'body', [x, y, z], [Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3])); },
+  },
   royal_pieces: {
     white: () => [std({ map: marbleTex('setIvory', 0xfbf6ea, 0xd9c7a2, { freq: 2.4, seed: 78 }), roughness: 0.2 }), std({ color: 0xe9b647, roughness: 0.22, metalness: 0.95 })],
     black: () => [addRim(std({ map: marbleTex('setOnyx', 0x17141c, 0x54465e, { freq: 2.6, seed: 79, sharp: 10 }), roughness: 0.14, metalness: 0.1 }), 0xffe0a0, 2.4, 0.5), std({ color: 0xe9b647, roughness: 0.22, metalness: 0.95 })],

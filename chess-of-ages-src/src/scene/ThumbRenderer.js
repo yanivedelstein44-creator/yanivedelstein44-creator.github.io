@@ -12,7 +12,7 @@ import { buildPetRig } from './PetCompanion3D.js';
 import { createPiece } from './PieceFactory.js';
 import { boardMaterials, pieceStyle } from './SetPieces.js';
 import { hasFx, fxSample } from './SetFx.js';
-import { hasThrone, buildThroneGeo, SEAT_SOLID } from './SetWear.js';
+import { SET_AURAS, auraSample, hasThrone, buildThroneGeo, SEAT_SOLID } from './SetWear.js';
 import { MONUMENT_GLOW } from './Monuments.js';
 import { decorSample } from './HomeDecor.js';
 import { findWearable } from '../config/EconomyConfig.js';
@@ -138,12 +138,14 @@ export class ThumbRenderer {
     }, { dir: [0.5, 0.3, 1] });
   }
   /** אביזר לחיה, על החיה של השחקן */
-  petAcc(id, size, pet = 'wolf_cub') { return this.enqueue(`item:${id}`, size, () => buildPetRig(pet, { acc: id }).root, { dir: [0.6, 0.3, 1] }); }
+  petAcc(id, size, pet = 'wolf_cub') { const f = { dir: [0.55, 0.22, 1], radius: 0.4 };
+    return this.enqueue(`item:${id}`, size, () => { const rig = buildPetRig(pet, { acc: id }), p = new THREE.Vector3(); rig.root.updateMatrixWorld(true); rig.head.getWorldPosition(p); f.target = [p.x, p.y + 0.04, p.z]; return rig.root; }, f); }
 
   /** פריט לבוש בודד */
   item(id, size = 256) {
     if (pieceStyle(id)) return this.pieces(id, size);
     if (id.startsWith('throne_') || hasThrone(id)) return this.throne(id, size);
+    if (SET_AURAS.includes(id)) return this.enqueue(`item:${id}`, size, () => auraSample(id), { dir: [0.1, 0.1, 1] });
     if (hasFx(id)) return this.enqueue(`item:${id}`, size, () => fxSample(id), { dir: [0.1, 0.1, 1] });
     if (findWearable(id)?.slot === 'petacc') return this.petAcc(id, size);
     return this.enqueue(`item:${id}`, size, () => {

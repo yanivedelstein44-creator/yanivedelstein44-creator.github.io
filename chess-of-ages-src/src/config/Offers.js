@@ -33,6 +33,14 @@ export const HOME_DECOR = [
   { id: 'banners', price: 600, icon: 'flag', he: 'דגלי המלך', en: "King's banners" },
   { id: 'statues', price: 1000, icon: 'knight', he: 'פסלי הזהב', en: 'Golden statues' },
   { id: 'fountain', price: 1500, icon: 'gem', he: 'המזרקה', en: 'The fountain' },
+  { id: 'swing', price: 400, icon: 'leaf', he: 'הנדנדה', en: 'The swing' },
+  { id: 'rosearch', price: 550, icon: 'sparkle', he: 'שער הוורדים', en: 'Rose arch' },
+  { id: 'telescope', price: 650, icon: 'star', he: 'הטלסקופ', en: 'The telescope' },
+  { id: 'sailboat', price: 800, icon: 'flag', he: 'סירת המפרש', en: 'The sailboat' },
+  { id: 'windmill', price: 900, icon: 'home', he: 'טחנת הרוח', en: 'The windmill' },
+  { id: 'chessisle', price: 1100, icon: 'knight', he: 'אי השחמט הקטן', en: 'Little chess isle' },
+  { id: 'lighthouse', price: 1200, icon: 'lantern', he: 'המגדלור', en: 'The lighthouse' },
+  { id: 'balloon', price: 1400, icon: 'globe', he: 'הכדור הפורח', en: 'Hot-air balloon' },
 ];
 /** הבועה שיורדת במערבולת */
 export const BUBBLES = [
