@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.8.1-test.9",
-  "test": 9,
-  "src": "ab1779ead17eb699ff82d3c886a543499b96b8be",
-  "build": "1.8.1-test.9-1798885254139",
-  "buildTime": 1798885254139,
-  "date": "2027-01-02T10:20:54.139Z",
+  "version": "1.9.0-test.10",
+  "test": 10,
+  "src": "2806e745f497e492e72f6e10f5e6170ceebaef7a",
+  "build": "1.9.0-test.10-1798886604496",
+  "buildTime": 1798886604496,
+  "date": "2027-01-02T10:43:24.496Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.8.1-test.9-1798885254139.zip",
-  "checksum": "39c9bd6651ba87178237d2ed486e1c51e20be3708055af4e18ef7571684d0e43",
+  "bundle": "update/bundle-1.9.0-test.10-1798886604496.zip",
+  "checksum": "6ebe52804e75e134e237d76b0405d98b6ecf94a3278a7be909b7aabe109c0b66",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "גנבי הזמן הגיעו: ספינה מעופפת מקפיאה איים, וכשמנצחים הצבע והתנועה חוזרים. אספו 5 שברי זמן ועלו לסיפון מול מלך הרגע האחרון. היזהרו מהצל שלכם! ומעל איי הבוסים: הבוס עצמו, בגדול | The Time Thieves are here: a flying ship freezes islands, and every win brings color and motion back. Collect 5 time shards and board the deck of the Last-Moment King. Beware your own shadow! And above boss islands: the boss himself, larger than life"
+  "notes": "עדכון קטן: דפי הפרטיות, התנאים והנגישות מעודכנים, וקל יותר להגיע לסיפון של גנבי הזמן מהמפה | Small update: refreshed privacy, terms and accessibility pages, and an easier way to the Time Thieves' deck from the map"
 }
