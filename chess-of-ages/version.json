@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.9.0",
-  "build": "1.9.0-1798885924299",
-  "buildTime": 1798885924299,
-  "date": "2027-01-02T10:32:04.299Z",
+  "version": "1.9.1",
+  "build": "1.9.1-1798887288326",
+  "buildTime": 1798887288326,
+  "date": "2027-01-02T10:54:48.326Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.9.0-1798885924299.zip",
-  "checksum": "ad2aeb2ff82a49ab38379d510ed93ee01ae3534f327e6413f081037c6de4c40a",
+  "bundle": "update/bundle-1.9.1-1798887288326.zip",
+  "checksum": "5406585ccceca892673ee1b436c4a0ac0de44cb554de00ffc01a56dd3161f77c",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "גנבי הזמן הגיעו: ספינה מעופפת מקפיאה איים, וכשמנצחים הצבע והתנועה חוזרים. אספו 5 שברי זמן ועלו לסיפון מול מלך הרגע האחרון. היזהרו מהצל שלכם! ומעל איי הבוסים: הבוס עצמו, בגדול | The Time Thieves are here: a flying ship freezes islands, and every win brings color and motion back. Collect 5 time shards and board the deck of the Last-Moment King. Beware your own shadow! And above boss islands: the boss himself, larger than life"
+  "notes": "עדכון קטן: דפי הפרטיות, התנאים והנגישות מעודכנים, וקל יותר להגיע לסיפון של גנבי הזמן מהמפה | Small update: refreshed privacy, terms and accessibility pages, and an easier way to the Time Thieves' deck from the map"
 }
