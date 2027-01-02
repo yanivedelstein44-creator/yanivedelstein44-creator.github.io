@@ -6,8 +6,9 @@
 import { DEPTHS_PACK, STARTER_PACK, ALL_IN, SEASON_PASS, HOME_DECOR, BUBBLES, LEVELS, LEVEL_POINTS, seasonAt, freeReward, passReward } from '../config/Offers.js';
 import {
   ECONOMY, FULL_GAME, EXPANSION, GEM_BOOST, BOARD_SKINS, findSkin, ALL_WEARABLES, findWearable, DEFAULT_LOADOUT,
-  DAILY_STREAK, ROYAL_CHEST, DUPLICATE_ITEM_GEMS, PET_GROWTH,
+  SLOTS, DAILY_STREAK, ROYAL_CHEST, DUPLICATE_ITEM_GEMS, PET_GROWTH,
 } from '../config/EconomyConfig.js';
+import { SETS, PAID_SETS, SET_DISCOUNT, SEA_PRIZES, setOf, setParts } from '../config/Sets.js';
 import { PETS, PREMIUM_PET_IDS, SKY_PET_IDS } from '../config/Pets.js';
 import { readJSON, writeJSON, readObject, repairShape, backupIfRepaired } from './Storage.js';
 import { tn } from '../ui/i18n.js';
@@ -15,6 +16,8 @@ import { isPlayBuild } from '../config/Store.js';
 import { OPEN_TEST } from '../config/OpenTest.js';
 
 const DAY = 24 * 3600 * 1000;
+/** שתי מציאות ביום; פתק בכל מציאה עשירית (בערך אחד בשבוע); ארבעה פתקים לפרס */
+export const SEA_DAILY = 2, SEA_NOTE_EVERY = 10, SEA_NOTES = 4;
 const RECEIPTS_MAX = 50; // "הרכישות שלי": עד 50 רכישות אחרונות
 const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayDiff = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / DAY);
@@ -38,6 +41,9 @@ export const PaymentProvider = {
   restore: null, // async () => ({ ok, granted, reason }) — "שחזור רכישות"
 };
 
+/** חבילה שנקנית פעם אחת: המעמקים, הפתיחה, הכול כלול ושני הסטים בכסף */
+const isBundle = (id) => [DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id, ...PAID_SETS.map((s) => s.product)].includes(id);
+
 export class Economy {
   constructor() {
     const fresh = {
@@ -51,6 +57,7 @@ export class Economy {
       starter: false, allIn: false, // חבילת הפתיחה, הכול כלול
       track: null, // המסלול העונתי: { id, pts, pass }
       decor: [], bubbles: [], bubble: '', // קישוטי הבית והבועה
+      sea: null, // מה הים הביא היום: { day, got, notes, prizes }
       fullGame: false, // 30 איי הפרימיום (השם נשמר מהגרסאות הקודמות)
       skins: [],
       boostUntil: 0,
@@ -156,6 +163,8 @@ export class Economy {
     if (productId === DEPTHS_PACK.id) return !!this.s.depths;
     if (productId === STARTER_PACK.id) return !!this.s.starter;
     if (productId === ALL_IN.id) return !!this.s.allIn;
+    const set = PAID_SETS.find((x) => x.product === productId);
+    if (set) return setParts(set).every((id) => this.ownsPart(id));
     const sk = BOARD_SKINS.find((x) => x.product === productId);
     if (sk) return this.ownsSkin(sk.id);
     const sky = SKY_PET_IDS.find((id) => PETS[id].product === productId);
@@ -177,7 +186,7 @@ export class Economy {
     } else if (productId === SEASON_PASS.id) {
       if (this.hasStoreOrder(tx)) return false;
       this.giveBundle(productId);
-    } else if ([DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id].includes(productId)) {
+    } else if (isBundle(productId)) {
       if (this.ownsStoreProduct(productId)) return false;
       this.giveBundle(productId);
     } else {
@@ -202,7 +211,7 @@ export class Economy {
   revokeStoreProduct(productId) {
     if (!(this.s.storeGranted || {})[productId]) return false;
     let changed = false;
-    if ([DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id].includes(productId) && this.ownsStoreProduct(productId)) { this.takeBundle(productId); changed = true; }
+    if (isBundle(productId) && this.ownsStoreProduct(productId)) { this.takeBundle(productId); changed = true; }
     if (productId === FULL_GAME.id && this.s.fullGame) {
       this.s.fullGame = false;
       this.s.expansionGranted = false;
@@ -350,7 +359,7 @@ export class Economy {
     if (changed) {
       // אם פריט ניסיון שפג היה מולבש — חוזרים לברירת המחדל
       const eq = this.s.equipped;
-      for (const slot of ['head', 'armor', 'weapon', 'aura']) {
+      for (const slot of SLOTS) {
         if (!this.ownsItem(eq[slot])) eq[slot] = DEFAULT_LOADOUT[slot];
       }
       if (!this.ownsPet(eq.pet)) eq.pet = 'wolf_cub';
@@ -359,8 +368,8 @@ export class Economy {
     }
   }
   trialLeft(id) { const exp = this.s.trials[id]; return exp && exp > Date.now() ? exp - Date.now() : 0; }
-  ownsItem(id) { return this.s.items.includes(id) || this.trialLeft(id) > 0; }
-  ownsItemPermanently(id) { return this.s.items.includes(id); }
+  ownsItem(id) { return !!findWearable(id)?.base || this.s.items.includes(id) || this.trialLeft(id) > 0; }
+  ownsItemPermanently(id) { return !!findWearable(id)?.base || this.s.items.includes(id); }
 
   /** חיה בסיסית נפתחת לפי העידן הגבוה שהושג; בלעדית — רק ברכישה/ניסיון */
   ownsPet(id, maxEraReached = 1) {
@@ -376,7 +385,7 @@ export class Economy {
 
   get loadout() {
     const e = this.s.equipped;
-    return { head: e.head, armor: e.armor, weapon: e.weapon, aura: e.aura };
+    return Object.fromEntries(SLOTS.map((k) => [k, e[k]]));
   }
   get pet() { return this.s.equipped.pet; }
   /** גוון החיה (0 = הצבע המקורי; אחר = הצבע הייחודי של חיית בוט) */
@@ -445,7 +454,7 @@ export class Economy {
 
   buyPet(id) {
     const p = PETS[id];
-    if (!p || !p.premium || p.exclusive || p.sky) return { ok: false, reason: tn('לא ניתן לקנייה', 'Not for sale') };
+    if (!p || !p.premium || p.exclusive || p.sky || p.paid) return { ok: false, reason: tn('לא ניתן לקנייה', 'Not for sale') };
     if (this.s.pets.includes(id)) return { ok: false, reason: tn('כבר בבעלותך', 'Already owned') };
     if (!this.spend(p.price)) return { ok: false, reason: tn('אין מספיק יהלומים', 'Not enough gems'), needGems: p.price - this.s.gems };
     this.s.pets.push(id);
@@ -454,6 +463,44 @@ export class Economy {
     this.save();
     this.emit({ type: 'buy', id });
     return { ok: true };
+  }
+
+  // ---------- סטים מתואמים (config/Sets.js) ----------
+  ownsPart(id) { return PETS[id] ? this.s.pets.includes(id) : this.ownsItemPermanently(id); }
+  /** מה חסר מהסט, וכמה עולה להשלים אותו: סכום המחירים של מה שחסר, פחות ההנחה, מעוגל ל-10 */
+  setOffer(set) {
+    const missing = setParts(set).filter((id) => !this.ownsPart(id)), full = missing.reduce((a, id) => a + (PETS[id] || findWearable(id)).price, 0);
+    return { missing, full, price: missing.length > 1 ? Math.round((full * (1 - SET_DISCOUNT)) / 10) * 10 : full };
+  }
+  buySet(id) {
+    const set = SETS.find((x) => x.id === id); if (!set || set.product) return { ok: false, reason: tn('לא ניתן לקנייה', 'Not for sale') };
+    const { missing, price } = this.setOffer(set); if (!missing.length) return { ok: false, reason: tn('כבר בבעלותך', 'Already owned') };
+    if (!this.spend(price)) return { ok: false, reason: tn('אין מספיק יהלומים', 'Not enough gems'), needGems: price - this.s.gems };
+    for (const p of missing) { if (PETS[p]) { this.s.pets = [...this.s.pets, p]; this.startPet(p); } else this.s.items = [...this.s.items, p]; delete this.s.trials[p]; }
+    this.save(); this.emit({ type: 'buy', id: `set_${id}` }); return { ok: true, price };
+  }
+  /** לובשים את כל הסט: מה ששלך ממנו */
+  equipSet(id) {
+    const set = SETS.find((x) => x.id === id); if (!set) return;
+    for (const slot of ['throne', 'fx', 'weapon']) if (setOf(this.s.equipped[slot])) this.s.equipped[slot] = DEFAULT_LOADOUT[slot]; // שלא יישאר כס של סט אחר
+    for (const p of set.items) if (this.ownsItem(p)) this.s.equipped[findWearable(p).slot] = p;
+    if (this.s.pets.includes(set.pet)) { this.s.equipped.pet = set.pet; this.s.equipped.petHue = 0; }
+    this.save(); this.emit({ type: 'equip', slot: 'set', id });
+  }
+
+  // ---------- מה הים הביא היום ----------
+  /** ready: כמה מציאות מחכות (עד שתיים ביום, ומה שלא נאסף לא נערם) */
+  seaStatus() {
+    const s = this.s.sea && typeof this.s.sea === 'object' ? this.s.sea : {}, today = todayKey(), got = s.day === today ? s.got || 0 : 0;
+    return { left: Math.max(0, SEA_DAILY - got), got, today, notes: s.notes || 0, finds: s.finds || 0, next: SEA_PRIZES.find((id) => !this.ownsItemPermanently(id)) || null };
+  }
+  /** אוספים מציאה: 5 עד 15 יהלומים. כל מציאה עשירית מביאה גם פתק, וארבעה פתקים נותנים את הפרס הבא */
+  collectSea(rnd = Math.random) {
+    const st = this.seaStatus(); if (!st.left) return null;
+    const gems = 5 + Math.floor(rnd() * 11), finds = st.finds + 1, note = !!st.next && finds % SEA_NOTE_EVERY === 0; let notes = st.notes + (note ? 1 : 0), prize = null;
+    if (notes >= SEA_NOTES && st.next) { prize = st.next; notes = 0; this.s.items = [...this.s.items, prize]; }
+    this.s.sea = { day: st.today, got: st.got + 1, finds, notes }; this.addGems(gems, 'sea'); this.save(); if (prize) this.emit({ type: 'grant', id: prize });
+    return { gems, note, notes, prize };
   }
 
   // ---------- חיות שגדלות: גור → בוגר → אגדי ----------
@@ -494,14 +541,18 @@ export class Economy {
     if (id === STARTER_PACK.id) { this.s.starter = true; this.addSkin(STARTER_PACK.skin); if (!this.s.items.includes(STARTER_PACK.aura)) this.s.items = [...this.s.items, STARTER_PACK.aura]; this.s.gems += STARTER_PACK.gems; }
     if (id === DEPTHS_PACK.id) { this.s.depths = true; this.addSkin('coralPearl'); this.addPet('sea_turtle'); this.s.bubbles = [...new Set([...(this.s.bubbles || []), 'gold'])]; }
     if (id === SEASON_PASS.id) { this.track().pass = true; this.payTrack(1, this.trackLevel(), true, false); }
-    if (id === ALL_IN.id) { this.s.allIn = true; if (!this.s.fullGame) this.s.fullGame = true; this.grantExpansionPerks(); this.giveBundle(DEPTHS_PACK.id); for (const k of BOARD_SKINS) if (k.product) this.addSkin(k.id); for (const p of SKY_PET_IDS) if (PETS[p].product) this.addPet(p); }
+    if (id === ALL_IN.id) { this.s.allIn = true; if (!this.s.fullGame) this.s.fullGame = true; this.grantExpansionPerks(); this.giveBundle(DEPTHS_PACK.id); for (const k of BOARD_SKINS) if (k.product) this.addSkin(k.id); for (const p of SKY_PET_IDS) if (PETS[p].product) this.addPet(p); for (const x of PAID_SETS) this.giveBundle(x.product); }
+    const set = PAID_SETS.find((x) => x.product === id);
+    if (set) { this.s.items = [...new Set([...this.s.items, ...set.items])]; this.addPet(set.pet); }
   }
   /** החזר כספי: מה שהחבילה נתנה יורד, חוץ ממה שנקנה גם לבד. יהלומים שכבר ניתנו לא נלקחים */
   takeBundle(id) {
     const own = (p) => !!(this.s.storeGranted || {})[p], dropSkin = (k) => { this.s.skins = this.s.skins.filter((x) => x !== k); if (this.s.equipped.boardSkin === k) this.s.equipped.boardSkin = ''; }, dropPet = (k) => { this.s.pets = this.s.pets.filter((x) => x !== k); if (this.s.equipped.pet === k) { this.s.equipped.pet = 'wolf_cub'; this.s.equipped.petHue = 0; } };
     if (id === STARTER_PACK.id) { this.s.starter = false; dropSkin(STARTER_PACK.skin); }
     if (id === DEPTHS_PACK.id && !this.s.allIn) { this.s.depths = false; dropSkin('coralPearl'); dropPet('sea_turtle'); this.s.bubbles = (this.s.bubbles || []).filter((x) => x !== 'gold'); if (this.s.bubble === 'gold') this.s.bubble = ''; }
-    if (id === ALL_IN.id) { this.s.allIn = false; if (!own(FULL_GAME.id)) { this.s.fullGame = false; this.s.expansionGranted = false; dropPet(EXPANSION.pet); } if (!own(DEPTHS_PACK.id)) this.takeBundle(DEPTHS_PACK.id); for (const k of BOARD_SKINS) if (k.product && !own(k.product)) dropSkin(k.id); for (const p of SKY_PET_IDS) if (PETS[p].product && !own(PETS[p].product)) dropPet(p); }
+    if (id === ALL_IN.id) { this.s.allIn = false; if (!own(FULL_GAME.id)) { this.s.fullGame = false; this.s.expansionGranted = false; dropPet(EXPANSION.pet); } if (!own(DEPTHS_PACK.id)) this.takeBundle(DEPTHS_PACK.id); for (const k of BOARD_SKINS) if (k.product && !own(k.product)) dropSkin(k.id); for (const p of SKY_PET_IDS) if (PETS[p].product && !own(PETS[p].product)) dropPet(p); for (const x of PAID_SETS) if (!own(x.product)) this.takeBundle(x.product); }
+    const set = PAID_SETS.find((x) => x.product === id);
+    if (set && !this.s.allIn) { this.s.items = this.s.items.filter((x) => !set.items.includes(x)); dropPet(set.pet); for (const slot of SLOTS) if (!this.ownsItem(this.s.equipped[slot])) this.s.equipped[slot] = DEFAULT_LOADOUT[slot]; }
   }
   async purchaseBundle(product, confirmSandbox) {
     if (!product.consumable && this.ownsStoreProduct(product.id)) return { ok: true, already: true };
@@ -527,7 +578,7 @@ export class Economy {
   /** פרסים של הרמות from..to. מחזיר כמה יהלומים ניתנו */
   payTrack(from, to, pass, free = true) {
     const s = seasonAt(); let gems = 0;
-    for (let n = from; n <= to; n++) for (const r of [free ? freeReward(n) : null, pass ? passReward(n, s) : null]) { if (!r) continue; if (r.gems) gems += r.gems; if (r.skin) this.addSkin(r.skin); if (r.aura) { if (this.s.items.includes(r.aura)) gems += 200; else this.s.items = [...this.s.items, r.aura]; } }
+    for (let n = from; n <= to; n++) for (const r of [free ? freeReward(n) : null, pass ? passReward(n, s) : null]) { if (!r) continue; if (r.gems) gems += r.gems; if (r.skin) this.addSkin(r.skin); if (r.item) { if (this.s.items.includes(r.item)) gems += 200; else this.s.items = [...this.s.items, r.item]; } }
     this.s.gems += gems; return gems;
   }
   addTrackPoints(p) { const t = this.track(), a = this.trackLevel(); t.pts = Math.min(LEVELS * LEVEL_POINTS, t.pts + p); const b = this.trackLevel(), gems = b > a ? this.payTrack(a + 1, b, t.pass) : 0; this.save(); if (gems) this.emit({ type: 'gems', delta: gems }); return { gems }; }
@@ -553,7 +604,7 @@ export class Economy {
   /** hook כללי: רכישה לפי מזהה (משחק מלא / בוסט / סקין / חיה מעופפת / פריט / חיה) */
   async purchaseItem(itemId, confirmSandbox) {
     if (itemId === FULL_GAME.id) return this.purchaseFullGame(confirmSandbox);
-    const pack = [DEPTHS_PACK, STARTER_PACK, ALL_IN, SEASON_PASS].find((x) => x.id === itemId);
+    const pack = [DEPTHS_PACK, STARTER_PACK, ALL_IN, SEASON_PASS, ...PAID_SETS.map((x) => ({ id: x.product, price: x.price }))].find((x) => x.id === itemId);
     if (pack) return this.purchaseBundle(pack, confirmSandbox);
     if (itemId === GEM_BOOST.id) return this.purchaseBoost(confirmSandbox);
     const sk = BOARD_SKINS.find((x) => x.product === itemId);
@@ -605,7 +656,7 @@ export class Economy {
   openRoyalChest() {
     const pick = weightedPick(ROYAL_CHEST);
     if (pick.type === 'wearable') {
-      const pool = ALL_WEARABLES.filter((w) => !w.prize && (w.rarity === 'epic' || w.rarity === 'legendary' || w.rarity === 'rare') && !this.ownsItemPermanently(w.id));
+      const pool = ALL_WEARABLES.filter((w) => !w.prize && !w.set && (w.rarity === 'epic' || w.rarity === 'legendary' || w.rarity === 'rare') && !this.ownsItemPermanently(w.id));
       if (pool.length) {
         const w = pool[Math.floor(Math.random() * pool.length)];
         this.grantItem(w.id);

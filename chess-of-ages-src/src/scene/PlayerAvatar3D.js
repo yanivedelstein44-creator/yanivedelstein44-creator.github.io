@@ -2,6 +2,8 @@
  * אווטאר "מפקד מלכותי" תלת-ממדי על כס מלכות בסגנון העידן.
  * חריצי הצמדה: headSlot, bodyArmorSlot (גו + ירכיים), weaponHandSlot, auraSlot — החלפת פריט מחליפה רשתות בזמן אמת.
  */
+import { buildSetWear, hasThrone, buildThroneGeo, SEAT_SOLID } from './SetWear.js';
+import { MONUMENT_GLOW } from './Monuments.js';
 import { RigBatch } from './RigBatch.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -301,7 +303,7 @@ export function buildWearable(id, ctx) {
       g.add(mesh(new THREE.LatheGeometry(prof, 16), new THREE.MeshStandardMaterial({ color: 0xcdf3ff, transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }), { pos: [0, 0.93, 0] }), mesh(G.cone(0.056, 0.085, 14), sand, { pos: [0, 0.848, 0] }), mesh(G.cone(0.045, 0.05, 14), sand, { pos: [0, 0.965, 0], rot: [Math.PI, 0, 0] }), mesh(G.sph(0.03, 10, 8), brass, { pos: [0, 1.11, 0] }));
       out.hand = g; out.sparkleAt = g.children[g.children.length - 1]; break;
     }
-    default:
+    default: Object.assign(out, buildSetWear(id)); // הסטים (SetWear.js)
   }
   return out;
 }
@@ -449,7 +451,7 @@ export class PlayerAvatar3D {
   }
 
   /** השרוולים בצבע הבגד שלובשים, כדי שהזרוע תיראה חלק ממנו ולא חלק אחר */
-  dyeSleeves() { this.clothMat.color.setHex(SLEEVE[this.items.armor?.id] ?? this.lookCloth ?? 0x3a3448); }
+  dyeSleeves() { this.clothMat.color.setHex(SLEEVE[this.items.armor?.id] ?? this.items.armor?.w.sleeve ?? this.lookCloth ?? 0x3a3448); }
 
   /** loadout: {head, armor, weapon, aura}; instant = בלי אנימציה (לתמונות ממוזערות) */
   setLoadout(loadout, { instant = false } = {}) {
@@ -458,6 +460,21 @@ export class PlayerAvatar3D {
       if (this.items[slot]?.id === id) continue;
       this.equip(slot, id, instant);
     }
+    this.setThrone(loadout.throne || '', instant);
+  }
+
+  /** הכס: המלכותי (לפי העידן) או כס שקנו, שהוא רשת אחת משלו */
+  setThrone(id, instant = false) {
+    const next = hasThrone(id) ? id : '';
+    if (next === (this.throneId || '')) return;
+    this.throneId = next;
+    if (this.seat) { this.throne.remove(this.seat); freeOwn(this.seat); this.seat = null; }
+    for (const m of Object.values(this.thMeshes)) m.visible = !next;
+    if (!next) return;
+    const { solid, glow } = buildThroneGeo(next), g = new THREE.Group(), m = new THREE.Mesh(solid, SEAT_SOLID);
+    m.castShadow = m.receiveShadow = true; m.userData.keepShadow = true; g.add(m); if (glow) g.add(new THREE.Mesh(glow, MONUMENT_GLOW));
+    this.seat = g; this.throne.add(g);
+    if (!instant) { g.scale.setScalar(0.9); gsap.to(g.scale, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'back.out(2)' }); }
   }
 
   equip(slot, id, instant = false) {

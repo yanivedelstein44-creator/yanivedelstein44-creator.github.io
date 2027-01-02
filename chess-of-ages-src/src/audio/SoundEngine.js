@@ -464,6 +464,8 @@ export class SoundEngine {
 
   /** פיצוץ במצב האטומי, המערבולת, בועה, עלייה ברמה, שיעור שהושלם */
   blast(pan = 0) { this.sample('atomic', { pan, gain: 0.95 }, () => this.heavyHit(pan)); this.vibrate([50, 40, 90]); }
+  /** אפקט שנקנה בחנות: candy / wizard / ice */
+  setBurst(id, big = false, pan = 0) { this.sample(`fx_${id.replace('_fx', '')}`, { pan, gain: big ? 0.8 : 0.42 }); }
   whirl() { this.sample('whirlpool', { gain: 0.8 }, () => this.whoosh(1.6)); }
   bubble() { this.sample('bubble', { n: 3, gain: 0.55 }, () => this.pop()); }
   level() { this.sample('level', { gain: 0.6 }, () => this.notify()); }
@@ -548,7 +550,7 @@ export class SoundEngine {
 
   /** קולות חיות מחמד */
   petVoice(kind, pan = 0, angry = false) {
-    if (!this.ok) return;
+    if (!this.ok || this.score?.play(`pet_${kind}`, { pan, gain: angry ? 0.75 : 0.55, rate: angry ? 0.9 : 1 })) return;
     const t = this.now, d = this.out(pan);
     switch (kind) {
       case 'wolf':

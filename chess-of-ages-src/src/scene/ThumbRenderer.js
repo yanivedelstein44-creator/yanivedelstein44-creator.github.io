@@ -9,7 +9,13 @@ import gsap from 'gsap';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildWearable, PlayerAvatar3D } from './PlayerAvatar3D.js';
 import { buildPetRig } from './PetCompanion3D.js';
+import { createPiece } from './PieceFactory.js';
+import { boardMaterials, pieceStyle } from './SetPieces.js';
+import { hasFx, fxSample } from './SetFx.js';
+import { hasThrone, buildThroneGeo, SEAT_SOLID } from './SetWear.js';
+import { MONUMENT_GLOW } from './Monuments.js';
 import { decorSample } from './HomeDecor.js';
+import { findWearable } from '../config/EconomyConfig.js';
 import { addCharacterRim } from './kit.js';
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -80,7 +86,7 @@ export class ThumbRenderer {
     // מסגור: תיבה תוחמת בלי ספרייטים / שכבות זוהר שקופות
     const box = new THREE.Box3();
     obj.traverse((o) => {
-      if (!o.isMesh || !o.visible || o.isSprite) return;
+      if (!o.isMesh || !o.visible || o.isSprite || o.isSkinnedMesh) return; // רשת העצמות של RigBatch: המקור שלה נמדד כאן בעצמו
       const m = o.material;
       if (m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.5))) return;
       o.geometry.computeBoundingBox();
@@ -117,8 +123,29 @@ export class ThumbRenderer {
   }
 
   // ---------- סוגי תמונות ----------
+  /** כלי שחמט: מלך, מלכה, פרש ורגלי של הסט, שני צבעים */
+  pieces(id, size) {
+    return this.enqueue(`item:${id}`, size, () => {
+      const g = new THREE.Group(), m = boardMaterials('stone', id);
+      for (const [t, c, x, z] of [['k', 'w', -0.34, -0.1], ['q', 'b', 0.42, -0.18], ['n', 'b', -0.02, 0.62], ['p', 'w', 0.72, 0.5]]) { const p = createPiece(t, c, c === 'w' ? m.white : m.black, id); p.position.set(x, 0, z); g.add(p); }
+      return g;
+    }, { dir: [0.1, 0.5, 1] });
+  }
+  throne(id, size) {
+    return this.enqueue(`item:${id}`, size, () => {
+      if (!hasThrone(id)) { const g = new THREE.Group(), a = new PlayerAvatar3D({ world: g, onUpdate() {} }, null), t = a.throne; t.parent.remove(t); return t; }
+      const { solid, glow } = buildThroneGeo(id), g = new THREE.Group(); g.add(new THREE.Mesh(solid, SEAT_SOLID)); if (glow) g.add(new THREE.Mesh(glow, MONUMENT_GLOW)); return g;
+    }, { dir: [0.5, 0.3, 1] });
+  }
+  /** אביזר לחיה, על החיה של השחקן */
+  petAcc(id, size, pet = 'wolf_cub') { return this.enqueue(`item:${id}`, size, () => buildPetRig(pet, { acc: id }).root, { dir: [0.6, 0.3, 1] }); }
+
   /** פריט לבוש בודד */
   item(id, size = 256) {
+    if (pieceStyle(id)) return this.pieces(id, size);
+    if (id.startsWith('throne_') || hasThrone(id)) return this.throne(id, size);
+    if (hasFx(id)) return this.enqueue(`item:${id}`, size, () => fxSample(id), { dir: [0.1, 0.1, 1] });
+    if (findWearable(id)?.slot === 'petacc') return this.petAcc(id, size);
     return this.enqueue(`item:${id}`, size, () => {
       const w = buildWearable(id);
       const g = new THREE.Group();

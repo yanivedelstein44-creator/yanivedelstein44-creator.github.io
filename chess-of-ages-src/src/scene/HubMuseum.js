@@ -22,6 +22,7 @@ import { GROUND } from '../config/IslandEras.js';
 import { islandPos } from './WorldMap.js';
 import { PlayerAvatar3D } from './PlayerAvatar3D.js';
 import { buildPetRig, tickRig } from './PetCompanion3D.js';
+import { SeaFind } from './SeaFind.js';
 import { PETS, SKY_PET_IDS, isFlyer } from '../config/Pets.js';
 import { drawIcon } from '../ui/icons.js';
 import { t } from '../ui/i18n.js';
@@ -797,11 +798,21 @@ export class HubMuseum {
     this.decor.show(own); this.blockers = [...this.baseBlockers, ...own.flatMap((id) => (DECOR_AT[id] || []).map(([x, z, r]) => ({ x, z, r })))];
   }
 
+  /** מה הים הביא היום: מקום פנוי אחר לכל יום ולכל מציאה, בצד שרואים מהמצלמה */
+  syncSea() {
+    const st = this.app.economy?.seaStatus(); this.sea ||= new SeaFind(this.group, () => hitBall(0.85, 0.5)); if (this.sea.busy) return;
+    const key = this.active && st?.left ? `${st.today}|${st.got}` : ''; if (key === this.seaKey && !!key === !!this.sea.g) return; this.seaKey = key; if (!key) { this.sea.hide(); return; }
+    let s = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 60; i++) { const a = r() * TAU, d = 8.6 + r() * (HUB_BASE_R - 11), x = Math.cos(a) * d, z = Math.sin(a) * d; if (z < 1 || !this.spotFree(x, z, 1)) continue; this.sea.show({ x, z }, st.finds + st.got); return; }
+    this.sea.show({ x: 3.4, z: 12.4 }, st.finds);
+  }
+
   setActive(on) {
     this.active = on;
     if (on) this.syncDecor();
     this.syncDragon();
     this.syncSkyPet();
+    this.syncSea();
     this.group.visible = on;
     if (on) { this.rebuild(); this.spawnResidents(); } else this.clearResidents();
     this.lagoon?.setActive(on);
@@ -1042,13 +1053,13 @@ export class HubMuseum {
     const mine = id === e.pet;
     const stage = mine || (e.s.pets || []).includes(id) ? e.petStage(id) : 2; // חיה שלך — בשלב הגדילה שלה
     const hue = mine ? e.petHue || 0 : 0;
-    const key = `${id}|${stage}|${hue}`;
+    const acc = mine ? e.loadout.petacc : '', key = `${id}|${stage}|${hue}|${acc}`;
     // דרקון השעונים מרחף ממילא מעל העיר — כשהוא המולבש, הוא זה שחג בשמינייה
     if (this.dragon) this.dragon.g.visible = (e.s.pets || []).includes('clockwork_dragon') && id !== 'clockwork_dragon';
     if (this.sky?.key === key) return;
     const old = this.sky;
     if (old) { this.group.remove(old.g, old.label); old.label.material.map.dispose(); old.label.material.dispose(); }
-    const rig = buildPetRig(id, { stage, hue });
+    const rig = buildPetRig(id, { stage, hue, acc });
     rig.root.scale.setScalar(SKY_SCALE);
     const g = new THREE.Group();
     g.rotation.order = 'YXZ'; // כיוון → עלרוד → הטיה
@@ -1195,6 +1206,7 @@ export class HubMuseum {
     if (!this.active) return;
     this.updateDragon(dt, tt);
     this.updateSkyPet(dt, tt);
+    this.sea?.update(tt);
     this.updateWalkers(dt, tt);
     this.dolphin?.update(dt, tt);
     this.arenaRing?.update(dt, tt);
@@ -1228,7 +1240,7 @@ export class HubMuseum {
   /** נגיעה בבניין: 'cinema' / 'museum' / 'shop_head' / 'shop_armor' / 'shop_weapon' / 'shop_aura' / 'shop_boards' / 'shop_pets' / 'shop_gifts' / 'shop_premium' / 'shop_sky' (החיה המעופפת) / 'ad_dolphin' (הדולפין) / 'arena_ring' (הטבעת שסביב הלוח) / null */
   pick(x, y) {
     if (!this.active) return null;
-    const objs = [...this.buildings, this.premiumRing, this.sky?.g, this.sky?.label, this.dragon?.g.visible ? this.dragon.g : null, ...(this.dolphin?.pickTargets() || []), ...(this.arenaRing?.pickTargets() || [])].filter(Boolean);
+    const objs = [this.sea?.g, ...this.buildings, this.premiumRing, this.sky?.g, this.sky?.label, this.dragon?.g.visible ? this.dragon.g : null, ...(this.dolphin?.pickTargets() || []), ...(this.arenaRing?.pickTargets() || [])].filter(Boolean);
     const hit = this.sm.pick(x, y, objs)[0];
     if (!hit) return null;
     let o = hit.object;

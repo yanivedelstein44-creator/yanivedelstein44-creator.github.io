@@ -2,6 +2,7 @@
  * החבילות בכסף אמיתי, המסלול העונתי, ושימושים חדשים ליהלומים. price = null: עוד אין מוצר בחנות, והכפתור מציג "בקרוב".
  */
 import { DEPTHS_PACK } from './DeepIsles.js';
+import { SEASON_ITEM } from './Sets.js';
 export { DEPTHS_PACK };
 /** חבילת פתיחה: פעם אחת לכל שחקן */
 export const STARTER_PACK = { id: 'starter_pack', price: null, gems: 500, skin: 'heraldBanner', aura: 'aura_golden_sparks' };
@@ -21,9 +22,9 @@ export const LEVELS = 20, LEVEL_POINTS = 40;
 /** כמה נקודות נותן כל דבר */
 export const POINTS = { win: 10, deep: 15, lesson: 15, puzzle: 10, blitz: 10 };
 export const seasonAt = (d = new Date()) => { const q = Math.floor(d.getMonth() / 3), end = new Date(d.getFullYear(), q * 3 + 3, 1); return { id: `${d.getFullYear()}-q${q + 1}`, q, ...SEASONS[q], daysLeft: Math.max(1, Math.ceil((end - d) / 86400000)) }; };
-/** הפרסים ברמה n (1..20). בחינם: יהלומים. במסלול: יותר יהלומים, הילה באמצע ולוח העונה בסוף */
+/** הפרסים ברמה n (1..20). בחינם: יהלומים. במסלול: יותר יהלומים, פריט שיש רק בעונה הזו באמצע ולוח העונה בסוף */
 export const freeReward = (n) => ({ gems: n % 5 ? 10 : 40 });
-export const passReward = (n, s) => (n === LEVELS ? { skin: s.skin } : n === 10 ? { aura: 'aura_fire_ring' } : { gems: 30 });
+export const passReward = (n, s) => (n === LEVELS ? { skin: s.skin } : n === 10 ? { item: SEASON_ITEM[s.q] } : { gems: 30 });
 
 /** קישוטי הבית: נקנים ביהלומים ונשארים באי המרכזי */
 export const HOME_DECOR = [

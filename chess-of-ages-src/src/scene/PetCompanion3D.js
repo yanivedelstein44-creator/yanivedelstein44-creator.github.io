@@ -2,6 +2,7 @@
  * חיות מחמד תלת-ממדיות על כן מעוטר: 9 יצורים פרוצדורליים + 12 החיות המעופפות של קן השמיים, עם שלד פשוט,
  * אנימציית מנוחה (נשימה, ריחוף, מבט לכלי הפעיל, זנב/כנפיים) ותגובות למשחק.
  */
+import { setPetBuilders, wearPetAcc } from './SetPets.js';
 import { RigBatch } from './RigBatch.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -603,6 +604,8 @@ const BUILDERS = {
   },
 };
 
+Object.assign(BUILDERS, setPetBuilders({ quadruped, eyeMat, tailChain }));
+
 export class PetCompanion3D {
   /** canFly: false — החיה תמיד על הכן (במה של החנות) */
   constructor(sceneMgr, fx, sound, { canFly = true } = {}) {
@@ -645,7 +648,7 @@ export class PetCompanion3D {
 
   /** variant: { hue (0..1 הסטת גוון), scale } — כך לכל בוט יש חיה בגוון ובגודל משלה */
   setPet(id, variant = {}) {
-    const key = `${id}|${variant.hue || 0}|${variant.scale || 1}|${variant.stage || 2}`;
+    const key = `${id}|${variant.hue || 0}|${variant.scale || 1}|${variant.stage || 2}|${variant.acc || ''}`;
     if (this.key === key && this.rig) return;
     this.key = key;
     this.id = id;
@@ -937,7 +940,7 @@ const _hsl = { h: 0, s: 0, l: 0 };
  * בונה חיה עצמאית (גם לתמונות ממוזערות). hue מסיט את גוון החומרים (העיניים והזוהר נשארים);
  * stage — שלב הגדילה (1 גור / 2 בוגר / 3 אגדי)
  */
-export function buildPetRig(id, { hue = 0, stage = 2 } = {}) {
+export function buildPetRig(id, { hue = 0, stage = 2, acc = '' } = {}) {
   const rig = newRig();
   rig.root.add(rig.body);
   (BUILDERS[id] || BUILDERS.wolf_cub)(rig);
@@ -957,6 +960,7 @@ export function buildPetRig(id, { hue = 0, stage = 2 } = {}) {
   }
   // חיות קן השמיים: כנפיים מורמות במנוחה — רואים אותן גם בתמונות הממוזערות (האנימציה דורסת את זה במשחק)
   if (rig.sky) rig.wings.forEach((w) => { w.rotation.z = w.userData.side * (rig.restWing ?? 0.42); });
+  if (acc) wearPetAcc(rig, acc, id);
   applyStage(rig, stage);
   addCharacterRim(rig.root, stage === 3 ? { color: 0xffd36a, strength: 0.8 } : undefined);
   rig.root.scale.setScalar(1.15);

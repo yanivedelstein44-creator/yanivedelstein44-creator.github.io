@@ -117,7 +117,7 @@ function rng(seed) {
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
 /** פריטים אקראיים לפי דרגה: בוטים מוקדמים לובשים פריטים צנועים, המתקדמים — אגדיים */
-const ids = (slot, tier) => WEARABLES[slot].filter((w) => !w.prize && RARITY_RANK[w.rarity] <= Math.min(3, tier + 1)).map((w) => w.id);
+const ids = (slot, tier) => WEARABLES[slot].filter((w) => !w.prize && !w.set && RARITY_RANK[w.rarity] <= Math.min(3, tier + 1)).map((w) => w.id);
 const AURA_BY_TIER = [['aura_none'], ['aura_none', 'aura_golden_sparks'], ['aura_golden_sparks', 'aura_fire_ring'], ['aura_fire_ring', 'aura_cosmic_lightning'], ['aura_cosmic_lightning', 'aura_fire_ring']];
 
 /** דירוג (Elo משוער): 400 באי 1 → 2400 באי 99. איי הפרימיום: 1100 → 2430 (כל אחד ברמה משלו) */

@@ -1,3 +1,4 @@
+import { SET_PETS } from './Sets.js';
 /**
  * חיות המחמד — 3 בסיסיות (נפתחות בהתקדמות) + 5 בלעדיות (רק בחנות).
  * קן השמיים (sky: true): 12 חיות מעופפות — 9 בחינם, אחת על כל 10 איים שנכבשים (earn), ו-3 אגדיות בכסף אמיתי (product).
@@ -27,17 +28,18 @@ export const PETS = {
   sky_crystal_griffin: { id: 'sky_crystal_griffin', name: 'גריפון הקריסטל', icon: 'gem', sky: true, premium: true, product: 'pet_crystal_griffin', price: null, voice: 'griffin', desc: 'גריפון מקריסטל קשתי עם כנפיים שקופות', descEn: 'A griffin of rainbow crystal with see-through wings' },
   sea_turtle: { id: 'sea_turtle', name: 'צב המעמקים', icon: 'gem', sky: true, premium: true, pack: 'depths_pack', voice: 'whale', desc: 'צב ים ששט באוויר, עם אלמוגים על השריון', descEn: 'A sea turtle that swims through the air, with coral on its shell' },
   sky_whale: { id: 'sky_whale', name: 'לווייתן השמיים', icon: 'star', sky: true, premium: true, product: 'pet_sky_whale', price: null, voice: 'whale', desc: 'לווייתן שט בין העננים עם כוכבים על הגב', descEn: 'A whale that swims through the clouds with stars on its back' },
+  ...SET_PETS, // חיות הסטים
 };
 
 /** החיות של בית החיות (בלי החיות המעופפות של קן השמיים) */
 export const PET_IDS = Object.keys(PETS).filter((id) => !PETS[id].sky);
-export const PREMIUM_PET_IDS = PET_IDS.filter((id) => PETS[id].premium && !PETS[id].exclusive); // בלי הבלעדיות (רק בהרחבה)
-export const BOT_PET_IDS = PET_IDS.filter((id) => !PETS[id].exclusive);
+export const PREMIUM_PET_IDS = PET_IDS.filter((id) => PETS[id].premium && !PETS[id].exclusive && !PETS[id].paid); // בלי הבלעדיות (רק בהרחבה)
+export const BOT_PET_IDS = PET_IDS.filter((id) => !PETS[id].exclusive && !PETS[id].set);
 /** קן השמיים: קודם החינמיות לפי הסדר (10, 20…), אחריהן האגדיות */
 export const SKY_PET_IDS = Object.keys(PETS).filter((id) => PETS[id].sky);
 export const SKY_EVERY = 10;
 /** החיות המעופפות הוותיקות (מבית החיות) — מופיעות גם בקן השמיים */
 export const CLASSIC_FLYER_IDS = ['royal_owl', 'fire_dragon', 'golden_phoenix', 'mythic_griffin', 'clockwork_dragon'];
-const FLYERS = new Set([...CLASSIC_FLYER_IDS, ...SKY_PET_IDS]);
+const FLYERS = new Set([...CLASSIC_FLYER_IDS, ...SKY_PET_IDS, ...PET_IDS.filter((id) => PETS[id].flies)]);
 /** חיה שעפה (ברכיבה במפה ומעל העיר) */
 export const isFlyer = (id) => FLYERS.has(id);

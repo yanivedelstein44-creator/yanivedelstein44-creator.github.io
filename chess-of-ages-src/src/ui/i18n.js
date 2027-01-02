@@ -1,3 +1,4 @@
+import { SET_ITEMS, SET_PETS } from '../config/Sets.js';
 import { islandDef } from '../config/Islands.js';
 
 /**
@@ -281,6 +282,8 @@ export const ITEM_SHORT = {
   sky_parrot: ['תוכי טרופי', 'Parrot'], sky_raven: ['עורב הסערה', 'Storm Raven'], sky_eagle: ['נשר הזהב', 'Golden Eagle'], sky_bat: ['עטלף הירח', 'Moon Bat'], sky_pegasus: ['פגסוס', 'Pegasus'], sky_ice_dragon: ['דרקון הכפור', 'Frost Dragon'],
   sea_turtle: ['צב המעמקים', 'Deep Turtle'], sky_wyvern: ['ווירן הירקן', 'Jade Wyvern'], sky_butterfly: ['פרפר הקשת', 'Rainbow Butterfly'], sky_star_phoenix: ['עוף הכוכבים', 'Star Phoenix'], sky_thunder_dragon: ['דרקון הברקים', 'Thunder Dragon'], sky_crystal_griffin: ['גריפון קריסטל', 'Crystal Griffin'], sky_whale: ['לווייתן השמיים', 'Sky Whale'],
 };
+for (const x of SET_ITEMS) { ITEM_EN[x.id] = x.en; ITEM_SHORT[x.id] = [x.name, x.en]; }
+for (const p of Object.values(SET_PETS)) { PET_EN[p.id] = p.en; ITEM_SHORT[p.id] = [p.name, p.en]; }
 /** שמות קצרים לאיים (עידנים) */
 export const ISLAND_SHORT = { 1: ['עידן האבן', 'Stone Age'], 2: ['האימפריה', 'Empire'], 3: ['ימי הביניים', 'Medieval'], 4: ['התעשייה', 'Industrial'], 5: ['סייבר', 'Cyber'], 6: ['סמוראים', 'Samurai'], 7: ['פרעונים', 'Pharaohs'], 8: ['ולהאלה', 'Valhalla'], 9: ['אטלנטיס', 'Atlantis'], 10: ['השמיים', 'Celestial'], 11: ['ממלכות הפלא', 'Wonder Realms'], 12: ['ממלכות החלום', 'Dream Realms'], 13: ['ממלכות הזניט', 'Zenith Realms'] };
 /** שם אי מלא: "אי הצור" / "Flint Isle" */

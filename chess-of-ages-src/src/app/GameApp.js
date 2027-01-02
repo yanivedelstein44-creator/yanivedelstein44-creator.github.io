@@ -52,6 +52,9 @@ import { maybeAskQuality } from './QualityPick.js';
 import { buildMapUi } from '../ui/MapPanel.js';
 import * as CloudWipe from '../ui/CloudWipe.js';
 import { openCinema as openCinemaModal } from '../ui/Cinema.js';
+import { SetFx } from '../scene/SetFx.js';
+import { SEA_NOTES } from '../core/Economy.js';
+import { SET_ITEMS } from '../config/Sets.js';
 import { openKingdomShop } from '../ui/KingdomShopModal.js';
 import { Track } from './Track.js';
 import { openDailyRewards } from '../ui/DailyRewardsModal.js';
@@ -177,7 +180,7 @@ export class GameApp {
     return {
       onCenter: () => { this.sound.ui(); if (this.sm.panoramaOn) { this.sm.panoramaOn = false; this.ui.setPanorama(false); } this.sm.toGameplay(1.0, this.viewSide()); },
       onMap: () => this.openMap(),
-      onShop: () => { this.sound.ui(); this.openShop(); },
+      onShop: () => { this.sound.ui(); this.openShop('sets'); },
       // כפתור הפרימיום בסרגל התחתון: מסך הפרימיום לבד (איים, מאיץ יהלומים), כמו הטבעת המרחפת
       onPremium: () => { this.sound.ui(); this.openShop('premium', null, true); },
       onFriend: () => { this.sound.ui(); openFriendHub(this); },
@@ -246,9 +249,10 @@ export class GameApp {
     this.board.setSkin(this.economy.boardSkin);
     this.grantEarnedSkins(false);
     this.grantEarnedSkyPets(false);
+    this.grantAchItems(false);
     this.ui.setBoost(this.economy.boostLeftMs());
     setInterval(() => this.ui.setBoost(this.economy.boostLeftMs()), 30000);
-    this.achievements.onUnlock((a) => { this.ui.toast(`${t('achievementUnlocked')} ${tn(a.he, a.en)} · +${a.gems}`, { kind: 'gold', duration: 3800, icon: a.icon }); this.sound.notify(); });
+    this.achievements.onUnlock((a) => { this.grantAchItems(); this.ui.toast(`${t('achievementUnlocked')} ${tn(a.he, a.en)} · +${a.gems}`, { kind: 'gold', duration: 3800, icon: a.icon }); this.sound.notify(); });
 
     // משחק שמור (באמצע) → חוזרים לאותו אי; אחרת מתחילים בבית — האי המרכזי
     const saved = this.store.get('savedGame');
@@ -308,6 +312,7 @@ export class GameApp {
     if (!this.store.get('seenCinemaHint')) { this.store.set({ seenCinemaHint: true }); setTimeout(() => this.ui.toast(t('cinemaHint'), { icon: 'play', duration: 4200 }), 1600); }
     else if (resumed) setTimeout(() => this.ui.toast(t('gameResumed'), { icon: 'knight' }), 1200);
     else this.afterIntro(() => this.botSay('intro', true), 500);
+    setTimeout(() => this.hintSea(), 9000);
     if (this.economy.hasDailyBadge() && this.store.get('seenTutorial')) setTimeout(() => this.ui.toast(t('giftWaiting'), { kind: 'gold', icon: 'gift' }), 3200);
     if (this.isAITurn()) this.afterIntro(() => this.opponentMove(), 400);
     // תמונות ממוזערות לכרטיסי השחקנים — ברקע, אחרי שהסצנה עלתה
@@ -429,7 +434,8 @@ export class GameApp {
   /** אווטאר אחד וחיה אחת שמטיילים איתך; מולך — הבוט של האי (לבוש, מראה וחיה בגוון משלו) או שחקן 2 */
   applyLoadout() {
     this.economy.expireTrials();
-    const mine = { loadout: this.economy.loadout, look: {}, pet: this.economy.pet, petHue: this.economy.petHue, petScale: 1, petStage: this.economy.petStage(this.economy.pet) };
+    const gear = this.economy.loadout; this.board.setPieceSet(gear.pieces); if (!this.setFx) { this.setFx = new SetFx(this.sm); this.setFx.sound = this.sound; } this.setFx.set(gear.fx);
+    const mine = { loadout: gear, look: {}, pet: this.economy.pet, petHue: this.economy.petHue, petScale: 1, petStage: this.economy.petStage(this.economy.pet) };
     const o = this.opponent || {};
     const opp = { loadout: o.loadout || getEra(this.kingdom.eraId || 1).opponent, look: o.look || {}, pet: o.pet || 'wolf_cub', petHue: o.petHue || 0, petScale: o.petScale || 1 };
     // העמדות לפי צבע: הלבן תמיד בצד של הלבן. אונליין כשחור — אתה יושב בצד השחור
@@ -438,10 +444,10 @@ export class GameApp {
     if (this.mode === 'watch' && this.watchWhite) W = { ...this.watchWhite, look: {} };
     this.avatars.w.setLoadout(W.loadout || {});
     this.avatars.w.setLook(W.look || {});
-    this.pets.w.setPet(W.pet || 'wolf_cub', { hue: W.petHue || 0, scale: W.petScale || 1, stage: W.petStage || 2 });
+    this.pets.w.setPet(W.pet || 'wolf_cub', { hue: W.petHue || 0, scale: W.petScale || 1, stage: W.petStage || 2, acc: W.loadout?.petacc });
     this.avatars.b.setLoadout(B.loadout || {});
     this.avatars.b.setLook(B.look || {});
-    this.pets.b.setPet(B.pet || 'wolf_cub', { hue: B.petHue || 0, scale: B.petScale || 1, stage: B.petStage || 2 });
+    this.pets.b.setPet(B.pet || 'wolf_cub', { hue: B.petHue || 0, scale: B.petScale || 1, stage: B.petStage || 2, acc: B.loadout?.petacc });
     this.thieves.dress();
     this.syncFlyingCompanion();
     this.refreshHud();
@@ -717,6 +723,8 @@ export class GameApp {
     // הטבעת שסביב הלוח: זירת העידנים. נגיעה שפוגעת בלוח, או כשכלי מסומן, נשארת של הלוח (לא פותחים בטעות)
     if (bld === 'arena_ring' && (this.selected || this.board.hitsBoard(x, y))) bld = null;
     if (bld === 'arena_ring') { this.museum.arenaRing?.tap(); this.ui.setActiveTab('arena'); openArena(this); return; } // tap() מנגן גונג משלו
+    if (bld === 'sea_find' && !this.board.hitsBoard(x, y)) { this.openSeaFind(); return; }
+    if (bld === 'sea_find') bld = null;
     if (bld === 'cinema') { this.sound.ui(); this.openCinema(); return; }
     if (bld === 'shop_sky') { if (this.museum.sky?.loopT >= 0) return; this.sound.ui(); this.museum.skyLoop(); setTimeout(() => { if (this.atHub && !this.ui.modalOpen) this.openShop('sky', null, true); }, 600); return; }
     if (bld === 'shop_gifts') { this.sound.ui(); this.openDaily(); return; }
@@ -806,9 +814,13 @@ export class GameApp {
   isSafe() { return !(this.busy || this.thinking); }
   isLocalHuman(color) { return this.mode === 'local' || (this.mode !== 'watch' && color === this.myColor); }
 
+  /** האפקט שקנית פועל רק על ההכאות והמטים שלך */
+  effectOf(color) { return !this.setFx ? false : this.mode === 'local' || (this.mode !== 'watch' && color === this.myColor); }
+
   hopHooks(mover, pan, mv = null) {
     const victim = mover === 'w' ? 'b' : 'w';
     return {
+      fx: (x, y, z) => this.effectOf(mover) && this.setFx.burst([x, y, z]),
       onCapture: (capSq) => {
         this.sound.capture(pan);
         if (mv?.captured === 'q' || mv?.captured === 'r') this.heavyCapture(capSq || mv.to, pan, mv.captured === 'q');
@@ -1075,7 +1087,7 @@ export class GameApp {
       this.sm.animateCamera(this.sm.camera.position.clone().lerp(kw, 0.35).add(new THREE.Vector3(0, 1.5, 0)), kw, 1.6, 'power2.inOut');
       await Promise.race([this.board.toppleKing(ks), sleep(3000)]);
       screenFlash('rgba(255,236,170,0.75)', 1.2);
-      this.fx.confetti([kw.x, 1.5, kw.z], 160);
+      if (!(this.effectOf(winner) && this.setFx.burst([kw.x, 1.1, kw.z], true))) this.fx.confetti([kw.x, 1.5, kw.z], 160);
       this.shock.play({ duration: 1.3, maxR: 14 });
       await sleep(600);
     } else if (iWon) this.sound.victory();
@@ -1246,6 +1258,12 @@ export class GameApp {
   }
 
   /** חיה מעופפת חינמית על כל 10 איים שנכבשים (10/20/…/90) — עם הודעה; היא מצטרפת לחיה שחגה מעל העיר */
+  /** פריטים שמקבלים על הישג (config/Sets.js). גם למי שהשיג אותו לפני שהפריט היה במשחק */
+  grantAchItems(announce = true) {
+    for (const x of SET_ITEMS) if (x.ach && this.achievements.has(x.ach) && !this.economy.ownsItemPermanently(x.id)) {
+      this.economy.grantItem(x.id); setTimeout(() => this.ui.toast(tn(`פריט חדש: ${x.name}. מחכה לך בחנות`, `New item: ${x.en}. It's waiting in the shop`), { kind: 'gold', duration: 4600, icon: 'gift' }), announce ? 4300 : 6500);
+    }
+  }
   grantEarnedSkyPets(announce = true) {
     const fresh = this.economy.grantEarnedSkyPets(this.progression.conqueredCount());
     if (announce) {
@@ -1744,6 +1762,21 @@ export class GameApp {
     if (!this.atHub) { this.ui.toast(t('shopAtHub'), { icon: 'home' }); return; }
     ensurePlayBilling(); // גרסת Play: אם בפתיחה לא היה אינטרנט — מנסים שוב להביא מחירים (החנות מתעדכנת כשמגיעים)
     openKingdomShop(this, { tab, slot, single });
+  }
+  /** פעם אחת בלבד: שידעו שיש מה לחפש */
+  hintSea() { if (!this.atHub || this.store.get('seaHint') || !this.store.get('seenTutorial') || !this.museum.sea?.g) return; this.store.set({ seaHint: true }); this.ui.toast(tn('הים הביא משהו לאי שלך. תסתובב ותמצא אותו', 'The sea brought something to your island. Look around and find it'), { icon: 'gift', duration: 5200 }); }
+  /** מה הים הביא היום: מציאה קטנה באי הבית. כל ארבעה פתקים נותנים פריט שאי אפשר לקנות */
+  openSeaFind() {
+    const sea = this.museum.sea; if (!sea?.g || sea.busy) return; const r = this.economy.collectSea(); if (!r) { this.museum.syncSea(); return; }
+    const p = sea.pos, at = [p.x, 0.8, p.z]; this.sound.pop?.(); this.haptic?.(12);
+    sea.open(() => { this.fx.sparkle(at, 26, [0xffe08a, 0xffffff, 0x8fe6ff], 0.4); this.sound.coin(); if (r.prize) this.seaPrize(r.prize); this.museum.syncSea(); });
+    const note = r.prize ? '' : r.note ? tn(` · ומצאת פתק! ${r.notes} מתוך ${SEA_NOTES}`, ` · and a note! ${r.notes} of ${SEA_NOTES}`) : '';
+    this.ui.toast(tn(`הים הביא לך ${r.gems} יהלומים${note}`, `The sea brought you ${r.gems} gems${note}`), { kind: 'gold', icon: 'gem', duration: note ? 4200 : 2800 });
+  }
+  seaPrize(id) {
+    const pic = h('div', { class: 'thumb sea-prize' }); this.thumbs.item(id, 256).then((u) => { if (u) pic.replaceChildren(h('img', { src: u, alt: '' })); }); this.sound.victory?.();
+    this.ui.modal({ title: tn('הפתקים הושלמו!', 'All the notes found!'), titleIcon: 'gift', center: true, body: h('div', { class: 'sea-box' }, pic, h('h3', {}, shortName(id)), h('p', {}, tn('ארבעת הפתקים מהים הובילו לפריט שאי אפשר לקנות. הוא שלך לתמיד.', "Four notes from the sea led to an item no one can buy. It's yours to keep."))),
+      actions: [{ label: tn('אחר כך', 'Later'), onClick: (c) => c.close() }, { label: tn('ללבוש עכשיו', 'Wear it now'), primary: true, onClick: (c) => { this.economy.equipItem(id); this.applyLoadout(); c.close(); } }] });
   }
   openDaily() { openDailyRewards(this); }
   /** בית הקולנוע באי המרכזי: הסיפור / איך משחקים */

@@ -67,7 +67,7 @@ export function inviteUrl(code, watch = false) {
 
 /** מראה השחקן (לבוש, חיה, סמל) — מחרוזת קצרה שנשמרת בחדר */
 export function packLook({ loadout = {}, pet, petHue = 0, avatar } = {}) {
-  return JSON.stringify({ l: [loadout.head, loadout.armor, loadout.weapon, loadout.aura].map((x) => x || null), p: pet || null, h: Math.round((petHue || 0) * 1000) / 1000, a: avatar || null }).slice(0, 400);
+  return JSON.stringify({ l: [loadout.head, loadout.armor, loadout.weapon, loadout.aura, loadout.throne, loadout.petacc].map((x) => x || null), p: pet || null, h: Math.round((petHue || 0) * 1000) / 1000, a: avatar || null }).slice(0, 400);
 }
 export function unpackLook(str) {
   let o = {};
@@ -76,7 +76,7 @@ export function unpackLook(str) {
   const l = Array.isArray(o.l) ? o.l : [];
   const h = Number(o.h);
   return {
-    loadout: { head: id(l[0]), armor: id(l[1]), weapon: id(l[2]), aura: id(l[3]) },
+    loadout: { head: id(l[0]), armor: id(l[1]), weapon: id(l[2]), aura: id(l[3]), throne: id(l[4]), petacc: id(l[5]) },
     pet: id(o.p), petHue: Number.isFinite(h) ? Math.max(-1, Math.min(1, h)) : 0, avatar: id(o.a),
   };
 }

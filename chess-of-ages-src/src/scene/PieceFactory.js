@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { loft } from './kit.js';
+import { pieceStyle } from './SetPieces.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V2 = (x, y) => new THREE.Vector2(x, y);
@@ -61,17 +62,17 @@ function buildGeos() {
  * @param {'w'|'b'} color
  * @param {{body:THREE.Material, accent:THREE.Material}} mats
  */
-export function createPiece(type, color, mats) {
+export function createPiece(type, color, mats, set = '') {
   if (!geos) buildGeos();
   const g = new THREE.Group();
-  const merged = mergedPiece(type, color);
+  const merged = mergedPiece(type, color, set);
   for (const role of ['body', 'accent']) {
     const m = new THREE.Mesh(merged[role], role === 'body' ? mats.body : mats.accent);
     m.castShadow = role === 'body'; m.receiveShadow = role === 'body'; // הקישוטים קטנים — בלי צל משלהם
     m.userData.role = role;
     g.add(m);
   }
-  g.userData = { type, color };
+  g.userData = { type, color, set };
   return g;
 }
 
@@ -80,24 +81,27 @@ export function createPiece(type, color, mats) {
  * והגאומטריה משותפת לכל הכלים מאותו סוג. הצורה, החומרים והתפקידים (role) זהים לקודם.
  */
 const mergedCache = new Map();
-function mergedPiece(type, color) {
-  const key = type === 'n' ? type + color : type; // ראש הפרש פונה לצד אחר בכל צבע
+function mergedPiece(type, color, set) {
+  const st = pieceStyle(set), key = (st ? `${set}:` : '') + (type === 'n' ? type + color : type); // ראש הפרש פונה לצד אחר בכל צבע
   if (mergedCache.has(key)) return mergedCache.get(key);
   const parts = { body: [], accent: [] };
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1);
-  const add = (geo, role, pos = [0, 0, 0], rot = [0, 0, 0], parent = null) => {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), S2 = new THREE.Vector3();
+  const add = (geo, role, pos = [0, 0, 0], rot = [0, 0, 0], parent = null, scale = null) => {
     let g2 = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const n of Object.keys(g2.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g2.deleteAttribute(n);
     if (!g2.attributes.uv) g2.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g2.attributes.position.count * 2), 2));
-    M.compose(new THREE.Vector3(...pos), Q.setFromEuler(E.set(...rot)), S);
+    M.compose(new THREE.Vector3(...pos), Q.setFromEuler(E.set(...rot)), scale ? S2.set(...scale) : S);
     if (parent) M.premultiply(parent);
     g2.applyMatrix4(M);
     parts[role].push(g2);
   };
-  add(geos.bodies[type], 'body');
+  // סט מהחנות (SetPieces.js): אותו פרופיל, עם צווארון, ראש וכתר משלו. מה שהסט לא מגדיר נשאר כמו הרגיל
+  const put = (geo, role, pos, rot, scale) => add(geo, role, pos, rot, null, scale);
+  if (st?.segs) { const g = new THREE.LatheGeometry(PROFILES[type].map(([x, y]) => V2(x, y)), st.segs); add(st.flat ? flatten(g) : g, 'body'); } else add(geos.bodies[type], 'body');
   const [, cy] = COLLAR[type];
-  add(geos.collar[type], 'accent', [0, cy, 0], [Math.PI / 2, 0, 0]);
-  switch (type) {
+  if (st?.collar) st.collar(put, type); else add(geos.collar[type], 'accent', [0, cy, 0], [Math.PI / 2, 0, 0]);
+  if (st?.[type]) st[type](put);
+  else switch (type) {
     case 'p':
       add(geos.head, 'body', [0, 0.69, 0]);
       break;
@@ -145,6 +149,8 @@ function mergedPiece(type, color) {
   mergedCache.set(key, out);
   return out;
 }
+
+const flatten = (g) => { const f = g.toNonIndexed(); f.computeVertexNormals(); return f; };
 
 /** החלפת חומרים בכלי קיים */
 export function applyPieceMaterials(piece, mats) {

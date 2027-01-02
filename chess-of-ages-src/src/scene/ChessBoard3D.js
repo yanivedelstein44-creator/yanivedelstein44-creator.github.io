@@ -2,6 +2,7 @@
  * הלוח התלת-ממדי: במה, מסגרת, משבצות, קואורדינטות, כלים, סימונים פועמים,
  * בחירה במגע/מקלדת, קפיצות פרבוליות (GSAP), החלפת חומרים בגל הלם ומט קולנועי.
  */
+import { boardMaterials, pieceStyle } from './SetPieces.js';
 import { layer, LAYER, noPoints } from './Surfaces.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -75,6 +76,7 @@ export class ChessBoard3D {
     this.pieces = new Map(); // square → piece group
     this.squares = [];
     this.eraKey = 'stone';
+    this.pieceSet = '';
     this.mats = eraMaterials('stone');
     this.markers = [];
     this.time = 0;
@@ -247,7 +249,7 @@ export class ChessBoard3D {
   }
 
   spawnPiece(type, color, square, mats = this.matsFor(color)) {
-    const p = createPiece(type, color, mats);
+    const p = createPiece(type, color, mats, this.pieceSet);
     if (!this.batcher) { this.batcher = new PieceBatcher(this.sm.scene); this.sm.raycaster.layers.enable(HIDDEN_LAYER); }
     p.children.forEach((m) => PieceBatcher.adopt(m));
     const [x, z] = squareToXZ(square);
@@ -422,7 +424,7 @@ export class ChessBoard3D {
         hooks.onCapture?.(capSq);
         const [vx, vz] = squareToXZ(capSq);
         this.fx.dust([vx, BOARD_TOP + 0.1, vz], 22, 0xb8a68a, 1);
-        this.fx.sparkle([vx, BOARD_TOP + 0.5, vz], 18, [0xffffff, this.mats.glow, 0xffd060]);
+        if (!hooks.fx?.(vx, BOARD_TOP + 0.35, vz)) this.fx.sparkle([vx, BOARD_TOP + 0.5, vz], 18, [0xffffff, this.mats.glow, 0xffd060]);
         const away = new THREE.Vector3(vx - fx, 0, vz - fz).normalize();
         gsap.to(victim.position, { x: vx + away.x * 1.6, z: vz + away.z * 1.6, y: BOARD_TOP + 1.4, duration: 0.42, ease: 'power2.out' });
         gsap.to(victim.rotation, { x: away.z * 2.4, z: -away.x * 2.4, duration: 0.5 });
@@ -519,7 +521,7 @@ export class ChessBoard3D {
   /** החלפת חומרים מיידית או בגל רדיאלי (radius מגיע מגל ההלם) */
   setEra(key, { instant = true } = {}) {
     this.eraKey = key;
-    this.pendingMats = eraMaterials(this.matKey);
+    this.pendingMats = boardMaterials(this.matKey, this.pieceSet);
     if (instant) { this.mats = this.pendingMats; this.pendingMats = null; this.applyAll(); return; }
     this.setSquaresMerged(false);
     this.morphDone = new Set();
@@ -541,10 +543,19 @@ export class ChessBoard3D {
     if (flash) this.fx?.sparkle?.([0, BOARD_TOP + 0.4, 0], 40, [0xffffff, 0xffe08a, 0x9ad8ff], 1.6);
   }
 
+  /** כלי השחמט מהחנות ('' = הכלים של הלוח). כלי שעומד על הלוח נבנה מחדש באותה משבצת */
+  setPieceSet(id) {
+    const next = pieceStyle(id) ? id : '';
+    if (next === this.pieceSet) return;
+    this.pieceSet = next;
+    this.reapply();
+    for (const [sq, old] of [...this.pieces]) { const p = this.spawnPiece(old.userData.type, old.userData.color, sq); p.rotation.copy(old.rotation); this.group.remove(old); }
+  }
+
   reapply() {
     this.pendingMats = null;
     this.morphDone = null;
-    this.mats = eraMaterials(this.matKey);
+    this.mats = boardMaterials(this.matKey, this.pieceSet);
     this.applyAll();
   }
 
@@ -601,7 +612,7 @@ export class ChessBoard3D {
    * כדי שבמחוות (מלך שנופל) אפשר לדעת בדיוק איפה הכלי נוגע בכלים אחרים.
    */
   profileOf(p) {
-    const key = p.userData.type + (p.userData.type === 'n' ? p.userData.color : '');
+    const key = (p.userData.set || '') + p.userData.type + (p.userData.type === 'n' ? p.userData.color : '');
     this._profiles ??= new Map();
     if (this._profiles.has(key)) return this._profiles.get(key);
     const STEP = 0.06, bins = [], v = new THREE.Vector3();

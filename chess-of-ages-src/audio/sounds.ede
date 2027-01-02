@@ -79,3 +79,22 @@ sting win type=win key=D major inst=horn
 sting lose type=lose key=D minor inst=strings
 sting level type=levelup key=D major inst=celesta
 sting lesson type=unlock key=D major inst=marimba
+
+# ---------- החיות של הסטים ----------
+sfx crab_a model=impact mat=wood size=0.12 force=0.45 damp=0.8
+mix pet_crab = crab_a + crab_a@0.09*0.8 + crab_a@0.2*0.9
+sfx pet_hedgehog model=tone wave=sine note=A5 slide=4 vib=1 vibrate=22 attack=0.02 decay=0.1 sustain=0.3 release=0.06 len=0.22 noise=0.12 bright=0.45
+sfx chick_a model=tone wave=sine note=D7 slide=-7 attack=0.005 decay=0.06 sustain=0 release=0.03 len=0.09 bright=0.5
+mix pet_chick = chick_a + chick_a@0.13 + chick_a@0.3*0.8
+sfx pet_elephant model=tone wave=saw note=A3 slide=9 slidecurve=0.5 vib=1.4 vibrate=17 attack=0.05 decay=0.3 sustain=0.5 release=0.15 len=0.6 noise=0.15 cutoff=1700
+sfx pet_bee model=tone wave=saw note=A3 vib=1.6 vibrate=9 attack=0.08 decay=0.2 sustain=0.7 release=0.15 len=0.55 cutoff=1300
+sfx pet_gummy base=boing note=G3 len=0.42 bright=0.5
+sfx pet_robodog model=tone wave=square duty=0.3 note=E5 arp=0,7,12 arpspeed=13 len=0.24 release=0.06 bright=0.35
+sfx pet_cat model=tone wave=saw note=A4 slide=-5 slidecurve=0.7 vib=0.5 vibrate=7 attack=0.09 decay=0.2 sustain=0.6 release=0.16 len=0.5 cutoff=1500 res=0.35
+sfx pet_alien model=tone wave=sine note=E5 slide=7 vib=3 vibrate=8 attack=0.03 decay=0.2 sustain=0.5 release=0.15 len=0.55 echo=0.25
+sfx penguin_a model=tone wave=tri note=E4 slide=3 vib=1 vibrate=26 attack=0.01 decay=0.09 sustain=0.2 release=0.05 len=0.15 noise=0.12 cutoff=2200
+mix pet_penguin = penguin_a + penguin_a@0.17
+# ---------- האפקטים ----------
+sfx fx_candy base=sparkle pitch=+2 len=0.6 bright=0.5
+sfx fx_wizard model=magic kind=arcane len=0.9 pitch=+4 bright=0.5
+sfx fx_ice model=magic kind=ice len=0.8 pitch=+3 bright=0.45

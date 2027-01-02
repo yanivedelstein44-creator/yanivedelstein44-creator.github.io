@@ -10,6 +10,7 @@
  *   3) סקינים ללוח ולכלים — Economy.purchaseSkin(id)
  *   4) 3 החיות המעופפות האגדיות של קן השמיים (pet_thunder_dragon / pet_crystal_griffin / pet_sky_whale) — Economy.purchaseSkyPet(id)
  */
+import { SET_ITEMS, NEW_SLOTS } from './Sets.js';
 export const ECONOMY = {
   currencySymbol: '₪', // אפשר גם '$'
   currencyPosition: 'before', // '₪7.90'
@@ -82,7 +83,7 @@ export const findSkin = (id) => BOARD_SKINS.find((x) => x.id === id) || null;
 export const SKIN_EVERY = 20;
 
 /** פריטי לבוש — 4 קטגוריות. price=0 → ברירת מחדל חינמית */
-export const WEARABLES = {
+const BASE_WEARABLES = {
   head: [
     { id: 'crown_starter', name: 'נזר עץ פשוט', price: 0, rarity: 'common', island: 1 },
     { id: 'crown_gold', name: 'כתר מלכותי משובץ אבני אודם', price: 200, rarity: 'rare' },
@@ -114,9 +115,14 @@ export const WEARABLES = {
   ],
 };
 
-export const SLOT_LABELS = { head: 'כתרים וקסדות', armor: 'גלימות ושריונות', weapon: 'שרביטים ונשקים', aura: 'הילות' };
-export const SLOT_LABELS_EN = { head: 'Crowns & Helmets', armor: 'Capes & Armor', weapon: 'Scepters & Weapons', aura: 'Auras' };
-export const DEFAULT_LOADOUT = { head: 'crown_starter', armor: 'tunic_starter', weapon: 'staff_wood', aura: 'aura_none' };
+/** כל הפריטים: הבסיס והסטים (config/Sets.js). set = לא לובשים אותו בוטים, וגם לא יוצא מהתיבה */
+export const WEARABLES = {};
+for (const slot of [...Object.keys(BASE_WEARABLES), ...NEW_SLOTS]) WEARABLES[slot] = [...(BASE_WEARABLES[slot] || []), ...SET_ITEMS.filter((x) => x.slot === slot)];
+
+export const SLOT_LABELS = { head: 'כתרים וקסדות', armor: 'גלימות ושריונות', weapon: 'שרביטים ונשקים', aura: 'הילות', throne: 'כסאות', pieces: 'כלי שחמט', fx: 'אפקטים', petacc: 'אביזרים לחיה' };
+export const SLOT_LABELS_EN = { head: 'Crowns & Helmets', armor: 'Capes & Armor', weapon: 'Scepters & Weapons', aura: 'Auras', throne: 'Thrones', pieces: 'Chess Pieces', fx: 'Effects', petacc: 'Pet Accessories' };
+export const DEFAULT_LOADOUT = { head: 'crown_starter', armor: 'tunic_starter', weapon: 'staff_wood', aura: 'aura_none', throne: 'throne_royal', pieces: 'pieces_board', fx: 'fx_classic', petacc: 'petacc_none' };
+export const SLOTS = Object.keys(DEFAULT_LOADOUT);
 export const RARITY = {
   common: { label: 'רגיל', labelEn: 'Common', color: '#b9b2a3' },
   rare: { label: 'נדיר', labelEn: 'Rare', color: '#5fb4ff' },

@@ -4,7 +4,7 @@
  */
 import { h, withIcon } from '../ui/UI.js';
 import { icon } from '../ui/icons.js';
-import { tn } from '../ui/i18n.js';
+import { tn, shortName } from '../ui/i18n.js';
 import { SEASON_PASS, POINTS, LEVELS, LEVEL_POINTS, seasonAt, freeReward, passReward } from '../config/Offers.js';
 import { findSkin } from '../config/EconomyConfig.js';
 import { realPurchase, productInfo, realPrice } from '../ui/PurchaseUI.js';
@@ -19,7 +19,7 @@ export class Track {
     const gems = got.gems; setTimeout(() => { app.sound.level(); app.ui.toast(`${tn(`${this.season.he}: רמה ${now}`, `${this.season.en}: level ${now}`)}${gems ? ` · +${gems}` : ''}`, { kind: 'gold', icon: this.season.icon, duration: 3800 }); }, 2600);
   }
   label(r) {
-    if (r.gems) return h('span', { class: 'ch-gem' }, icon('gem', { size: 15 }), h('bdi', { dir: 'ltr' }, `+${r.gems}`)); if (r.aura) return h('span', {}, ...withIcon('fire', tn('הילת אש', 'Fire aura'), 16));
+    if (r.gems) return h('span', { class: 'ch-gem' }, icon('gem', { size: 15 }), h('bdi', { dir: 'ltr' }, `+${r.gems}`)); if (r.item) return h('span', {}, ...withIcon('gift', shortName(r.item), 16));
     const s = findSkin(r.skin); return h('span', {}, ...withIcon(s.icon, tn(`לוח ${s.he}`, `${s.en} board`), 16));
   }
   open() {

@@ -9,8 +9,13 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { h, withIcon } from './UI.js';
 import { t, tn, shortName, islandName } from './i18n.js';
 import { icon } from './icons.js';
-import { WEARABLES, RARITY, formatGems, BOARD_SKINS, FULL_GAME, GEM_BOOST } from '../config/EconomyConfig.js';
-import { PaymentProvider } from '../core/Economy.js';
+import { SETS, SET_DISCOUNT, setOf, setParts } from '../config/Sets.js';
+import { ACHIEVEMENTS } from '../core/Achievements.js';
+import { createPiece } from '../scene/PieceFactory.js';
+import { boardMaterials } from '../scene/SetPieces.js';
+import { SetFx } from '../scene/SetFx.js';
+import { WEARABLES, findWearable, RARITY, formatGems, BOARD_SKINS, FULL_GAME, GEM_BOOST } from '../config/EconomyConfig.js';
+import { PaymentProvider, SEA_NOTES } from '../core/Economy.js';
 import { eraMaterials } from '../scene/Materials.js';
 import { skinPreview } from '../scene/PieceSprites.js';
 import { PETS, PET_IDS, SKY_PET_IDS, CLASSIC_FLYER_IDS, isFlyer } from '../config/Pets.js';
@@ -25,9 +30,11 @@ import { openLegalPage } from './LegalPages.js';
 import { realPrice, realPurchase, productInfo } from './PurchaseUI.js';
 import { watchShopCards } from './A11yCards.js';
 
-const AURA_ICON = { aura_none: 'noAura', aura_golden_sparks: 'sparkle', aura_fire_ring: 'fireRing', aura_cosmic_lightning: 'boltPurple' };
-const SLOT_ICON = { head: 'crown', armor: 'shirt', weapon: 'swords', aura: 'sparkle' };
-const SLOT_SHORT = { head: ['כתרים', 'Crowns'], armor: ['גלימות', 'Armor'], weapon: ['נשקים', 'Weapons'], aura: ['הילות', 'Auras'] };
+const AURA_ICON = { fx_classic: 'sparkle', petacc_none: 'noAura', aura_none: 'noAura', aura_golden_sparks: 'sparkle', aura_fire_ring: 'fireRing', aura_cosmic_lightning: 'boltPurple' };
+const SLOT_ICON = { head: 'crown', armor: 'shirt', weapon: 'swords', aura: 'sparkle', throne: 'castle', petacc: 'paw', pieces: 'knight', fx: 'burst' };
+/** הלשוניות הקטנות של המלתחה. הכלים והאפקטים בלשונית הלוחות, והאביזרים בלשונית החיות */
+const WEAR_TABS = ['head', 'armor', 'weapon', 'throne', 'aura'];
+const SLOT_SHORT = { head: ['כובעים', 'Hats'], armor: ['גלימות', 'Armor'], weapon: ['ביד', 'In hand'], aura: ['הילות', 'Auras'], throne: ['כסאות', 'Thrones'] };
 // חנויות הלבוש שסביב הלוח באי המרכזי: כל מבנה פותח חנות של קטגוריה אחת
 const SINGLE_TITLE = { head: ['בית הכתרים', 'Crown House'], armor: ['אוהל הגלימות', 'Robe Pavilion'], weapon: ['נפחיית הנשקים', 'Weapon Forge'], aura: ['מקדש ההילות', 'Aura Sanctum'], boards: ['בית הלוחות', 'Board House'], pets: ['בית החיות', 'Pet House'], sky: ['קן השמיים', 'Sky Nest'], premium: ['פרימיום', 'Premium'] };
 const SINGLE_ICON = { ...SLOT_ICON, boards: 'checker', pets: 'paw', sky: 'wing', premium: 'crown' };
@@ -117,6 +124,11 @@ const FOCUS = {
   armor: [[AV[0] + 0.05, 1.05, AV[2]], 2.9, 0.25],
   weapon: [[AV[0] + 0.25, 1.0, AV[2] + 0.2], 3.1, 0.25],
   aura: [[AV[0] + 0.1, 0.95, AV[2]], 4.0, 0.4],
+  sets: [[0.12, 0.78, 0.5], 6.3, 0.75],
+  throne: [[AV[0] + 0.05, 0.95, AV[2]], 4.0, 0.4],
+  pieces: [[0.2, 0.34, 1.6], 2.9, 1.0],
+  fx: [[0.2, 1.0, 0.6], 4.2, 0.4],
+  petacc: [[1.15, 1.35, -0.1], 2.6, 0.3],
   pets: [[1.15, 1.0, -0.1], 3.0, 0.3],
   sky: [[1.1, 1.6, -0.1], 3.9, 0.3], // החיות המעופפות מרחפות גבוה מעל הכן
 };
@@ -131,7 +143,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   let preview = { ...economy.loadout };
   let previewPet = economy.pet;
   const single = !solo ? null : SINGLE_TABS.includes(tab) ? tab : WEARABLES[wantSlot] ? wantSlot : null;
-  let curTab = SINGLE_TABS.includes(single) ? single : single ? 'wardrobe' : ['pets', 'sky', 'bots', 'boards', 'premium'].includes(tab) ? tab : 'wardrobe';
+  let curTab = SINGLE_TABS.includes(single) ? single : single ? 'wardrobe' : tab === 'sky' ? 'pets' : ['sets', 'pets', 'bots', 'boards', 'premium'].includes(tab) ? tab : 'wardrobe';
   // בקן השמיים מציגים חיה מעופפת על הבמה: המולבשת אם היא מעופפת, אחרת זו שחגה מעל העיר
   if (curTab === 'sky' && !isFlyer(previewPet)) previewPet = app.museum?.sky?.id || SKY_PET_IDS[0];
   let previewBot = null;
@@ -168,10 +180,18 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   const pet = new PetCompanion3D(stage, miniFx, sound, { canFly: false });
   pet.place(1.15, -0.1, -0.35);
   pet.setEraMaterials(app.currentEraMaterials());
+  const shopFx = new SetFx(stage); shopFx.sound = sound;
+  // שלושה כלים לפני הכס: מופיעים כשמסתכלים על כלי שחמט או על סט
+  const stand = new THREE.Group(); stand.position.set(0.15, 0, 1.5); stage.world.add(stand); let standId = null;
+  const showPieces = (id) => {
+    const want = curTab === 'sets' || curTab === 'boards' ? id || '' : null; if (want === standId) return; standId = want; stand.clear(); if (want == null) return;
+    const m = boardMaterials(app.board.matKey, want); for (const [ty, c, x, z] of [['k', 'w', -1.05, 0], ['r', 'b', -0.62, 0.3], ['n', 'w', -0.1, 0.42], ['p', 'b', 0.36, 0.42], ['b', 'w', 0.78, 0.25], ['q', 'b', 1.2, 0]]) { const p = createPiece(ty, c, c === 'w' ? m.white : m.black, want); p.position.set(x, 0, z); p.scale.setScalar(0.56); stand.add(p); }
+  };
   let previewHue = previewPet === economy.pet ? economy.petHue : 0;
   const refreshPreview = () => {
+    showPieces(preview.pieces); shopFx.set(preview.fx);
     if (previewBot) { const b = islandDef(previewBot).bot; avatar.setLoadout(b.loadout); avatar.setLook(b.look); pet.setPet(b.pet, { hue: b.petHue }); return; }
-    avatar.setLoadout(preview); avatar.setLook({}); pet.setPet(previewPet, { hue: previewHue, stage: economy.ownsPet(previewPet, maxEra) ? economy.petStage(previewPet) : 2 });
+    avatar.setLoadout(preview); avatar.setLook({}); pet.setPet(previewPet, { hue: previewHue, stage: economy.ownsPet(previewPet, maxEra) ? economy.petStage(previewPet) : 2, acc: preview.petacc });
   };
   refreshPreview();
   avatar.lookAt(new THREE.Vector3(0, 1.3, 6));
@@ -188,7 +208,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     ui.toast(res.needGems ? tn(`חסרים ${formatGems(res.needGems)} יהלומים — נצח עוד קרבות!`, `${formatGems(res.needGems)} more gems needed — win more battles!`) : res.reason, { kind: 'bad', icon: 'gem' });
   };
 
-  const tabFocus = (id) => (id === 'pets' || id === 'sky' ? id : id === 'bots' || id === 'boards' || id === 'premium' ? 'all' : slot);
+  const tabFocus = (id) => (id === 'pets' || id === 'sky' ? id : id === 'boards' ? 'pieces' : id === 'bots' || id === 'premium' ? 'all' : id === 'sets' ? 'sets' : slot);
   function setTab(id) {
     curTab = id;
     if (id !== 'bots' && previewBot) previewBot = null;
@@ -202,18 +222,45 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   function render() {
     tabs.classList.add('six');
     tabs.hidden = !!single;
-    tabs.replaceChildren(...[['wardrobe', 'shirt', t('tabWardrobe')], ['pets', 'paw', t('tabPets')], ['sky', 'wing', t('tabSky')], ['bots', 'users', t('tabBots')], ['boards', 'checker', t('tabBoards')], ['premium', 'crown', t('tabPremium')]].map(([id, ic, label]) => h('button', { class: 'tap', role: 'tab', 'aria-selected': String(curTab === id), onclick: () => setTab(id) }, icon(ic, { size: 20 }), h('span', {}, label))));
+    tabs.replaceChildren(...[['sets', 'gift', tn('סטים', 'Sets')], ['wardrobe', 'shirt', t('tabWardrobe')], ['pets', 'paw', t('tabPets')], ['bots', 'users', t('tabBots')], ['boards', 'checker', t('tabBoards')], ['premium', 'crown', t('tabPremium')]].map(([id, ic, label]) => h('button', { class: 'tap', role: 'tab', 'aria-selected': String(curTab === id), onclick: () => setTab(id) }, icon(ic, { size: 20 }), h('span', {}, label))));
     sub.hidden = !!single || curTab !== 'wardrobe';
-    if (curTab === 'wardrobe') sub.replaceChildren(...Object.keys(WEARABLES).map((s) => h('button', { class: 'tap', 'aria-pressed': String(slot === s), onclick: () => { slot = s; focus(s); render(); } }, icon(SLOT_ICON[s], { size: 18 }), h('span', {}, tn(...SLOT_SHORT[s])))));
+    if (curTab === 'wardrobe') sub.replaceChildren(...WEAR_TABS.map((s) => h('button', { class: 'tap', 'aria-pressed': String(slot === s), onclick: () => { slot = s; focus(s); render(); } }, icon(SLOT_ICON[s], { size: 18 }), h('span', {}, tn(...SLOT_SHORT[s])))));
     const won = (OPEN_TEST ? allIslands().map((d) => d.id) : app.progression.conqueredList()).filter((id) => id !== HUB_ID || app.progression.isConquered(HUB_ID)).sort((a, b) => a - b);
-    if (curTab === 'wardrobe') grid.replaceChildren(...WEARABLES[slot].map(itemCard));
-    else if (curTab === 'pets') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('paw', t('petGrowNote'), 14)), ...PET_IDS.map((id) => petCard(id)), ...won.filter((id) => islandDef(id).bot.petHue).map(petColorCard));
-    else if (curTab === 'sky') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('gift', t('skyNote'), 14)), ...SKY_PET_IDS.filter((id) => !PETS[id].pack || economy.ownsPet(id, maxEra) || live(PETS[id].pack)).map(skyCard), ...CLASSIC_FLYER_IDS.map((id) => petCard(id, 'sky')), ...payNote());
-    else if (curTab === 'boards') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('gift', t('boardsNote'), 14)), ...BOARD_SKINS.filter((x) => !x.pack || economy.ownsSkin(x.id) || live(x.pack)).map(skinCard),
+    if (curTab === 'wardrobe') grid.replaceChildren(...items(slot));
+    else if (curTab === 'sets') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('gift', tn('חמישה פריטים באותו סגנון. סט שלם עולה 20% פחות, ומשלמים רק על מה שחסר לך.', 'Five matching items. A full set costs 20% less, and you only pay for what you are missing.'), 14)), ...SETS.filter((s) => !s.product || live(s.product) || economy.ownsStoreProduct(s.product)).map(setCard), ...payNote());
+    else if (curTab === 'pets') grid.replaceChildren(h('p', { class: 'shop-note' }, ...withIcon('paw', t('petGrowNote'), 14)), ...PET_IDS.filter((id) => !PETS[id].paid || economy.ownsPet(id, maxEra) || live(PETS[id].paid)).map((id) => petCard(id)), ...sec('petacc', 'paw', 'אביזרים לחיה', 'Pet accessories'), ...(single ? [] : skySection()), ...won.filter((id) => islandDef(id).bot.petHue).map(petColorCard));
+    else if (curTab === 'sky') grid.replaceChildren(...skyList(), ...payNote());
+    else if (curTab === 'boards') grid.replaceChildren(...sec('pieces', 'knight', 'כלי שחמט', 'Chess pieces'), ...sec('fx', 'burst', 'אפקטים להכאה ולמט', 'Capture and checkmate effects'), h('h3', { class: 'shop-sec' }, ...withIcon('checker', tn('לוחות', 'Boards'), 18)), h('p', { class: 'shop-note' }, ...withIcon('gift', t('boardsNote'), 14)), ...BOARD_SKINS.filter((x) => !x.pack || economy.ownsSkin(x.id) || live(x.pack)).map(skinCard),
       h('h3', { class: 'shop-sec' }, ...withIcon('home', tn('לאי שלך', 'For your island'), 18)), ...HOME_DECOR.map(decorCard),
       h('h3', { class: 'shop-sec' }, ...withIcon('sparkle', tn('הבועה שלך במערבולת', 'Your whirlpool bubble'), 18)), ...BUBBLES.filter((b) => !b.pack || economy.ownsBubble(b.id) || live(b.pack)).map(bubbleCard), ...payNote());
     else if (curTab === 'premium') grid.replaceChildren(...premiumCards(), ...payNote());
     else grid.replaceChildren(...won.map(botCard), h('div', { class: 'card hint-card' }, icon('flag', { size: 34 }), h('small', {}, won.length ? t('moreBotsHint') : t('noBotsHint'))));
+  }
+
+  const skyList = () => [h('p', { class: 'shop-note' }, ...withIcon('gift', t('skyNote'), 14)), ...SKY_PET_IDS.filter((id) => !PETS[id].pack || economy.ownsPet(id, maxEra) || live(PETS[id].pack)).map(skyCard), ...(single ? CLASSIC_FLYER_IDS.map((id) => petCard(id, 'sky')) : [])];
+  const skySection = () => [h('h3', { class: 'shop-sec' }, ...withIcon('wing', t('shopSky'), 18)), ...skyList()];
+  /** הפריטים של חריץ: מה שבכסף אמיתי מופיע רק כשאפשר לקנות אותו, או כשהוא כבר שלך */
+  const items = (sl) => WEARABLES[sl].filter((x) => !x.paid || economy.ownsItem(x.id) || live(setOf(x.id).product)).map(itemCard);
+  const sec = (sl, ic, he, en) => [h('h3', { class: 'shop-sec' }, ...withIcon(ic, tn(he, en), 18)), ...items(sl)];
+
+  /** סט: חמש תמונות, מה כבר שלך, והמחיר של מה שחסר. נגיעה מלבישה את כולו על הבמה */
+  function setCard(s) {
+    const name = tn(`סט ${s.he}`, `${s.en} set`), parts = setParts(s), { missing, full, price } = economy.setOffer(s), all = !missing.length;
+    const show = () => { previewBot = null; preview = { ...preview, throne: 'throne_royal', fx: 'fx_classic', weapon: 'staff_wood', ...Object.fromEntries(s.items.map((id) => [findWearable(id).slot, id])) }; previewPet = s.pet; previewHue = 0; refreshPreview(); focus('sets'); if (preview.fx !== 'fx_classic') shopFx.burst([0.15, 1.5, 1.2]); };
+    const wear = () => { economy.equipSet(s.id); preview = { ...economy.loadout }; previewPet = economy.pet; previewHue = 0; refreshPreview(); app.applyLoadout(); sound.pop?.(); render(); };
+    const on = all && s.items.every((id) => economy.loadout[findWearable(id).slot] === id) && economy.pet === s.pet, sel = previewPet === s.pet && s.items.every((id) => preview[findWearable(id).slot] === id);
+    const foot = on ? h('span', { class: 'state on' }, icon('check', { size: 16 }), t('equipped')) : all ? h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); wear(); } }, icon('shirt', { size: 15 }), tn('ללבוש הכול', 'Wear it all'))
+      : s.product ? realBtn({ id: s.product, price: s.price }, () => realBuy((c) => economy.purchaseItem(s.product, c), wear, productInfo(s.product)), name) : buyBtn(price, () => { show(); const res = economy.buySet(s.id); result(res); if (res.ok) { app.achievements.unlock('dresser'); wear(); } }, name);
+    return h('div', { class: `card set-card rar-${s.product ? 'legendary' : 'epic'} ${sel ? 'sel' : ''}`, role: 'button', tabindex: '0', 'aria-label': name, onclick: () => { show(); sound.ui(); render(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } },
+      h('div', { class: 'set-top' }, h('h3', {}, name), s.product ? h('span', { class: 'set-tag' }, t('premiumTag')) : !all && missing.length > 1 ? h('span', { class: 'set-tag' }, h('bdi', { dir: 'ltr' }, `-${SET_DISCOUNT * 100}%`)) : null),
+      h('div', { class: 'set-row' }, ...parts.map((id) => h('div', { class: economy.ownsPart(id) ? 'own' : '' }, thumb(PETS[id] ? 'pet' : 'item', id), h('small', {}, shortName(id))))),
+      h('div', { class: 'card-foot' }, h('span', { class: 'p-note' }, all ? tn('כל הסט שלך', 'The whole set is yours') : s.product ? tn('קנייה אחת, לתמיד', 'One purchase, forever') : missing.length < parts.length ? tn(`חסרים לך ${missing.length} מתוך 5`, `${missing.length} of 5 missing`) : h('s', {}, formatGems(full))), foot));
+  }
+  /** פריט שלא נקנה: איך מקבלים אותו */
+  function prizeFoot(it) {
+    if (it.paid) return packBtn(setOf(it.id).product, null, () => setTab('sets')); if (it.season != null) return packBtn(null, SEASONS[it.season]);
+    const st = (ic, text) => h('span', { class: 'earn' }, icon(ic, { size: 14 }), text); if (it.ach) return st('trophy', tn(`הישג: ${ACHIEVEMENTS.find((a) => a.id === it.ach).he}`, `Award: ${ACHIEVEMENTS.find((a) => a.id === it.ach).en}`));
+    if (it.sea) { const sea = economy.seaStatus(); return st('gift', sea.next === it.id ? tn(`פתקים מהים: ${sea.notes} מתוך ${SEA_NOTES}`, `Sea notes: ${sea.notes} of ${SEA_NOTES}`) : tn('פתקים מהים', 'Sea notes')); } return h('span', { class: 'state prize' }, icon('hourglass', { size: 14 }), tn('פרס מהסיפון', 'Deck prize'));
   }
 
   /** [legal] גילוי לפני קנייה בכסף אמיתי (מה מקבלים, איפה רואים מחיר) + קישור לתנאים ולהחזרים. מערך — ריק כשאין מכירה */
@@ -259,10 +306,10 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   /** חבילה מוצגת רק כשאפשר באמת לקנות אותה (או בגרסת הבדיקה) */
   const live = (id) => economy.canBuyReal({ id });
   /** פריט שמגיע עם חבילה או עם המסלול העונתי: מובילים לשם */
-  function packBtn(id, season) {
+  function packBtn(id, season, go = null) {
     const now = seasonAt();
     if (season && season.skin !== now.skin) return h('span', { class: 'earn' }, icon('hourglass', { size: 14 }), tn(`בעונת ${season.he}`, `In ${season.en}`));
-    return h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); if (season) { m.close(); app.track.open(); } else setTab('premium'); } }, icon(season ? season.icon : 'crown', { size: 15 }), season ? tn('במסלול', 'In the track') : productInfo(id).title);
+    return h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); if (season) { m.close(); app.track.open(); } else if (go) go(); else setTab('premium'); } }, icon(season ? season.icon : 'crown', { size: 15 }), season ? tn('במסלול', 'In the track') : productInfo(id).title);
   }
   function decorCard(d) {
     const name = tn(d.he, d.en), owned = economy.s.decor.includes(d.id);
@@ -330,7 +377,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
       h('div', { class: 'p-foot' }, h('span', { class: 'p-note' }, tn(`רמה ${app.track.level()} מתוך 20 · נשארו ${s.daysLeft} ימים`, `Level ${app.track.level()} of 20 · ${s.daysLeft} days left`)), h('button', { class: 'btn small tap', onclick: () => { m.close(); app.track.open(); } }, st.pass ? tn('למסלול המלא שלך', 'Your full track') : tn('למסלול', 'See the track'))));
     const out = [];
     if (live(STARTER_PACK.id) && !economy.ownsStoreProduct(STARTER_PACK.id)) out.push(pack(STARTER_PACK, 'chest', [tn(`${STARTER_PACK.gems} יהלומים`, `${STARTER_PACK.gems} gems`), tn('הלוח "סמל המלך"', "The King's Crest board"), tn('הילת ניצוצות זהב', 'The Golden Sparks aura')]));
-    if (live(ALL_IN.id)) out.push(pack(ALL_IN, 'crown', [t('premiumPoint1'), tn('אוצרות המעמקים', 'Treasures of the Deep'), tn('כל הלוחות וכל החיות בתשלום', 'Every paid board and every paid pet')], () => app.onPremiumUnlocked?.()));
+    if (live(ALL_IN.id)) out.push(pack(ALL_IN, 'crown', [t('premiumPoint1'), tn('אוצרות המעמקים', 'Treasures of the Deep'), tn('כל הלוחות, החיות והסטים בתשלום', 'Every paid board, pet and set')], () => app.onPremiumUnlocked?.()));
     out.push(season, islands);
     if (live(DEPTHS_PACK.id)) out.push(pack(DEPTHS_PACK, 'gem', [tn('התהום פתוחה בלי הגבלה', 'The Abyss without limits'), tn('הלוח "אלמוג ופנינה"', 'The Coral & Pearl board'), tn('צב המעמקים ובועת זהב', 'The Deep Turtle and a gold bubble')]));
     return [...out, boost, academy];
@@ -344,7 +391,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     const ready = app.thumbs.get(key);
     if (ready) box.appendChild(h('img', { src: ready, alt: '' }));
     else {
-      box.appendChild(icon(kind === 'item' ? SLOT_ICON[slot] : 'paw', { size: 40, cls: 'ph' }));
+      box.appendChild(icon(kind === 'item' ? SLOT_ICON[findWearable(id).slot] : 'paw', { size: 40, cls: 'ph' }));
       (kind === 'item' ? app.thumbs.item(id, 256) : app.thumbs.pet(id, 256)).then((url) => { if (url) box.replaceChildren(h('img', { src: url, alt: '' })); });
     }
     return box;
@@ -352,7 +399,9 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   const buyBtn = (price, onBuy, label) => h('button', { class: 'buy tap', 'aria-label': `${t('buy')} ${label} ${formatGems(price)}`, onclick: (e) => { e.stopPropagation(); again = onBuy; onBuy(); again = null; } }, icon('gem', { size: 18 }), h('b', {}, formatGems(price)));
   const regionTag = (r) => (r ? h('span', { class: 'region-tag' }, islandName(r)) : null);
 
+  const boardThumb = () => { const box = h('div', { class: 'thumb' }); skinThumb(app.board.matKey, (url) => box.replaceChildren(h('img', { src: url, alt: '' }))); return box; };
   function itemCard(it) {
+    const slot = findWearable(it.id).slot;
     const owned = economy.ownsItem(it.id);
     const equipped = economy.loadout[slot] === it.id;
     const r = RARITY[it.rarity];
@@ -361,12 +410,12 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     let foot;
     if (equipped) foot = h('span', { class: 'state on' }, icon('check', { size: 16 }), t('equipped'));
     else if (owned) foot = h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); economy.equipItem(it.id); preview = { ...economy.loadout }; refreshPreview(); app.applyLoadout(); sound.pop(); if (it.price > 0) app.achievements.unlock('dresser'); } }, t('equip'));
-    else if (it.prize) foot = h('span', { class: 'state prize' }, icon('hourglass', { size: 14 }), tn('פרס מהסיפון', 'Deck prize'));
+    else if (it.prize) foot = prizeFoot(it);
     else foot = buyBtn(it.price, () => result(economy.buyItem(it.id)), name);
     return h('div', { class: `card rar-${it.rarity} ${preview[slot] === it.id ? 'sel' : ''}`, role: 'button', tabindex: '0', 'aria-label': `${name} — ${tn(r.label, r.labelEn)}`,
-      onclick: () => { preview = { ...preview, [slot]: it.id }; refreshPreview(); focus(slot); sound.ui(); render(); },
+      onclick: () => { preview = { ...preview, [slot]: it.id }; refreshPreview(); focus(slot); if (slot === 'fx') shopFx.burst([0.2, 1.3, 0.9]); sound.ui(); render(); },
       onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } },
-      thumb('item', it.id),
+      it.id === 'pieces_board' ? boardThumb() : thumb('item', it.id),
       h('span', { class: 'rar-dot', style: { background: r.color }, title: tn(r.label, r.labelEn) }),
       regionTag(it.island),
       trial ? h('span', { class: 'trial' }, icon('hourglass', { size: 12 }), `${Math.ceil(trial / 3600000)}${t('hours')}`) : null,
@@ -388,6 +437,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     let foot;
     if (equipped) foot = h('span', { class: 'state on' }, icon('check', { size: 16 }), t('equipped'));
     else if (owned) foot = h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); economy.equipPet(id, maxEra); previewPet = id; refreshPreview(); app.applyLoadout(); } }, t('equip'));
+    else if (p.paid) foot = packBtn(p.paid, null, () => setTab('sets'));
     else if (p.exclusive) foot = h('button', { class: 'equip tap', onclick: (e) => { e.stopPropagation(); setTab('premium'); } }, icon('crown', { size: 15 }), t('fullTitle'));
     else if (p.premium) foot = buyBtn(p.price, () => result(economy.buyPet(id)), name);
     else foot = h('span', { class: 'state' }, icon('lock', { size: 14 }), `${t('era')} ${p.unlockEra}`);

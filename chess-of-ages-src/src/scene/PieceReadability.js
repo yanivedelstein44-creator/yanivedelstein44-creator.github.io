@@ -71,8 +71,8 @@ function luma(mat) {
 // ---------- גאומטריית קו המתאר: כל חלקי הכלי ברשת אחת עם נורמלים מוחלקים ----------
 const outlineGeos = new Map();
 function outlineGeometry(piece) {
-  const { type, color } = piece.userData;
-  const key = type === 'n' ? type + color : type; // ראש הפרש פונה לכיוון אחר בכל צד
+  const { type, color, set } = piece.userData;
+  const key = (set ? `${set}:` : '') + (type === 'n' ? type + color : type); // ראש הפרש פונה לכיוון אחר בכל צד
   if (outlineGeos.has(key)) return outlineGeos.get(key);
   piece.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(piece.matrixWorld).invert(), m = new THREE.Matrix4();

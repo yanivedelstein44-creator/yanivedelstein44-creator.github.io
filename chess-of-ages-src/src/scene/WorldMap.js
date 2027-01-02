@@ -721,11 +721,11 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     const e = this.app.economy;
     this.avatar.setLoadout(e.loadout, { instant: true });
     const stage = e.petStage(e.pet);
-    const petKey = `${e.pet}:${e.petHue}:${stage}`;
+    const acc = e.loadout.petacc, petKey = `${e.pet}:${e.petHue}:${stage}:${acc}`;
     if (this.petId !== petKey) {
       this.petId = petKey;
       this.petHolder.clear();
-      const rig = buildPetRig(e.pet, { hue: e.petHue, stage });
+      const rig = buildPetRig(e.pet, { hue: e.petHue, stage, acc });
       rig.root.updateMatrixWorld(true);
       // כל חיה בגודל אחר — מנרמלים: ברכיבה החיה ארוכה פי ~2 מהאווטאר היושב
       const sz = new THREE.Box3().setFromObject(rig.body).getSize(new V3());

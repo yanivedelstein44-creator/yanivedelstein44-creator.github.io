@@ -19,6 +19,7 @@ import { isPlayBuild } from '../config/Store.js';
 import { PaymentProvider } from './Economy.js';
 import { FULL_GAME, GEM_BOOST, BOARD_SKINS } from '../config/EconomyConfig.js';
 import { DEPTHS_PACK, STARTER_PACK, ALL_IN, SEASON_PASS } from '../config/Offers.js';
+import { PAID_SETS } from '../config/Sets.js';
 import { PETS, SKY_PET_IDS } from '../config/Pets.js';
 import { t } from '../ui/i18n.js';
 
@@ -26,7 +27,7 @@ import { t } from '../ui/i18n.js';
 export const STORE_PRODUCT_IDS = [
   FULL_GAME.id,
   GEM_BOOST.id,
-  DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id, SEASON_PASS.id,
+  DEPTHS_PACK.id, STARTER_PACK.id, ALL_IN.id, SEASON_PASS.id, ...PAID_SETS.map((s) => s.product),
   ...BOARD_SKINS.filter((s) => s.product).map((s) => s.product),
   ...SKY_PET_IDS.filter((id) => PETS[id].product).map((id) => PETS[id].product),
 ];

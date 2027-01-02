@@ -152,6 +152,22 @@ def ads(b, P):
     ok(g.name, g.until("()=>__chessOfAges.economy.ownsItemPermanently('sword_excalibur')", 20), 'אחרי הפרסומת הקנייה לא הושלמה'); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == 0, 'יתרת היהלומים לא נכונה')
     r = g.E("()=>{const a=__chessOfAges.rewardAds,s=a.st,o=[];o.push(a.canOfferGap(20));s.lastAt=0;o.push(a.canOfferGap(20),a.canOfferGap(40),a.canOfferGap(41),a.canOfferGap(0));s.gapCount=3;o.push(a.canOfferGap(20));return o}"); ok(g.name, r == [False, True, True, False, False, False], f'כללי ההצעה: {r}'); g.done()
 
+def sets(b, P):
+    """הסטים: קנייה בהנחה, מלבישים את כל העשרה בלי תקלה ובלי זליגת זיכרון, כלים שמוחלפים באמצע משחק, והמציאה מהים"""
+    g = Page(b, P['closed'], 'sets', lang='en', blind=True, conquered=range(1, 13), gems=3000)
+    g.E("()=>{__chessOfAges.openShop('sets')}"); g.run(3); ok(g.name, g.E("()=>document.querySelectorAll('.set-card').length") == 8, 'סט בכסף מוצג לפני שאפשר לקנות אותו, או שחסר סט')
+    g.E("()=>{document.querySelector('.set-card .buy').click()}"); g.run(2); r = g.E("()=>{const a=__chessOfAges,e=a.economy;return [e.gems,e.pet,e.loadout.head,a.board.pieceSet,a.avatars.w.throneId]}"); ok(g.name, r == [1400, 'set_hedgehog', 'forest_hat', 'forest_pieces', 'forest_throne'], f'קניית סט: {r}')
+    g.E("()=>{[...document.querySelectorAll('.set-card .buy')].pop().click()}"); g.run(1); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == 1400, 'סט נקנה בלי מספיק יהלומים'); g.E("()=>{__chessOfAges.ui.closeAll()}"); g.run(1)
+    EQ = "(id)=>{const a=__chessOfAges,e=a.economy,w=e.constructor;for(const s of ['hat','coat','pieces','throne','fx'])if(!e.s.items.includes(id+'_'+s))e.s.items.push(id+'_'+s);const p={captain:'crab',forest:'hedgehog',chef:'chick',safari:'elephant',honey:'bee',candy:'gummy',toys:'robodog',wizard:'cat',space:'alien',ice:'penguin'}[id];if(!e.s.pets.includes('set_'+p))e.s.pets.push('set_'+p);e.equipSet(id);a.applyLoadout();return a.board.pieceSet}"
+    ALL = ['captain', 'forest', 'chef', 'safari', 'honey', 'candy', 'toys', 'wizard', 'space', 'ice']; mem = []
+    for lap in range(3):
+        for k in ALL: ok(g.name, g.E(EQ, k) == f'{k}_pieces', f'{k}: הכלים לא הוחלפו'); g.run(0.7)
+        g.run(1); mem.append(g.E("()=>{const m=__chessOfAges.sm.renderer.info.memory;return m.geometries}"))
+    ok(g.name, mem[2] - mem[1] <= 6, f'הזיכרון גדל בכל החלפה: {mem}')
+    ok(g.name, g.E("()=>__chessOfAges.board.pieces.size") == 32, 'חסרים כלים אחרי ההחלפות'); g.E("()=>{const a=__chessOfAges;a.game.chess.load('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1');a.resyncBoard();a.playerMove(a.game.chess.moves({verbose:true}).find(m=>m.to==='d5'))}"); g.run(0.5); ok(g.name, g.until("()=>__chessOfAges.setFx.im?.visible", 8), 'אפקט ההכאה לא הופיע'); g.until(IDLE, 40)
+    g.E("()=>{const a=__chessOfAges,e=a.economy;e.s.equipped.pieces='pieces_board';e.s.equipped.throne='throne_royal';a.applyLoadout()}"); g.run(0.5); ok(g.name, g.E("()=>__chessOfAges.board.pieceSet===''&&!__chessOfAges.avatars.w.seat"), 'אי אפשר לחזור לכלים הרגילים')
+    g.E("()=>{__chessOfAges.travelTo(1,{battle:false})}"); g.run(12); g.until("()=>__chessOfAges.atHub&&!__chessOfAges.busy", 60); ok(g.name, g.E("()=>!!__chessOfAges.museum.sea?.g"), 'המציאה מהים לא באי'); g0 = g.E("()=>__chessOfAges.economy.gems"); g.E("()=>{__chessOfAges.openSeaFind()}"); g.run(3); d = g.E("()=>__chessOfAges.economy.gems") - g0; ok(g.name, 5 <= d <= 15, f'המציאה נתנה {d}'); g.E("()=>{__chessOfAges.openSeaFind()}"); g.run(3); ok(g.name, g.E("()=>!__chessOfAges.museum.sea.g&&__chessOfAges.economy.seaStatus().left===0"), 'יותר משתי מציאות ביום'); g.done()
+
 def sound(b, P):
     g = Page(b, P['open'], 'sound', lang='en'); g.pg.mouse.click(5, 5); g.E("()=>{const s=__chessOfAges.sound;s.setSfx(true);s.setAmbience(true);s.unlock()}"); ok(g.name, g.until("()=>Object.keys(__chessOfAges.sound.score?.buf||{}).length>=20", 30), 'הצלילים לא נטענו')
     for era, want in [(1, 'wild'), (3, 'court'), (5, 'stars'), (6, 'east'), (7, 'sands'), (9, 'deep')]:
@@ -186,14 +202,14 @@ def memory(b, P):
 
 def main():
     tree = sh('git rev-parse "HEAD:./"').stdout.strip(); dirty = sh('git status --porcelain -- .').stdout.strip()
-    for t in ('test:engine', 'test:ads', 'test:school', 'test:variants', 'test:thieves'):
+    for t in ('test:engine', 'test:ads', 'test:school', 'test:variants', 'test:thieves', 'test:economy'):
         if ONLY: break
         r = sh(f'npm run -s {t}'); print(('✔ ' if not r.returncode else '✘ ') + t, flush=True)
         if r.returncode: fail(t, (r.stdout + r.stderr)[-300:])
     tmp = tempfile.mkdtemp(); P = {}
     try:
         for k, env in (('web', {}), ('open', {'VITE_OPEN_TEST': '1', 'TEST_NUMBER': '0'}), ('closed', {'VITE_STORE': 'play', 'VITE_UPDATE_BASE': 'http://127.0.0.1/none/', 'VITE_APK_URL': ''})): build(f'{tmp}/{k}', env); P[k] = serve(f'{tmp}/{k}')
-        L = [official, shop, play, thieves, ads, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
+        L = [official, shop, play, thieves, ads, sets, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
         with sync_playwright() as p:
             for f in L:
                 n = f.__name__.replace('<lambda>', 'islands')

@@ -11,6 +11,8 @@ rm -f audio/out/home_calm.ogg; enc "$T/music/home.wav" anull 0; mv audio/out/hom
 for f in "$T"/sfx/mv_*.wav; do enc "$f" "afade=t=out:st=0.32:d=0.3,atrim=0:0.62" 2 "-ac 1"; done
 for f in "$T"/sfx/bubble_*.wav "$T"/sfx/coin_*.wav; do enc "$f" "afade=t=out:st=0.5:d=0.35,atrim=0:0.85" 2 "-ac 1"; done
 enc "$T/sfx/take.wav" "afade=t=out:st=0.5:d=0.35,atrim=0:0.85" 2 "-ac 1"
+for f in "$T"/sfx/pet_*.wav; do enc "$f" "afade=t=out:st=0.55:d=0.3,atrim=0:0.85" 1 "-ac 1"; done
+for f in "$T"/sfx/fx_*.wav; do enc "$f" "afade=t=out:st=0.8:d=0.5,atrim=0:1.3" 1 "-ac 1"; done
 enc "$T/sfx/boom.wav" "afade=t=out:st=1.2:d=0.7,atrim=0:1.9" 2 "-ac 1"
 enc "$T/sfx/atomic.wav" "afade=t=out:st=1.4:d=1.1,atrim=0:2.5" 2
 enc "$T/sfx/whirlpool.wav" "afade=t=out:st=2.4:d=0.8,atrim=0:3.2" 1
