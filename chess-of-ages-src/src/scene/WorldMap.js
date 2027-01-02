@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { cloudTexture } from './kit.js';
 import { isleCoast, isleTurn, isleStretch, isleShape, islandGeometry, stoneOf, landMaterial, paintLand, plantIslands, cloudInstances } from './MapIsland.js';
+import { BossHolo } from './BossHolo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ISLAND_COUNT, HUB_ID, PREMIUM_FIRST, isPremium, regionOf, isBoss, islandDef, tierOf } from '../config/Islands.js';
 import { HOME_ISLES, HOME_ISLE, SCHOOL_ID } from '../config/HomeIsles.js';
@@ -844,6 +845,7 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     for (let id = 1; id <= ISLAND_COUNT; id++) if (isBoss(id) && !pr.isConquered(id) && id !== this.auraSkip) this.auraIds.push(id);
     this.auraWall.count = 0; this.auraRing.count = 0;
     this.auraCrown.count = this.auraIds.length;
+    this.holo.max = this.app.sm.quality?.level === 'low' ? 1 : 3; this.holo.set(this.auraIds, (id) => islandDef(id).bot);
     this.updateAuras(0, this.time || 0);
     this.puzzleBubble.visible = !this.flight && !this.filmMode && !!this.app.challenges && !this.app.challenges.solvedToday();
     // בטיסה ובסרטי הקולנוע: בלי מספרי איים ובלי טבעת "האי הבא"
@@ -876,10 +878,12 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     this.auraCrown = new THREE.InstancedMesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false), new THREE.MeshStandardMaterial({ color: 0xffcc4d, emissive: 0xb07a18, emissiveIntensity: 0.85, metalness: 0.45, roughness: 0.35, flatShading: true }), N);
     for (const m of [this.auraRing, this.auraWall, this.auraCrown]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
     this.auraIds = [];
+    this.holo = new BossHolo(this.scene, (id) => ({ pos: this.positions[id], scale: islandScale(id) }));
   }
 
   /** פעימת ההילה, קיר האור מסתובב והכתר מרחף */
   updateAuras(dt, tt) {
+    this.holo.update(dt, this.camera, !!this.flight || this.filmMode);
     if (this.filmMode && this.auraCrown?.count) for (const a of [this.auraWall, this.auraRing, this.auraCrown]) a.count = 0; // הסרט: בלי הילות (כמו בלי ערפל)
     if (!this.auraIds?.length || this.filmMode) return;
     const pulse = 0.5 + 0.5 * Math.sin(tt * 2.4);
@@ -888,12 +892,12 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
     while (this.auraAcc > 0.22) {
       this.auraAcc -= 0.22;
       const id = this.auraIds[(this.auraTurn = ((this.auraTurn || 0) + 1) % this.auraIds.length)], p = this.positions[id], sc = islandScale(id);
-      this.fx.add.emit({ count: 1, pos: [p.x, 1.3 * sc + 0.5, p.z], ring: [0.25, 0.45], vel: [0, 0.35, 0], velSpread: [0.15, 0.15, 0.15], color: [0xffe08a, 0xfff2c4, 0xf2c14a], size: [0.05, 0.1], life: [0.6, 1.1] });
+      if (!this.holo.shows(id)) this.fx.add.emit({ count: 1, pos: [p.x, 1.3 * sc + 0.5, p.z], ring: [0.25, 0.45], vel: [0, 0.35, 0], velSpread: [0.15, 0.15, 0.15], color: [0xffe08a, 0xfff2c4, 0xf2c14a], size: [0.05, 0.1], life: [0.6, 1.1] });
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), v = new V3(), up = new V3(0, 1, 0);
     this.auraIds.forEach((id, i) => {
       const sc = islandScale(id), p = this.positions[id], k = 4.9 * sc * (1 + pulse * 0.07);
-      this.auraCrown.setMatrixAt(i, m4.compose(v.set(p.x, 1.3 * sc + 0.42 + Math.sin(tt * 1.7 + id) * 0.09, p.z), q.setFromAxisAngle(up, tt * 0.9 + id), s.setScalar(1.35 * Math.max(0.8, sc))));
+      this.auraCrown.setMatrixAt(i, m4.compose(v.set(p.x, 1.3 * sc + 0.42 + Math.sin(tt * 1.7 + id) * 0.09, p.z), q.setFromAxisAngle(up, tt * 0.9 + id), s.setScalar(this.holo.shows(id) ? 0.0001 : 1.35 * Math.max(0.8, sc))));
     });
     this.auraCrown.instanceMatrix.needsUpdate = true;
   }
@@ -1069,7 +1073,8 @@ this.fogPuffs = cloudInstances(cloudTexture(), ISLAND_COUNT * 3);
   }
 
   pickIsland(cx, cy) {
-    const hit = this.ray(cx, cy).intersectObjects([this.baseMesh, this.topMesh, ...this.labels], false)[0];
+    const ray = this.ray(cx, cy), boss = this.holo?.hit(ray.ray); if (boss) return boss; // נגיעה בהולוגרמה של בוס
+    const hit = ray.intersectObjects([this.baseMesh, this.topMesh, ...this.labels], false)[0];
     if (hit) return hit.object.isSprite ? hit.object.userData.id : hit.object.userData.triId[hit.faceIndex];
     // נגיעה במים ליד החוף עדיין בוחרת את האי, אבל נגיעה במים פתוחים לא בוחרת כלום
     const g = this.groundAt(cx, cy);
