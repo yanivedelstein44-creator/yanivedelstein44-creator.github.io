@@ -124,7 +124,7 @@
 - **שני ערוצי הפצה:**
   - האתר + APK מהאתר (`com.chessofages.kingdombuilder`), מתארח ב-GitHub Pages, החנות במצב בדיקה בלי חיוב.
   - גרסת Google Play (`com.chessofages.islandrealms`). עדכוני התוכן מגיעים גם הם מ-GitHub Pages, מתיקייה נפרדת (`chess-of-ages-play/`). המוצרים בכסף מוצגים כ"בקרוב" עד שיחובר Google Play Billing.
-- **פרטי קשר פומביים:** Yaniv Edelstein, ‏yanivedelstein33@gmail.com. המקום היחיד לשנות אותם: `public/legal-config.js`.
+- **פרטי קשר פומביים:** Yaniv Edelstein, ‏yanivedelstein44@gmail.com. המקום היחיד לשנות אותם: `public/legal-config.js`.
 - **דפים:** `privacy.html` נכתב מחדש, ונוספו `terms.html`, `licenses.html` ו-`accessibility.html`. כולם באנגלית (ברירת מחדל) ובעברית, נגישים ועם CSP.
 - **במשחק:** הגדרות ← "משפטי ופרטיות" פותח את ארבעת הדפים. "מחק את כל הנתונים שלי" מוחק עכשיו גם את חדרי האונליין שפתחת ואת החשבון האנונימי, ושומר רק את השפה. ליד כל מוצר בכסף יש הערת גילוי וקישור "תנאים והחזרים".
 

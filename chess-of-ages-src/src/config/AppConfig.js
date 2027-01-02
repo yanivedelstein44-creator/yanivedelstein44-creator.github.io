@@ -28,7 +28,7 @@ export const APK_URL = env.VITE_APK_URL || '';
  * פרטי המפתח שמוצגים לקונה בכרטיס "הרכישה הושלמה" (אחרי רכישה בכסף אמיתי).
  * חייבים להתאים לפרטים ב-public/legal-config.js (דפי הפרטיות והתנאים) — כשמשנים אחד, משנים גם את השני.
  */
-export const SELLER = { name: 'Yaniv Edelstein', email: 'yanivedelstein33@gmail.com' };
+export const SELLER = { name: 'Yaniv Edelstein', email: 'yanivedelstein44@gmail.com' };
 export const MEDIA_URL = withSlash(env.VITE_MEDIA_URL || 'https://yanivedelstein44-creator.github.io/chess-of-ages-media/');
 
 /**
