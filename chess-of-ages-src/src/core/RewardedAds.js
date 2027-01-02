@@ -251,6 +251,24 @@ export class RewardedAds {
     });
   }
 
+  /** האם להציע עכשיו פרסומת שמשלימה את מה שחסר לקנייה */
+  canOfferGap(gap) {
+    const s = this.st, n = s.gapDay === dayKey() ? s.gapCount || 0 : 0;
+    return gap > 0 && gap <= ADS.gapMax && n < ADS.gapDaily && !this.busy && !offline() && this.status().state === 'ready';
+  }
+  /** חסרים gap יהלומים: הצעה אחת, ואחרי צפייה מלאה true (והקנייה ממשיכה לבד) */
+  async offerGap(gap) {
+    if (!this.canOfferGap(gap)) return false;
+    const s = this.st, today = dayKey(); s.gapCount = s.gapDay === today ? (s.gapCount || 0) + 1 : 1; s.gapDay = today; this.app.economy.save();
+    const prize = Math.max(ADS.rewardGems, Math.ceil(gap)); this.busy = true;
+    try { if (!(await adOffer(this.app, { gems: prize, gap, minutes: ADS.cooldownMin, cap: ADS.dailyCap, left: this.left() }))) return false; this.prize = prize; return (await this.watch()) === 'ok'; } finally { this.busy = false; this.prize = 0; this.syncBadge(); }
+  }
+  /** "יהלומים בחינם" בחנות: אותה הצעה של הדולפין, למי שמחפש */
+  async fromShop() {
+    if (this.busy || this.status().state !== 'ready') return; if (offline()) { this.app.ui.toast(t('adOffline'), { kind: 'bad' }); return; }
+    this.busy = true; try { if (await adOffer(this.app, { gems: ADS.rewardGems, minutes: ADS.cooldownMin, cap: ADS.dailyCap, left: this.left() })) await this.watch(); } finally { this.busy = false; this.syncBadge(); }
+  }
+
   /** צפייה תמורת עזרה במשחק (רמז / ביטול מהלך) במקום יהלומים. נקראת רק אחרי "צפה בפרסומת" מפורש. true = הושלמה */
   async watchFor() {
     if (this.busy) return false;
@@ -265,19 +283,19 @@ export class RewardedAds {
     s.count = (s.count || 0) + 1;
     s.lastAt = Date.now();
     s.tryAt = 0;
-    if (this.forHelp) this.app.economy.save(); else this.app.economy.addGems(ADS.rewardGems, 'ad'); // שומר גם את מצב הפרסומות (חלק מהכלכלה)
+    if (this.forHelp) this.app.economy.save(); else this.app.economy.addGems(this.prize || ADS.rewardGems, 'ad'); // שומר גם את מצב הפרסומות (חלק מהכלכלה)
     this.syncBadge();
   }
 
   thanks() {
     if (this.forHelp) return;
-    const { app } = this;
+    const { app } = this, n = this.prize || ADS.rewardGems;
     const d = app.museum?.dolphin;
     d?.celebrate();
     app.sound?.chime?.(2);
     const p = d && app.sm.projectToScreen ? app.sm.projectToScreen(d.worldPos().setY(d.worldPos().y + 2.4)) : null;
-    if (p) app.ui.floatLabel(`+${ADS.rewardGems}`, p, 'gems', 1.8, 'gem');
-    app.ui.toast(t('adThanks').replace('{n}', ADS.rewardGems), { kind: 'good', icon: 'gem', duration: 3200 });
+    if (p) app.ui.floatLabel(`+${n}`, p, 'gems', 1.8, 'gem');
+    app.ui.toast(t('adThanks').replace('{n}', n), { kind: 'good', icon: 'gem', duration: 3200 });
   }
 
   noteTry() { this.st.tryAt = Date.now(); this.app.economy.save(); this.syncBadge(); }

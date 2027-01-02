@@ -138,6 +138,19 @@ def thieves(b, P):
     g.E("()=>{__chessOfAges.travelTo(1)}"); g.run(20); ok(g.name, g.until("()=>__chessOfAges.homeIsle===null&&__chessOfAges.atHub&&!__chessOfAges.busy", 90), 'לא חזרנו מהסיפון'); ok(g.name, g.E("()=>!__chessOfAges.thieves.deck&&__chessOfAges.sm.island.visible&&__chessOfAges.sm.sea.mesh.position.y>-5"), 'הסיפון נשאר אחרי היציאה'); ok(g.name, g.E("()=>__chessOfAges.museum.walkers.some(w=>w.id===-21)"), 'החבר לא באי המרכזי')
     gems = g.E("()=>__chessOfAges.economy.gems"); g.E("()=>{__chessOfAges.hint()}"); g.run(3); g.until(IDLE, 30); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == gems and not g.E("()=>__chessOfAges.thieves.freeHint()"), 'הרמז היומי לא חינם'); g.done()
 
+def ads(b, P):
+    """הצעת פרסומת רק כשחסרים עד 40 יהלומים אחרי לחיצה על קנייה, עד 3 ביום; בלי שום הצעה בכניסה"""
+    c = coa.open_page; coa.open_page = lambda br, url, *a, **k: c(br, url + '&fakeads', *a, **k)
+    try: g = Page(b, P['closed'], 'ads', lang='en', blind=True, conquered=[1], gems=530)
+    finally: coa.open_page = c
+    M = "()=>__chessOfAges.ui.modals.length"; BUY = "(p)=>{[...document.querySelectorAll('.shop-grid .card .buy')].find(x=>x.textContent.trim()===p).click()}"; PRIME = "()=>document.querySelector('.ad-offer-modal .btn.primary,.ad-choice-modal .ad-pick')?.click()"
+    g.run(8); ok(g.name, g.E(M) == 0, 'קפצה הודעה בכניסה למשחק')
+    g.E("()=>{__chessOfAges.openShop('wardrobe','weapon')}"); g.run(2); ok(g.name, g.E("()=>!document.querySelector('.free-gems').hidden"), 'אין כפתור יהלומים בחינם'); g.E("()=>{const e=__chessOfAges.economy;e.s.items=e.s.items.filter(x=>x!=='sword_excalibur');e.save();e.emit({type:'test'})}"); g.run(0.5)
+    g.E(BUY, '750'); g.run(1); ok(g.name, g.E(M) == 1, 'הוצעה פרסומת כשחסר הרבה'); g.E(BUY, '550'); g.run(1); ok(g.name, '20 more gems' in g.E("()=>document.querySelector('.ad-offer-modal')?.innerText||''"), 'לא הוצעה השלמה'); g.E(PRIME); g.run(2); g.E(PRIME); g.run(1.5)
+    g.run(7); g.E("()=>document.querySelector('.fa-close').click()"); g.run(3)
+    ok(g.name, g.until("()=>__chessOfAges.economy.ownsItemPermanently('sword_excalibur')", 20), 'אחרי הפרסומת הקנייה לא הושלמה'); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == 0, 'יתרת היהלומים לא נכונה')
+    r = g.E("()=>{const a=__chessOfAges.rewardAds,s=a.st,o=[];o.push(a.canOfferGap(20));s.lastAt=0;o.push(a.canOfferGap(20),a.canOfferGap(40),a.canOfferGap(41),a.canOfferGap(0));s.gapCount=3;o.push(a.canOfferGap(20));return o}"); ok(g.name, r == [False, True, True, False, False, False], f'כללי ההצעה: {r}'); g.done()
+
 def sound(b, P):
     g = Page(b, P['open'], 'sound', lang='en'); g.pg.mouse.click(5, 5); g.E("()=>{const s=__chessOfAges.sound;s.setSfx(true);s.setAmbience(true);s.unlock()}"); ok(g.name, g.until("()=>Object.keys(__chessOfAges.sound.score?.buf||{}).length>=20", 30), 'הצלילים לא נטענו')
     for era, want in [(1, 'wild'), (3, 'court'), (5, 'stars'), (6, 'east'), (7, 'sands'), (9, 'deep')]:
@@ -179,7 +192,7 @@ def main():
     tmp = tempfile.mkdtemp(); P = {}
     try:
         for k, env in (('web', {}), ('open', {'VITE_OPEN_TEST': '1', 'TEST_NUMBER': '0'}), ('closed', {'VITE_STORE': 'play', 'VITE_UPDATE_BASE': 'http://127.0.0.1/none/', 'VITE_APK_URL': ''})): build(f'{tmp}/{k}', env); P[k] = serve(f'{tmp}/{k}')
-        L = [official, shop, play, thieves, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
+        L = [official, shop, play, thieves, ads, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
         with sync_playwright() as p:
             for f in L:
                 n = f.__name__.replace('<lambda>', 'islands')

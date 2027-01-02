@@ -151,7 +151,9 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   const sub = h('div', { class: 'subtabs' });
   const grid = h('div', { class: 'shop-grid', role: 'tabpanel' });
   watchShopCards(grid, () => t('a11yPreview')); // [a11y] no nested buttons; Enter on Buy/Equip buys/equips
-  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('יהלומים מרוויחים בניצחונות על בוטים ובשחרור איים מגנבי הזמן.', 'Gems are earned by beating bots and freeing islands from the Time Thieves.'), 14)));
+  // בלי הודעה בכניסה למשחק: מי שמחפש יהלומים בחינם מוצא אותם כאן. מוסתר כשאין פרסומת זמינה
+  const freeBtn = h('button', { class: 'free-gems tap', hidden: true, onclick: () => app.rewardAds.fromShop() }, ...withIcon('video', tn('יהלומים בחינם', 'Free gems'), 15));
+  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('div', { class: 'earn-row' }, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('יהלומים מרוויחים בניצחונות על בוטים ובשחרור איים מגנבי הזמן.', 'Gems are earned by beating bots and freeing islands from the Time Thieves.'), 14)), freeBtn));
   // הסצנה הראשית מוסתרת מאחורי החנות — משהים אותה כדי שהבמה תרוץ חלק
   const wasPaused = app.sm.paused;
   app.sm.paused = true;
@@ -176,10 +178,13 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   pet.lookAt(new THREE.Vector3(0, 1.0, 6));
   const focus = (k) => { const [tg, d, hgt] = FOCUS[k] || FOCUS.all; stage.setFocus(tg, d, hgt); };
 
-  const unsub = economy.onChange(() => { gemsEl.textContent = formatGems(economy.gems); giftBadge.hidden = !economy.hasDailyBadge(); render(); });
+  const syncFree = () => { freeBtn.hidden = app.rewardAds?.status().state !== 'ready'; };
+  const unsub = economy.onChange(() => { syncFree(); gemsEl.textContent = formatGems(economy.gems); giftBadge.hidden = !economy.hasDailyBadge(); render(); });
 
+  let again = null; // הקנייה האחרונה שנלחצה: אחרי פרסומת שהשלימה את החסר היא ממשיכה לבד
   const result = (res) => {
     if (res.ok) { sound.coin(); ui.toast(t('purchased'), { kind: 'good', icon: 'check' }); return; }
+    if (res.needGems && again && app.rewardAds?.canOfferGap(res.needGems)) { const go = again; app.rewardAds.offerGap(res.needGems).then((ok) => { if (ok) go(); }); return; }
     ui.toast(res.needGems ? tn(`חסרים ${formatGems(res.needGems)} יהלומים — נצח עוד קרבות!`, `${formatGems(res.needGems)} more gems needed — win more battles!`) : res.reason, { kind: 'bad', icon: 'gem' });
   };
 
@@ -344,7 +349,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
     }
     return box;
   }
-  const buyBtn = (price, onBuy, label) => h('button', { class: 'buy tap', 'aria-label': `${t('buy')} ${label} ${formatGems(price)}`, onclick: (e) => { e.stopPropagation(); onBuy(); } }, icon('gem', { size: 18 }), h('b', {}, formatGems(price)));
+  const buyBtn = (price, onBuy, label) => h('button', { class: 'buy tap', 'aria-label': `${t('buy')} ${label} ${formatGems(price)}`, onclick: (e) => { e.stopPropagation(); again = onBuy; onBuy(); again = null; } }, icon('gem', { size: 18 }), h('b', {}, formatGems(price)));
   const regionTag = (r) => (r ? h('span', { class: 'region-tag' }, islandName(r)) : null);
 
   function itemCard(it) {
@@ -464,6 +469,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   }
 
   focus(tabFocus(curTab));
+  syncFree();
   render();
   return m;
 }

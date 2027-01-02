@@ -10,7 +10,7 @@
 import gsap from 'gsap';
 import { h, withIcon } from './UI.js';
 import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { t, tn } from './i18n.js';
 import { segment } from './Modals.js';
 import { openLegalPage } from './LegalPages.js';
 import { ADS } from '../config/AdsConfig.js';
@@ -18,12 +18,13 @@ import { ADS } from '../config/AdsConfig.js';
 const fill = (s, vars) => Object.entries(vars).reduce((a, [k, v]) => a.split(`{${k}}`).join(String(v)), s);
 
 /** "פרסומת" — גילוי ברור של הפעולה והפרס לפני כל פרסומת, ו"כן" מפורש. מתממש ל-true רק ב"צפה בפרסומת" */
-export const adOffer = (app, { gems, minutes, cap, left }) => new Promise((resolve) => {
+export const adOffer = (app, { gems, gap = 0, minutes, cap, left }) => new Promise((resolve) => {
   let done = false;
   const finish = (v) => { if (!done) { done = true; resolve(v); } };
   const body = h('div', { class: 'ad-offer' },
     h('div', { class: 'ad-prize', 'aria-hidden': 'true' }, icon('video', { size: 40 }), h('b', {}, `+${gems}`), icon('gem', { size: 34 })),
-    h('p', { class: 'ad-main' }, fill(t('adOfferMain'), { n: gems })),
+    gap ? h('p', { class: 'ad-main' }, tn(`חסרים לך ${gap} יהלומים לקנייה. אפשר להשלים אותה עם פרסומת אחת.`, `You need ${gap} more gems. One ad completes the purchase.`)) : null,
+    h('p', { class: gap ? 'ad-rule' : 'ad-main' }, fill(t('adOfferMain'), { n: gems })),
     h('p', { class: 'ad-rule' }, t('adOfferRule')),
     h('p', { class: 'ad-limits' }, fill(t('adOfferLimits'), { m: minutes, cap, left })),
     h('p', { class: 'ad-by' }, t('adOfferBy'), ' ',
