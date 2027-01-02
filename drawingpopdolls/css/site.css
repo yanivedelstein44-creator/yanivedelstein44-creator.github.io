@@ -1,0 +1,131 @@
+/* DrawingPop: Dolls, the landing page. The game's own things: sky and hills of the menu, paper, ink, lace edges, felt with a stitched line, buttons.
+   Local fonts only (SIL OFL, fonts/OFL-*.txt), no outside requests, no inline styles. */
+@font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url("../fonts/fredoka-hebrew-600-normal.woff2") format("woff2"); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F; }
+@font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url("../fonts/fredoka-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+2011-206F; }
+@font-face { font-family: "Cinzel"; font-weight: 600; font-display: swap; src: url("../fonts/cinzel-latin-600-normal.woff2") format("woff2"); }
+
+:root { --ink: #43305A; --ink2: #5E4F70; --line: #4A2E6E; --paper: #FFF8EC; --card: #FFFDF8; --pink: #F2679A; --blush: #FFE0EB; --lilac: #EBDFFC; --sun: #FFD56B; --link: #8A2B5C; --focus: #1D4FB8; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Hebrew", Arial, sans-serif; overflow-x: hidden; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, .soon, .buttons b, figcaption { font-family: "Fredoka", system-ui, sans-serif; font-weight: 600; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; text-wrap: balance; }
+h1 { font-size: clamp(28px, 1.2rem + 2.6vw, 46px); }
+h2 { font-size: clamp(25px, 1.1rem + 1.7vw, 36px); }
+h3 { font-size: 22px; }
+h1:focus, main:focus { outline: none; }
+p { margin: 0 0 .9em; }
+p, li { text-wrap: pretty; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 0 3px #fff; }
+.wrap { width: min(100% - 36px, 1080px); margin-inline: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.skip { position: absolute; inset-inline-start: 12px; top: -80px; z-index: 5; min-height: 48px; padding: 11px 16px; border-radius: 14px; background: var(--sun); color: var(--ink); font-weight: 700; text-decoration: none; }
+.skip:focus { top: 12px; }
+.small { font-size: 15px; color: var(--ink2); }
+
+/* the top row lies on the sky of the hero */
+.top { position: absolute; inset-inline: 0; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding-block: max(12px, env(safe-area-inset-top)) 0; }
+.top img { border-radius: 14px; border: 2.5px solid var(--line); }
+.lang { display: flex; gap: 8px; }
+.lang a { display: grid; place-items: center; min-height: 48px; min-width: 48px; padding: 0 16px; border: 2.5px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font-weight: 700; text-decoration: none; }
+.lang a:hover { background: var(--blush); }
+.lang a[aria-current="true"] { background: var(--sun); }
+
+/* hero: the sky and the two hills of the game's menu */
+.hero { position: relative; isolation: isolate; overflow: hidden; padding-top: 84px; background: linear-gradient(#5CAAEF, #A9D8FC 55%, #D6EEFF 82%); }
+.hero::before, .hero::after { content: ""; position: absolute; z-index: -1; left: -15%; width: 130%; border-radius: 50%; }
+.hero::before { height: 300px; bottom: -170px; background: #B9E58C; transform: rotate(-2deg); }
+.hero::after { height: 260px; bottom: -180px; background: #93D26B; transform: rotate(1.5deg); }
+.hero-grid { display: grid; gap: 10px; }
+.logo { width: min(330px, 88%); margin-bottom: 14px; }
+.lead { max-width: 35em; font-size: 18px; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 18px 0 0; }
+.soon { padding: 9px 20px 10px; border: 2.5px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 4px 0 var(--line); font-size: 20px; }
+.age { font-weight: 700; }
+.hero-art { width: min(100%, 440px); justify-self: center; margin-bottom: 14px; }
+
+main section:not(.hero) { padding-block: 48px; }
+.intro { max-width: 38em; }
+
+/* a picture is a felt patch: an ink line, and a stitched one inside the caption's strip */
+.shot { display: flex; flex-direction: column; margin: 0; border: 2.5px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); }
+.shot img { width: 100%; }
+.shot figcaption { flex: 1; padding: 7px 10px 9px; text-align: center; font-size: 17px; line-height: 1.3; border-top: 2.5px solid var(--line); background: var(--sun); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.pair .shot:last-child figcaption { background: #BFEBDD; }
+
+/* felt bands with a lace edge, top and bottom */
+.lace { position: relative; background: var(--felt); }
+.lace::before, .lace::after { content: ""; position: absolute; inset-inline: 0; height: 14px; background: radial-gradient(circle at 14px 0, var(--felt) 13px, transparent 13.6px) 0 0 / 28px 14px repeat-x; }
+.lace::before { top: -14px; transform: scaleY(-1); }
+.lace::after { bottom: -14px; }
+.dress { --felt: #FFE0EB; }
+.parents { --felt: #EBDFFC; }
+main section.lace { padding-block: 46px; margin-block: 14px; }
+
+.dress-grid { display: grid; gap: 24px; }
+.doll { width: min(100%, 400px); justify-self: center; border: 2.5px solid var(--line); border-radius: 28px; outline: 2.5px dashed #C2507F; outline-offset: 6px; }
+.salon { width: min(100%, 380px); margin-top: 20px; border: 2.5px solid var(--line); border-radius: 20px; }
+
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.places .big { grid-column: 1 / -1; }
+.places .shot:nth-child(2) figcaption { background: #BDEBF2; }
+.places .shot:nth-child(3) figcaption { background: #E3D6FF; }
+
+/* the numbers are sewn-on buttons: a rim, and the two holes of the thread under the number */
+.buttons { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 10px; margin: 34px 0 0; padding: 0; }
+.buttons li { width: 104px; text-align: center; line-height: 1.3; }
+.buttons b { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 8px; border-radius: 50%; border: 2.5px solid var(--line); font-size: 34px; line-height: 1; padding-bottom: 12px;
+  background: radial-gradient(circle at 34px 63px, var(--line) 2.6px, transparent 3.2px), radial-gradient(circle at 45px 63px, var(--line) 2.6px, transparent 3.2px), radial-gradient(circle, transparent 31px, rgba(74, 46, 110, .28) 31.5px 33px, transparent 33.5px), var(--b, #FFB7D1); background-origin: border-box; box-shadow: 0 4px 0 var(--line); }
+.buttons li:nth-child(2) b { --b: #FFE08A; } .buttons li:nth-child(3) b { --b: #A9E6D6; } .buttons li:nth-child(4) b { --b: #D3BEFA; } .buttons li:nth-child(5) b { --b: #A9D8FC; }
+
+.parents-grid { display: grid; gap: 28px; }
+.facts { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+.facts li { position: relative; padding-inline-start: 32px; }
+.facts li::before { content: ""; position: absolute; inset-inline-start: 0; top: .3em; width: 18px; height: 18px; border: 2.5px solid var(--line); border-radius: 50%; background: var(--pink); }
+.facts li:nth-child(3n+2)::before { background: var(--sun); } .facts li:nth-child(3n)::before { background: #6FD0B8; }
+.label { align-self: start; padding: 22px 22px 14px; background: var(--card); border: 2.5px solid var(--line); border-radius: 24px; }
+.label p:last-child { margin: 12px 0 6px; }
+.label .mail { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; overflow-wrap: anywhere; }
+
+.end { padding-block: 36px 6px; text-align: center; }
+.links { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0 0 10px; padding: 0; }
+.links a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; font-weight: 600; }
+.foot { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 18px max(34px, env(safe-area-inset-bottom)); }
+.ede { display: inline-flex; align-items: center; gap: 10px; direction: ltr; }
+.ede-name { font-family: "Cinzel", Georgia, serif; font-weight: 600; letter-spacing: .12em; color: #1F4FA3; }
+html:not(.one-lang) article + article { border-top: 3px dashed var(--line); }
+[hidden] { display: none !important; }
+
+@media (min-width: 720px) {
+  .top img { display: none; } .lang { margin-inline-start: auto; }   /* the name stands at the top here, in the icon's place */
+  .hero { padding-top: 78px; } .hero-text { margin-top: -44px; }
+  .hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: end; }
+  .hero-text { align-self: center; padding-bottom: 40px; }
+  .hero-art { width: 100%; margin-bottom: 18px; }
+  .dress-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 44px; align-items: center; }
+  .places { grid-template-columns: 2.35fr 1fr; gap: 16px; }
+  .places .big { grid-column: 1; grid-row: 1 / 3; }
+  .places .big figcaption { flex: none; }
+  .places .big img { flex: 1; min-height: 0; height: 0; object-fit: cover; }
+  .buttons { justify-content: space-between; } .buttons li { width: 130px; }
+  .parents-grid { grid-template-columns: 1.5fr 1fr; gap: 44px; }
+  .label { margin-top: 8px; }
+}
+@media (min-width: 1000px) {
+  .logo { width: 400px; }
+  main section:not(.hero) { padding-block: 68px; }
+  main section.lace { padding-block: 60px; }
+  .color { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; align-items: center; } .pair { margin-top: 0; gap: 18px; }
+}
+/* a phone on its side: the whole hero in one look */
+@media (min-width: 720px) and (max-height: 500px) {
+  .hero { padding-top: 68px; } .hero h1 { font-size: 27px; } .logo { width: 260px; margin-bottom: 8px; } .lead { font-size: 16px; line-height: 1.5; margin-bottom: 8px; } .tags { margin-top: 8px; } .hero-text { padding-bottom: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .shot img { transition: transform .35s ease; } .shot:hover img { transform: scale(1.03); }
+}
+@media (forced-colors: active) { .soon, .shot, .label, .buttons b { border-color: CanvasText; } }
