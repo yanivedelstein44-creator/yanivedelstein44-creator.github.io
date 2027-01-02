@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.9.0-test.10",
-  "test": 10,
-  "src": "2806e745f497e492e72f6e10f5e6170ceebaef7a",
-  "build": "1.9.0-test.10-1798886604496",
-  "buildTime": 1798886604496,
-  "date": "2027-01-02T10:43:24.496Z",
+  "version": "1.9.1-test.11",
+  "test": 11,
+  "src": "d66d3729edcde95a1ebff110eb4bf6768f527eb5",
+  "build": "1.9.1-test.11-1798902237387",
+  "buildTime": 1798902237387,
+  "date": "2027-01-02T15:03:57.387Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.9.0-test.10-1798886604496.zip",
-  "checksum": "6ebe52804e75e134e237d76b0405d98b6ecf94a3278a7be909b7aabe109c0b66",
+  "bundle": "update/bundle-1.9.1-test.11-1798902237387.zip",
+  "checksum": "fd017979beb0cd91abf69e98ecc9ff6ae1005f99d4e5b5ad8a871bfdf153f3f8",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "עדכון קטן: דפי הפרטיות, התנאים והנגישות מעודכנים, וקל יותר להגיע לסיפון של גנבי הזמן מהמפה | Small update: refreshed privacy, terms and accessibility pages, and an easier way to the Time Thieves' deck from the map"
+  "notes": "סטים חדשים בחנות: כלי שחמט, תלבושות, חיות, כסאות ואפקטים שמתאימים זה לזה. ובאי הבית: הים מביא לך הפתעה קטנה | New matching sets in the shop: chess pieces, outfits, pets, thrones and effects. And on your home island, the sea brings a small surprise"
 }
