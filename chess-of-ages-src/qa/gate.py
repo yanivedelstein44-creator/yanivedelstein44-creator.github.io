@@ -2,6 +2,7 @@
   python3 qa/gate.py quick | full [--only שם,שם]
 מה נבדק: screens (מסכים, עברית ואנגלית, טלפון, שוכב וטאבלט, גלישה), play (קרב, שח, מט, סיכום, חידה, ביטול מהלך), school (18 השיעורים עד הסוף),
 deep (מערבולת, חמשת סוגי השחמט, נעילות ופרסים), shop (חבילות, החזרים, מסלול עונתי, קישוטים, בועות, ורצף אקראי של קניות), thieves (גנבי הזמן: איים קפואים, שברים, הסיפון, הצל, החבר), sound (כל הקבצים והמעברים),
+billing (כל מוצר ב-Play Console מול חנות מדומה: קנייה, אישור, ביטול, תשלום ממתין, מכשיר חדש, החזר כספי), online (שני שחקנים בחדר אחד: המראה, מהלכים, תיקו, משחק חוזר, ניתוק, זירה),
 official (הבנייה הרשמית: נעילות, חבילות מוסתרות בלי מוצר, אי השבוע), islands (כל האיים: שגיאות ומספר ציורים), memory (לא גדל אחרי ביקורים חוזרים).
 הלוגיקה רצה על שעון וירטואלי בלי ציור, לכן 18 שיעורים לוקחים שניות. התוצאה נשמרת ב-.git/coa-gate.json לפי טביעת האצבע של הקוד."""
 import sys, os, json, time, subprocess, threading, http.server, tempfile, shutil, traceback
@@ -25,8 +26,8 @@ def serve(root):
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Q); threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_port
 class Page:
     """דף משחק אחד. blind=True: שעון וירטואלי בלי ציור, הכול רץ מהר"""
-    def __init__(s, b, port, name, w=412, h=860, lang='he', blind=False, **st):
-        s.name = name; s.pg = coa.open_page(b, f'http://127.0.0.1:{port}/?fastfx', coa.save_state(lang=lang, **{'current': 1, **st}), w=w, h=h, dpr=1, init_js=open(f'{H}/clock.js', encoding='utf-8').read())
+    def __init__(s, b, port, name, w=412, h=860, lang='he', blind=False, js='', q='', ctx=None, **st):
+        s.name = name; s.pg = coa.open_page(b, f'http://127.0.0.1:{port}/?fastfx{q}', coa.save_state(lang=lang, **{'current': 1, **st}), w=w, h=h, dpr=1, init_js=open(f'{H}/clock.js', encoding='utf-8').read() + js, ctx=ctx)
         coa.wait_ready(s.pg); coa.skip_intro(s.pg); time.sleep(1.5); s.E = s.pg.evaluate; s.blind = blind
         if blind: s.E("()=>{const r=__chessOfAges.sm.renderer;r.render=()=>{};__vc.freeze()}")
     def run(s, sec, step=0.05): s.E('async([n,d])=>{for(let i=0;i<n;i++)await __vc.step(d)}', [int(sec / step), step])
@@ -172,6 +173,91 @@ def sets(b, P):
     g.E("()=>{const a=__chessOfAges,e=a.economy;e.s.equipped.pieces='pieces_board';e.s.equipped.throne='throne_royal';a.applyLoadout()}"); g.run(0.5); ok(g.name, g.E("()=>__chessOfAges.board.pieceSet===''&&!__chessOfAges.avatars.w.seat"), 'אי אפשר לחזור לכלים הרגילים')
     g.E("()=>{__chessOfAges.travelTo(1,{battle:false})}"); g.run(12); g.until("()=>__chessOfAges.atHub&&!__chessOfAges.busy", 60); ok(g.name, g.E("()=>!!__chessOfAges.museum.sea?.g"), 'המציאה מהים לא באי'); g0 = g.E("()=>__chessOfAges.economy.gems"); g.E("()=>{__chessOfAges.openSeaFind()}"); g.run(3); d = g.E("()=>__chessOfAges.economy.gems") - g0; ok(g.name, 5 <= d <= 15, f'המציאה נתנה {d}'); g.E("()=>{__chessOfAges.openSeaFind()}"); g.run(3); ok(g.name, g.E("()=>!__chessOfAges.museum.sea.g&&__chessOfAges.economy.seaStatus().left===0"), 'יותר משתי מציאות ביום'); g.done()
 
+# המוצרים הפעילים ב-Play Console (נבדק 2.1.2027). מוצר חדש בקוד: קודם יוצרים אותו בקונסול, ואז מוסיפים כאן
+CONSOLE = 'premium_islands gem_boost_week starter_pack season_pass depths_pack all_in set_space set_ice skin_obsidian_gold skin_crystal_prism skin_royal_jade skin_neon_grid skin_ruby_gold skin_galaxy skin_molten_lava skin_frost_diamond skin_rose_pearl skin_pharaoh_lapis pet_thunder_dragon pet_crystal_griffin pet_sky_whale'.split()
+USE_UP = ['gem_boost_week', 'season_pass']
+BILLING = """;(()=>{const L=%s,A=%s;let n=Object.keys(A).length;const M=window.__coaBillingMock={acct:A,next:'',asked:null,open:0,saved:{},config:null,
+ async configure(c){M.config=c},async isBillingSupported(){return{isBillingSupported:true}},async getProducts({productIdentifiers:ids}){M.asked=ids;return{products:ids.filter(i=>L.includes(i)).map(i=>({identifier:i,priceString:'TEST '+i}))}},
+ async purchaseProduct({productIdentifier:id,autoAcknowledgePurchases:auto}){M.open++;const k=M.next;M.next='';if(k&&k!=='PENDING')throw Object.assign(new Error(k),{code:k});if(A[id])throw Object.assign(new Error('owned'),{code:'ITEM_ALREADY_OWNED'});const t='tok'+(++n);A[id]={productIdentifier:id,purchaseState:k?'2':'1',purchaseToken:t,orderId:'GPA.'+t,isAcknowledged:!!auto};if(k)throw Object.assign(new Error('pending'),{code:k});return{...A[id]}},
+ async acknowledgePurchase({purchaseToken:t}){const p=Object.values(A).find(x=>x.purchaseToken===t);M.saved[p.productIdentifier]=!!JSON.parse(localStorage.getItem('chess_ages_economy')).storeGranted[p.productIdentifier];p.isAcknowledged=true},
+ async consumePurchase({purchaseToken:t}){const p=Object.values(A).find(x=>x.purchaseToken===t);M.saved[p.productIdentifier]=JSON.parse(localStorage.getItem('chess_ages_economy')).purchases.some(x=>x.tx===p.orderId);delete A[p.productIdentifier]},
+ async getPurchases(){return{purchases:Object.values(A).map(x=>({...x}))}}}})();"""
+def billing(b, P):
+    """הקוד האמיתי של הרכישות מול חנות מדומה. שום דבר לא נקנה באמת"""
+    keep = [x for x in CONSOLE if x not in USE_UP]
+    def page(acct='{}', **st): g = Page(b, P['closed'], 'billing', lang='en', blind=True, js=BILLING % (json.dumps(CONSOLE), acct), conquered=[1, 2, 3], **st); g.until("()=>!!window.__coaBillingDebug", 20); g.run(1); return g
+    def own(g, ids): return g.E("(ids)=>ids.filter(i=>!__chessOfAges.economy.ownsStoreProduct(i))", ids)
+    BUY = "async(id)=>{const r=await __chessOfAges.economy.purchaseItem(id);return {ok:!!r.ok,already:!!r.already,cancelled:!!r.cancelled,pending:!!r.pending,restored:!!r.restored,reason:r.reason||''}}"
+    REST = "()=>__coaBillingDebug.restore({silent:true})"; HOUR = "()=>{const r=Date.now.bind(Date),o=window.__ho=(window.__ho||0)+2*3600e3;if(!window.__rn)window.__rn=r;Date.now=()=>window.__rn()+o}"
+    g = page(); asked = g.E("()=>__coaBillingMock.asked"); ok(g.name, sorted(asked) == sorted(CONSOLE), f'הקוד והקונסול לא תואמים: {set(asked) ^ set(CONSOLE)}'); ok(g.name, g.E("()=>__coaBillingMock.config?.autoFinishTransactions===false"), 'רכישה מאושרת לפני שהפריט ניתן')
+    # החנות כמו ששחקן רואה אותה: שני הסטים, המחיר מהחנות, אזהרת ההורים, והפריטים נכנסים
+    for sid, pid, head, pet in (('space', 'set_space', 'space_hat', 'set_alien'), ('ice', 'set_ice', 'ice_hat', 'set_penguin')):
+        g.E("()=>{__chessOfAges.openShop('sets')}"); g.run(2); ok(g.name, g.E("()=>document.querySelectorAll('.set-card').length") == 10, 'הסטים בכסף לא מוצגים'); CARD = "[...document.querySelectorAll('.set-card .btn,.set-card button')].find(x=>x.innerText.includes('TEST %s'))" % pid
+        if not ok(g.name, g.E(f"()=>!!{CARD}"), f'{pid}: אין כפתור עם המחיר מהחנות'): continue
+        n0 = g.E("()=>__coaBillingMock.open"); g.E(f"()=>{{{CARD}.click()}}"); g.run(1); ok(g.name, g.E("()=>!!document.querySelector('.paid-notice')") and g.E("()=>__coaBillingMock.open") == n0, f'{pid}: אין אזהרת הורים לפני התשלום')
+        g.E("()=>{[...document.querySelectorAll('.paid-notice button')].pop().click()}"); g.run(3); ok(g.name, not own(g, [pid]) and g.E(f"()=>__coaBillingMock.acct.{pid}?.isAcknowledged===true&&__coaBillingMock.saved.{pid}===true"), f'{pid}: נקנה ולא ניתן, לא נשמר או לא אושר')
+        ok(g.name, g.E("()=>__chessOfAges.economy.receipts().length") > 0, f'{pid}: אין קבלה'); g.E("(i)=>{const a=__chessOfAges;a.economy.equipSet(i);a.applyLoadout()}", sid); g.run(1); ok(g.name, g.E("()=>{const e=__chessOfAges.economy;return [e.loadout.head,e.pet]}") == [head, pet], f'{pid}: הסט לא נלבש'); g.E("()=>{__chessOfAges.ui.closeAll()}"); g.run(1)
+    # ביטול, תקלות ותשלום ממתין: לא ניתן כלום עד שהתשלום עבר
+    for k in ('USER_CANCELED', 'NETWORK_ERROR', 'BILLING_UNAVAILABLE', 'ITEM_UNAVAILABLE', 'DEVELOPER_ERROR', 'WHATEVER'):
+        r = g.E("async(k)=>{__coaBillingMock.next=k;return (%s)('depths_pack')}" % BUY, k); ok(g.name, not r['ok'] and own(g, ['depths_pack']) and (r['cancelled'] if k == 'USER_CANCELED' else r['reason']), f'{k}: {r}')
+    r = g.E("async()=>{__coaBillingMock.next='PENDING';return (%s)('depths_pack')}" % BUY); g.E(REST); ok(g.name, r['pending'] and own(g, ['depths_pack']), 'תשלום ממתין נתן את הפריט'); g.E("()=>{__coaBillingMock.acct.depths_pack.purchaseState='1'}"); g.E(REST); ok(g.name, not own(g, ['depths_pack']) and g.E("()=>__coaBillingMock.acct.depths_pack.isAcknowledged"), 'תשלום שהושלם לא נתן את הפריט')
+    # כל שאר המוצרים
+    for x in CONSOLE:
+        if x in ('set_space', 'set_ice', 'depths_pack', 'all_in'): continue
+        r = g.E(BUY, x); ok(g.name, r['ok'] and not r['already'], f'{x}: {r}'); g.run(0.2); ok(g.name, g.E("(x)=>__coaBillingMock.saved[x]===true", x), f'{x}: אושר לפני שנשמר, או לא אושר'); ok(g.name, x in USE_UP or not own(g, [x]), f'{x}: לא ניתן')
+    ok(g.name, g.E("()=>{const e=__chessOfAges.economy;return e.boostActive()&&e.track().pass&&!__coaBillingMock.acct.gem_boost_week&&!__coaBillingMock.acct.season_pass}"), 'הבוסט או המסלול לא ניתנו או לא נצרכו')
+    r = g.E(BUY, 'all_in'); ok(g.name, r['ok'] and not own(g, ['all_in']), f'all_in: {r}'); n0 = g.E("()=>__coaBillingMock.open"); g.E(BUY, 'set_space'); ok(g.name, g.E("()=>__coaBillingMock.open") == n0, 'חיוב שני על סט שכבר שלך'); gems = g.E("()=>__chessOfAges.economy.gems"); g.E(REST); g.E(REST); ok(g.name, g.E("()=>__chessOfAges.economy.gems") == gems, 'שחזור נתן יהלומים שוב')
+    acct = g.E("()=>JSON.stringify(__coaBillingMock.acct)"); g.done()
+    # מכשיר חדש: הכול חוזר. והחזר כספי: יורד רק אחרי שתי בדיקות ושעה, ורק מה שהוחזר
+    g = page(acct); miss = own(g, keep); ok(g.name, not miss, f'מכשיר חדש: לא שוחזרו {miss}')
+    g.E("()=>{const a=__chessOfAges;a.economy.equipSet('space');a.applyLoadout();delete __coaBillingMock.acct.set_space;delete __coaBillingMock.acct.all_in}"); g.E(REST); g.E(REST); ok(g.name, not own(g, ['set_space']), 'הוסר מוקדם מדי'); g.E(HOUR); g.E(REST); g.E(REST); g.run(1)
+    ok(g.name, sorted(own(g, keep)) == ['all_in', 'set_space'], f'אחרי החזר חסרים: {own(g, keep)}'); ok(g.name, g.E("()=>{const e=__chessOfAges.economy;return e.loadout.head!=='space_hat'&&e.loadout.pieces!=='space_pieces'&&e.pet!=='set_alien'}"), 'פריט שהוחזר נשאר לבוש'); g.done()
+    # "הכול כלול" לבד נותן את שני הסטים, והחזר מוריד אותם. והקריסה: שולם ולא אושר, נשלם בפתיחה הבאה
+    g = page(json.dumps({'all_in': dict(productIdentifier='all_in', purchaseState='1', purchaseToken='c1', orderId='GPA.c1', isAcknowledged=False)})); ok(g.name, not own(g, ['all_in', 'set_space', 'set_ice', 'depths_pack', 'premium_islands']) and g.E("()=>__coaBillingMock.acct.all_in.isAcknowledged"), 'הכול כלול אחרי קריסה: לא ניתן או לא אושר')
+    g.E("()=>{delete __coaBillingMock.acct.all_in}"); g.E(REST); g.E(HOUR); g.E(REST); ok(g.name, own(g, ['all_in', 'set_space', 'set_ice', 'depths_pack', 'premium_islands']) == ['all_in', 'set_space', 'set_ice', 'depths_pack', 'premium_islands'], 'החזר של הכול כלול השאיר פריטים'); g.done()
+
+def online(b, P):
+    """שני שחקנים אמיתיים באותו חדר (שרת מדומה עם אותם כללים). כל אחד עם סט אחר"""
+    def wear(g, x): g.E("(x)=>{const a=__chessOfAges,e=a.economy;for(const [k,v] of Object.entries(x)){if(k==='pet'){if(!e.s.pets.includes(v))e.s.pets.push(v)}else if(!e.s.items.includes(v))e.s.items.push(v);e.s.equipped[k]=v}a.applyLoadout()}", x)
+    X = dict(head='space_hat', armor='space_coat', weapon='hour_staff', throne='space_throne', pieces='space_pieces', fx='hearts_fx', petacc='pet_glasses', aura='aura_planets', pet='set_dino'); Y = dict(head='ice_hat', armor='ice_coat', weapon='guitar', throne='crystal_throne', pieces='ice_pieces', fx='ice_fx', petacc='party_hat', aura='aura_butterflies', pet='set_penguin')
+    A = Page(b, P['web'], 'online/א', lang='en', blind=True, q='&fakenet', conquered=range(1, 6)); B = Page(b, P['web'], 'online/ב', lang='en', blind=True, q='&fakenet', ctx=A.pg.context, conquered=range(1, 6)); wear(A, X); wear(B, Y)
+    def both(sec=3):
+        for _ in range(int(sec / 0.25)): A.run(0.25); B.run(0.25)
+    def until(g, js, sec=40):
+        for _ in range(int(sec / 0.5)):
+            if g.E(js): return True
+            both(0.5)
+        return False
+    def bg(g, js, arg=None): g.E("([f,x])=>{window.__p={};Promise.resolve((0,eval)('('+f+')')(x)).then(v=>{__p.v=v;__p.d=1},e=>{__p.e=String(e.code||e);__p.d=1})}", [js, arg]); ok('online', until(g, "()=>__p.d"), f'לא הסתיים: {js[:60]}'); e = g.E("()=>__p.e"); ok('online', not e, f'{js[:60]}: {e}')
+    FREE = "()=>{const a=__chessOfAges;return !a.busy&&!a.traveling&&!a.introPlaying}"; FEN = "()=>__chessOfAges.game.fen"
+    def settle(): until(A, FREE); until(B, FREE); both(1)
+    def move(g, u): ok('online', until(g, FREE), f'{u}: הלוח תקוע'); g.E("(u)=>{const a=__chessOfAges,m=a.game.chess.moves({verbose:true}).find(x=>x.lan===u);a.playerMove(m)}", u); o = B if g is A else A; ok('online', until(o, f"()=>__chessOfAges.game.uci().at(-1)==='{u}'", 30), f'{u} לא הגיע לצד השני')
+    def same(w): settle(); ok('online', A.E(FEN) == B.E(FEN), f'{w}: הלוחות שונים')
+    def looks(w):
+        for g, x in ((A, Y), (B, X)):
+            r = g.E("()=>{const a=__chessOfAges,c=a.myColor==='w'?'b':'w',o=a.online.room.player(c).look;return {...o.loadout,pet:o.pet,throneId:a.avatars[c].throneId,mine:a.board.pieceSet}}"); ok('online', all(r[k] == x[k] for k in ('head', 'armor', 'weapon', 'aura', 'throne', 'petacc', 'pet')) and r['throneId'] == x['throne'], f'{w}: המראה של היריב לא נכון: {r}'); ok('online', r['mine'] == (X if g is A else Y)['pieces'], f"{w}: הכלים שלי הוחלפו: {r['mine']}")
+    bg(A, "()=>__chessOfAges.online.host('w')"); code = A.E("()=>__chessOfAges.online.room.code"); bg(B, "(c)=>__chessOfAges.online.join(c)", code); settle(); looks('חדר'); ok('online', A.E("()=>__chessOfAges.myColor") + B.E("()=>__chessOfAges.myColor") == 'wb', 'הצבעים')
+    for g, u in ((A, 'e2e4'), (B, 'd7d5'), (A, 'e4d5'), (B, 'd8d5'), (A, 'b1c3'), (B, 'd5a5')): move(g, u)
+    same('אחרי הכאות'); ok('online', A.E("()=>__chessOfAges.board.pieces.size") == 30 == B.E("()=>__chessOfAges.board.pieces.size"), 'כמות הכלים על הלוח')
+    B.E("()=>{const a=__chessOfAges;a.playerMove(a.game.chess.moves({verbose:true})[0])}"); both(2); same('מהלך שלא בתור'); ok('online', A.E("()=>__chessOfAges.game.ply") == 6, 'אפשר לשחק שלא בתור')
+    A.E("()=>{window.__em=[];__chessOfAges.online.room.on('emote',(u,e)=>__em.push(e))}"); bg(B, "()=>__chessOfAges.online.sendEmote('gg')"); ok('online', until(A, "()=>__em.includes('gg')", 6), 'האימוג׳י לא הגיע')
+    bg(A, "()=>__chessOfAges.online.offerDraw()"); ok('online', until(B, "()=>!!__chessOfAges.online.drawModal", 8), 'הצעת התיקו לא הגיעה'); bg(B, "()=>__chessOfAges.online.room.answerDraw(false)"); both(2); ok('online', not A.E("()=>!!__chessOfAges.game.result") and not B.E("()=>!!__chessOfAges.online.drawModal"), 'סירוב לתיקו')
+    # הסיום: כניעה, ואז משחק חוזר בצבעים הפוכים עד מט
+    bg(B, "()=>__chessOfAges.online.room.resign()")
+    for g in (A, B): ok('online', until(g, "()=>__chessOfAges.game.result?.winner==='w'"), 'הכניעה לא הגיעה'); until(g, "()=>__chessOfAges.ui.modals.length>0", 20)
+    bg(A, "()=>__chessOfAges.online.requestRematch()"); bg(B, "()=>__chessOfAges.online.requestRematch()")
+    for g in (A, B): ok('online', until(g, "()=>!__chessOfAges.game.result&&__chessOfAges.game.ply===0&&__chessOfAges.online.gameNo===2"), 'המשחק החוזר לא התחיל')
+    settle(); ok('online', A.E("()=>__chessOfAges.myColor") + B.E("()=>__chessOfAges.myColor") == 'bw', 'הצבעים לא התחלפו'); looks('משחק חוזר')
+    for g, u in ((B, 'f2f3'), (A, 'e7e5'), (B, 'g2g4'), (A, 'd8h4')): move(g, u)
+    for g in (A, B): ok('online', until(g, "()=>__chessOfAges.game.result?.winner==='b'&&__chessOfAges.online.room.result?.reason==='checkmate'"), 'המט לא נרשם אצל שניהם')
+    for g in (B, A): g.E("()=>{__chessOfAges.ui.closeAll()}"); bg(g, "async()=>{const a=__chessOfAges;await a.online.detach({remove:a.online.room?.role==='host'});await a.exitOnline()}")
+    settle(); ok('online', A.E("()=>Object.keys(localStorage).filter(k=>k.startsWith('fakenet:room:')).length") == 0, 'החדר נשאר בשרת'); ok('online', A.E("()=>__chessOfAges.board.pieceSet") == 'space_pieces', 'הכלים שלי לא חזרו אחרי האונליין')
+    # הזירה: חדר ציבורי, היריב מוצא אותו לבד, אותו אי לשניהם
+    bg(A, "()=>__chessOfAges.online.arenaHost()"); bg(B, "()=>__chessOfAges.online.arenaQuick()"); settle(); r = [g.E("()=>{const r=__chessOfAges.online.room;return [r?.code,r?.island,r?.hasGuest]}") for g in (A, B)]; ok('online', r[0] == r[1] and r[0][1] and r[0][2], f'הזירה לא חיברה: {r}'); looks('זירה')
+    w, k = (A, B) if A.E("()=>__chessOfAges.myColor") == 'w' else (B, A); move(w, 'e2e4'); move(k, 'e7e5'); same('זירה')
+    ok('online', len(A.E("()=>JSON.stringify(__chessOfAges.online.room.data.hl)")) < 400, 'המראה ארוך מדי לשרת')
+    bads = [l for g in (A, B) for l in g.pg._logs if l.startswith('[pageerror]')]; [fail('online', x[:200]) for x in bads[:4]]; B.pg.close(); A.done()
+
 def sound(b, P):
     g = Page(b, P['open'], 'sound', lang='en'); g.pg.mouse.click(5, 5); g.E("()=>{const s=__chessOfAges.sound;s.setSfx(true);s.setAmbience(true);s.unlock()}"); ok(g.name, g.until("()=>Object.keys(__chessOfAges.sound.score?.buf||{}).length>=20", 30), 'הצלילים לא נטענו')
     for era, want in [(1, 'wild'), (3, 'court'), (5, 'stars'), (6, 'east'), (7, 'sands'), (9, 'deep')]:
@@ -213,7 +299,7 @@ def main():
     tmp = tempfile.mkdtemp(); P = {}
     try:
         for k, env in (('web', {}), ('open', {'VITE_OPEN_TEST': '1', 'TEST_NUMBER': '0'}), ('closed', {'VITE_STORE': 'play', 'VITE_UPDATE_BASE': 'http://127.0.0.1/none/', 'VITE_APK_URL': ''})): build(f'{tmp}/{k}', env); P[k] = serve(f'{tmp}/{k}')
-        L = [official, shop, play, thieves, ads, sets, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
+        L = [official, shop, play, thieves, ads, sets, billing, online, sound, deep, school, screens] + ([islands, memory] if LEVEL == 'full' else [lambda b, P: islands(b, P, (1, 5, 17, 34, 45, 55, 62, 78, 89, 95, 104, 116, 129))])
         with sync_playwright() as p:
             for f in L:
                 n = f.__name__.replace('<lambda>', 'islands')

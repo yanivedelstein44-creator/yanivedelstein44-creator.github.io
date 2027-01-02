@@ -20,8 +20,8 @@ def save_state(conquered=(), current=1, full=False, gems=5000, quality='high', e
     login = {'lastClaimDay': time.strftime('%Y-%m-%d'), 'streak': 2}
     return {'chess_ages_progress': json.dumps(prog), 'chess_ages_economy': json.dumps(eco), 'chess_ages_last_login': json.dumps(login)}
 
-def open_page(browser, url, state=None, w=412, h=860, dpr=1, mobile=True, init_js=None):
-    ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, locale='he-IL', is_mobile=mobile, has_touch=mobile, service_workers='block')
+def open_page(browser, url, state=None, w=412, h=860, dpr=1, mobile=True, init_js=None, ctx=None):
+    ctx = ctx or browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, locale='he-IL', is_mobile=mobile, has_touch=mobile, service_workers='block')
     page = ctx.new_page()
     logs = []
     page.on('console', lambda m: logs.append(f'[{m.type}] {m.text}'[:600]))
