@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.9.1-test.11",
-  "test": 11,
-  "src": "d66d3729edcde95a1ebff110eb4bf6768f527eb5",
-  "build": "1.9.1-test.11-1798902237387",
-  "buildTime": 1798902237387,
-  "date": "2027-01-02T15:03:57.387Z",
+  "version": "1.10.0-test.12",
+  "test": 12,
+  "src": "fc534532c53882ab0ec6ababb0bc00aae675649f",
+  "build": "1.10.0-test.12-1798908879389",
+  "buildTime": 1798908879389,
+  "date": "2027-01-02T16:54:39.389Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.9.1-test.11-1798902237387.zip",
-  "checksum": "fd017979beb0cd91abf69e98ecc9ff6ae1005f99d4e5b5ad8a871bfdf153f3f8",
+  "bundle": "update/bundle-1.10.0-test.12-1798908879389.zip",
+  "checksum": "63c2137f63fe5fa168991507d611e4557ba163d58f3d5928b18d193dcdf426c4",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "סטים חדשים בחנות: כלי שחמט, תלבושות, חיות, כסאות ואפקטים שמתאימים זה לזה. ובאי הבית: הים מביא לך הפתעה קטנה | New matching sets in the shop: chess pieces, outfits, pets, thrones and effects. And on your home island, the sea brings a small surprise"
+  "notes": "עוד 41 פריטים חדשים: חיות, כלי שחמט, כסאות, אפקטים ואביזרים לחיות. ואי הבית גדל: מגדלור, סירה, טחנת רוח וכדור פורח | 41 more items: pets, chess pieces, thrones, effects and pet accessories. And your home island grows: a lighthouse, a sailboat, a windmill and a hot-air balloon"
 }
