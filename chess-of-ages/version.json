@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.9.1",
-  "build": "1.9.1-1798887288326",
-  "buildTime": 1798887288326,
-  "date": "2027-01-02T10:54:48.326Z",
+  "version": "1.10.0",
+  "build": "1.10.0-1798903129275",
+  "buildTime": 1798903129275,
+  "date": "2027-01-02T15:18:49.275Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.9.1-1798887288326.zip",
-  "checksum": "5406585ccceca892673ee1b436c4a0ac0de44cb554de00ffc01a56dd3161f77c",
+  "bundle": "update/bundle-1.10.0-1798903129275.zip",
+  "checksum": "8f9b7fbaeb67f7736044f84db205ac465c9d50abf2833e15619f2f63ba6968bb",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
-  "notes": "עדכון קטן: דפי הפרטיות, התנאים והנגישות מעודכנים, וקל יותר להגיע לסיפון של גנבי הזמן מהמפה | Small update: refreshed privacy, terms and accessibility pages, and an easier way to the Time Thieves' deck from the map"
+  "notes": "סטים חדשים בחנות: כלי שחמט, תלבושות, חיות, כסאות ואפקטים שמתאימים זה לזה. ובאי הבית: הים מביא לך הפתעה קטנה | New matching sets in the shop: chess pieces, outfits, pets, thrones and effects. And on your home island, the sea brings a small surprise"
 }
