@@ -153,7 +153,7 @@ export function openKingdomShop(app, { tab = 'wardrobe', slot: wantSlot = null, 
   watchShopCards(grid, () => t('a11yPreview')); // [a11y] no nested buttons; Enter on Buy/Equip buys/equips
   // בלי הודעה בכניסה למשחק: מי שמחפש יהלומים בחינם מוצא אותם כאן. מוסתר כשאין פרסומת זמינה
   const freeBtn = h('button', { class: 'free-gems tap', hidden: true, onclick: () => app.rewardAds.fromShop() }, ...withIcon('video', tn('יהלומים בחינם', 'Free gems'), 15));
-  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('div', { class: 'earn-row' }, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('יהלומים מרוויחים בניצחונות על בוטים ובשחרור איים מגנבי הזמן.', 'Gems are earned by beating bots and freeing islands from the Time Thieves.'), 14)), freeBtn));
+  const body = h('div', { class: 'shop' }, stageBox, tabs, sub, grid, h('div', { class: 'earn-row' }, h('p', { class: 'earn-note' }, ...withIcon('swords', tn('מרוויחים יהלומים מניצחונות ומשחרור איים קפואים.', 'Beat bots and free frozen islands to earn gems.'), 14)), freeBtn));
   // הסצנה הראשית מוסתרת מאחורי החנות — משהים אותה כדי שהבמה תרוץ חלק
   const wasPaused = app.sm.paused;
   app.sm.paused = true;
