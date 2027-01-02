@@ -1,14 +1,14 @@
 {
   "name": "Chess of Ages Test",
-  "version": "1.10.0-test.12",
-  "test": 12,
-  "src": "fc534532c53882ab0ec6ababb0bc00aae675649f",
-  "build": "1.10.0-test.12-1798908879389",
-  "buildTime": 1798908879389,
-  "date": "2027-01-02T16:54:39.389Z",
+  "version": "1.10.0-test.13",
+  "test": 13,
+  "src": "75872882e946a46e8d31a15f64cc774d59e485d4",
+  "build": "1.10.0-test.13-1798909799960",
+  "buildTime": 1798909799960,
+  "date": "2027-01-02T17:09:59.960Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.10.0-test.12-1798908879389.zip",
-  "checksum": "63c2137f63fe5fa168991507d611e4557ba163d58f3d5928b18d193dcdf426c4",
+  "bundle": "update/bundle-1.10.0-test.13-1798909799960.zip",
+  "checksum": "142e7fee8b28561e0956ede30b1df59768a7a4109206eb8cb6df82c223aa811a",
   "apk": "https://yanivedelstein44-creator.github.io/chess-of-ages-test/download/chess-of-ages-test.apk",
   "notes": "עוד 41 פריטים חדשים: חיות, כלי שחמט, כסאות, אפקטים ואביזרים לחיות. ואי הבית גדל: מגדלור, סירה, טחנת רוח וכדור פורח | 41 more items: pets, chess pieces, thrones, effects and pet accessories. And your home island grows: a lighthouse, a sailboat, a windmill and a hot-air balloon"
 }
