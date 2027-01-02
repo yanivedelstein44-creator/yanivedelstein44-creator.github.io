@@ -1,12 +1,12 @@
 {
   "name": "Chess of Ages: Island Realms",
-  "version": "1.10.0",
-  "build": "1.10.0-1798903131127",
-  "buildTime": 1798903131127,
-  "date": "2027-01-02T15:18:51.127Z",
+  "version": "1.11.0",
+  "build": "1.11.0-1798910680329",
+  "buildTime": 1798910680329,
+  "date": "2027-01-02T17:24:40.329Z",
   "minNative": "1.1.1",
-  "bundle": "update/bundle-1.10.0-1798903131127.zip",
-  "checksum": "4891d8b91c9eb34a67bb190156907e8c3ee5f26f28e9adb226c412a689791346",
+  "bundle": "update/bundle-1.11.0-1798910680329.zip",
+  "checksum": "39184d67381671cbc2d9eeea6c5d24856dac7dd7b0573c3fda831f723cbdfc03",
   "apk": "",
-  "notes": "סטים חדשים בחנות: כלי שחמט, תלבושות, חיות, כסאות ואפקטים שמתאימים זה לזה. ובאי הבית: הים מביא לך הפתעה קטנה | New matching sets in the shop: chess pieces, outfits, pets, thrones and effects. And on your home island, the sea brings a small surprise"
+  "notes": "עוד 41 פריטים חדשים: חיות, כלי שחמט, כסאות, אפקטים ואביזרים לחיות. ואי הבית גדל: מגדלור, סירה, טחנת רוח וכדור פורח | 41 more items: pets, chess pieces, thrones, effects and pet accessories. And your home island grows: a lighthouse, a sailboat, a windmill and a hot-air balloon"
 }
